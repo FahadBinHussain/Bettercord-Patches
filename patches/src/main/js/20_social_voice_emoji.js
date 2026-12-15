@@ -1450,7 +1450,8 @@
         return out;
     }
     function nitroThemeLoad(loaded) {
-        const data = loaded && loaded.nitroThemes;
+        // New saves use nitroThemeData; older ones wrote the data over the nitroThemes switch, so an object there is still read.
+        const data = loaded && (loaded.nitroThemeData && typeof loaded.nitroThemeData === "object" ? loaded.nitroThemeData : loaded.nitroThemes);
         if (data && typeof data === "object") {
             if (data.users && typeof data.users === "object")
                 Object.keys(data.users).slice(0, NITRO_THEME_USERS).forEach(id => {

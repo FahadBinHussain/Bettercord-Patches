@@ -3202,8 +3202,20 @@ function createHarness(opts = {}) {
     }
     await new Promise(r => setTimeout(r, 180));
     const s6SettingsFile = JSON.parse(hS6.filesStore['bettercord-settings.json'] || '{}');
-    const s6SavedThemes = (s6SettingsFile && s6SettingsFile.nitroThemes && s6SettingsFile.nitroThemes.users) || {};
-    const s6GradientSavedOk = !!(s6SavedThemes['me-s6'] && s6SavedThemes['me-s6'].preset === 21);
+    const s6SavedThemes = (s6SettingsFile && s6SettingsFile.nitroThemeData && s6SettingsFile.nitroThemeData.users) || {};
+    const s6SwitchKept = s6SettingsFile.nitroThemes === true;
+    const s6GradientSavedOk = !!(s6SavedThemes['me-s6'] && s6SavedThemes['me-s6'].preset === 21) && s6SwitchKept;
+
+    // Saves from before the fix wrote the theme data over the nitroThemes switch: the data is recovered into nitroThemeData and the switch is a boolean again.
+    const s6Legacy = createHarness({ initialPrefs: { nitroThemes: { users: { '12345678901234567': { preset: 7, theme: null } } } } });
+    s6Legacy.sandbox.setTimeout = setTimeout;
+    s6Legacy.sandbox.clearTimeout = clearTimeout;
+    await new Promise(r => setTimeout(r, 40));
+    s6Legacy.sandbox.global.__bettercordPatches.setSetting('nitroThemes', true);
+    await new Promise(r => setTimeout(r, 200));
+    const s6LegacyFile = JSON.parse(s6Legacy.filesStore['bettercord-settings.json'] || '{}');
+    const s6LegacyOk = s6LegacyFile.nitroThemes === true && !!(s6LegacyFile.nitroThemeData && s6LegacyFile.nitroThemeData.users &&
+        s6LegacyFile.nitroThemeData.users['12345678901234567'] && s6LegacyFile.nitroThemeData.users['12345678901234567'].preset === 7);
 
     // Verify unlockSoundboard 355.10
     const s6SoundboardOk = hS6.modules[9711].isSoundboardSectionNitroLocked({}) === false &&
@@ -3309,7 +3321,7 @@ function createHarness(opts = {}) {
         '357.17 upgrades: upsell/tracker passthroughs, composeMethodPipeline, PlatformSpoof Copy effective JSON (' + JSON.stringify(s357Flags) + ')');
 
     const s6Flags = {
-        s6PerkGatesOk, s6PickerSelectorOk, s6GradientSavedOk, s6SoundboardOk,
+        s6PerkGatesOk, s6PickerSelectorOk, s6GradientSavedOk, s6LegacyOk, s6SoundboardOk,
         s6S24Ok, s6IosOk, s6CustomSafeOk, s6LiveReconnectOk,
         s6NoPropLeakOk, s6SheetKeyOk, s6DangerGroupOk, s6UpsellOk,
     };

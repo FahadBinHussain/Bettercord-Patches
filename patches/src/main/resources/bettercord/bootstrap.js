@@ -673,7 +673,8 @@
         if (features.localEdit && localEdits.size) extra.localEdits = localEditData();
         if (features.localBookmarks && localBookmarksMap.size) extra.localBookmarks = localBookmarksData();
         if (features.achievements && achievementsHasData()) extra.achievementsData = achievementsExport();
-        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemes = nitroThemeData();
+        // Saved themes get their own key: "nitroThemes" is the on/off switch, and writing the theme data there overwrote it.
+        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemeData = nitroThemeData();
         extra.lastRevision = revision;
         return JSON.stringify(Object.keys(extra).length ? Object.assign({}, settings, extra) : settings);
     }
@@ -13093,7 +13094,8 @@
         return out;
     }
     function nitroThemeLoad(loaded) {
-        const data = loaded && loaded.nitroThemes;
+        // New saves use nitroThemeData; older ones wrote the data over the nitroThemes switch, so an object there is still read.
+        const data = loaded && (loaded.nitroThemeData && typeof loaded.nitroThemeData === "object" ? loaded.nitroThemeData : loaded.nitroThemes);
         if (data && typeof data === "object") {
             if (data.users && typeof data.users === "object")
                 Object.keys(data.users).slice(0, NITRO_THEME_USERS).forEach(id => {

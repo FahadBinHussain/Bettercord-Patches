@@ -673,7 +673,8 @@
         if (features.localEdit && localEdits.size) extra.localEdits = localEditData();
         if (features.localBookmarks && localBookmarksMap.size) extra.localBookmarks = localBookmarksData();
         if (features.achievements && achievementsHasData()) extra.achievementsData = achievementsExport();
-        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemes = nitroThemeData();
+        // Saved themes get their own key: "nitroThemes" is the on/off switch, and writing the theme data there overwrote it.
+        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemeData = nitroThemeData();
         extra.lastRevision = revision;
         return JSON.stringify(Object.keys(extra).length ? Object.assign({}, settings, extra) : settings);
     }
