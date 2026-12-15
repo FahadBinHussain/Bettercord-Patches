@@ -149,8 +149,14 @@ function createHarness(opts = {}) {
 
     const featsMap = {};
     for (const k of allFeats) featsMap[k] = opts.features ? !!opts.features[k] : true;
-    const runnable = src.replace('/*__FEATURES__*/{}', JSON.stringify(featsMap));
-    vm.runInNewContext(runnable, sandbox, { filename: 'bootstrap.test.js' });
+    const featsJson = JSON.stringify(featsMap);
+    let script = createHarness.scripts && createHarness.scripts.get(featsJson);
+    if (!script) {
+        createHarness.scripts = createHarness.scripts || new Map();
+        script = new vm.Script(src.replace('/*__FEATURES__*/{}', featsJson), { filename: 'bootstrap.test.js' });
+        createHarness.scripts.set(featsJson, script);
+    }
+    script.runInNewContext(sandbox);
 
     function reg(id, factoryFn) {
         sandbox.__d(factoryFn, id, []);
