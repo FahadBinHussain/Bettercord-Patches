@@ -2,10 +2,10 @@ name: Build Bettercord Patches
 
 on:
   push:
-    branches: [main, beta]
+    branches: [main, dev, beta]
     tags: ["v*"]
   pull_request:
-    branches: [main, beta]
+    branches: [main, dev, beta]
   workflow_dispatch:
 
 permissions:
