@@ -3,20 +3,20 @@
 ### ✨ New Features
 
 * **Discord - Material 3 `YouBar` & Native Sheet Unification (`youBarSettings`):** Added an `openAlert` fallback in `openSimpleSheet`, unified `YouBar` button resolution via `resolveYouBarParts()`, themed the `YouBar` badge via `useThemed`, and added a long-press Quick Sheet on `YouBarSettingsButton`
-* **Discord - Project Phoenix Resilience (`betaFeatures` / `#55` / `#53`):** Enabled passive `phoenixBridge.probe()`, `SETTING_RENDERER_CONFIG` / `SettingsList` lazy export-shape fallbacks, `YouBar` fallback rendering, and `openSettings()` sheet fallback without requiring `betaFeatures` opt-in
+* **Discord - Project Phoenix Resilience (`betaFeatures` / `#55` / `#53`):** Enabled passive `phoenixBridge.probe()`, `SETTING_RENDERER_CONFIG` / `SettingsList` lazy export-shape fallbacks, `YouBar` fallback rendering, and `openSettings()` sheet fallback without requiring `betaFeatures` opt-in (`#55`, `#53`, thanks `@ilickft`, `@AbsentS0ul`, `@VinceDQL`)
 
 ### 🐛 Bug Fixes
 
 * **Discord - Logged-Out `isStaff` Login Fix (`accountSwitcher`):** Fixed `hookIsStaffForMultiAccount` overriding `isStaff` when no user is logged in (`!currentUser()`), resolving infinite loading on login and passkey flows
-* **Discord - Picture-in-Picture Surface Teardown (`backgroundMedia`):** Fixed PiP overlay surface teardown by adding verified `357.17` `Les/x1;` surface clear calls (`s(TextureView)` / `R(SurfaceView)`) in `BackgroundMedia.restorePipSurface()` (`#32`)
-* **Discord - Custom Wallpaper Transparent Bar (`customWallpaper`):** Fixed custom wallpaper transparent bar under the channel title by removing hardcoded `72px` top and `84px` bottom dark scrim overlay bars from `customWallpaperRenderLayer` and `CustomWallpaperAppShell` (`#54`)
-* **Discord - Display Name Style Fonts (`hideCosmetics` / `cleanUsernames`):** Fixed Display Name Style font changes being hidden by decoupling `getDisplayNameFontIdForMobileUser` (`#12069`) behind an opt-in `hideCosmeticsDisplayNameFonts` toggle (default `false`) (`#50`)
-* **Discord - Quest Auto-Logout & Nitro Gradient Themes (`quests`, `nitroThemes`):** Fixed Quest auto-logout and `store.quest.value` errors via `questEntries()`/`questVals()` (`#45`) and fixed Nitro theme gradient persistence under `nitroThemeData` (`#47`)
+* **Discord - Picture-in-Picture Surface Teardown (`backgroundMedia`):** Fixed PiP overlay surface teardown by adding verified `357.17` `Les/x1;` surface clear calls (`s(TextureView)` / `R(SurfaceView)`) in `BackgroundMedia.restorePipSurface()` (`#32`, thanks `@HUE-Stern`)
+* **Discord - Custom Wallpaper Transparent Bar (`customWallpaper`):** Fixed custom wallpaper transparent bar under the channel title by removing hardcoded `72px` top and `84px` bottom dark scrim overlay bars from `customWallpaperRenderLayer` and `CustomWallpaperAppShell` (`#54`, thanks `@xMO6x`)
+* **Discord - Display Name Style Fonts (`hideCosmetics` / `cleanUsernames`):** Fixed Display Name Style font changes being hidden by decoupling `getDisplayNameFontIdForMobileUser` (`#12069`) behind an opt-in `hideCosmeticsDisplayNameFonts` toggle (default `false`) (`#50`, thanks `@masterwukong`)
+* **Discord - Quest Auto-Logout & Nitro Gradient Themes (`quests`, `nitroThemes`):** Fixed Quest auto-logout and `store.quests.values` / `store.quest.value` errors via `questEntries()`/`questVals()` (`#45`, `#57`, thanks `@pohir88-lang`, `@PittePat`) and fixed Nitro theme gradient persistence under `nitroThemeData` (`#47`, thanks `@XXXTofig`, `@undashdawn`)
 
 ### 🔧 Improvements
 
-* **Discord - Morphe Defaults & Chat Translation (`DiscordPatches.kt`):** Added 59 safe `bundledPlugin` JS patches (`#52`) plus `"translate"` and `"translateOutgoing"` (`#56`) to `recommendedDefaults`, and deduplicated `knownRuntimeFeatures`
-* **Discord - CI & Pre-Release Automation (`build.yml`):** Added `beta` branch CI triggers, `*-beta*`/`*-dev*`/`*-alpha*`/`*-rc*` `--prerelease --latest=false` publishing, and `port_check.py --self-check` / `audit_all_patches.cjs` gates
+* **Discord - Morphe Defaults & Chat Translation (`DiscordPatches.kt`):** Added 59 safe `bundledPlugin` JS patches (`#52`, thanks `@Obegg`) plus `"translate"` and `"translateOutgoing"` (`#56`, thanks `@RELIHR`) to `recommendedDefaults`, and deduplicated `knownRuntimeFeatures`
+* **Discord - CI & Pre-Release Automation (`build.yml`):** Added `dev` branch CI triggers, `*-beta*`/`*-dev*`/`*-alpha*`/`*-rc*` `--prerelease --latest=false` publishing, and `port_check.py --self-check` / `audit_all_patches.cjs` gates
 
 ## [0.0.13](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.12...v0.0.13) (2026-12-15)
 
