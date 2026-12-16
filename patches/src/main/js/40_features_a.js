@@ -277,7 +277,8 @@
                 switchRow(Switch, "hideCosmeticsDecorations", "Avatar decorations", "Hides animated avatar frames in chat, member lists, and profiles.", rowIcon(11470, "UserCircleIcon")),
                 switchRow(Switch, "hideCosmeticsEffects", "Profile effects", "Hides full-screen animated effects on user profiles.", rowIcon(17524, "SparklesIcon")),
                 switchRow(Switch, "hideCosmeticsNameplates", "Nameplates", "Hides animated nameplate backgrounds in member and DM lists.", rowIcon(11137, "TagIcon")),
-                switchRow(Switch, "hideCosmeticsTags", "Server / Clan tags", "Hides server tag chiplets next to usernames in chat and lists.", rowIcon(11505, "ServerIcon"))),
+                switchRow(Switch, "hideCosmeticsTags", "Server / Clan tags", "Hides server tag chiplets next to usernames in chat and lists.", rowIcon(11505, "ServerIcon")),
+                switchRow(Switch, "hideCosmeticsDisplayNameFonts", "Display name fonts", "Hides custom Display Name Style fonts on usernames.", rowIcon(17361, "LettersIcon"))),
             footnote("note", "Updates open chats live and improves scrolling smoothness on busy servers.")
         ].filter(Boolean));
     }

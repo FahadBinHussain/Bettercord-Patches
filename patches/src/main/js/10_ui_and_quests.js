@@ -2624,6 +2624,16 @@
         return ms;
     }
     function questSleep(ms) { return new Promise(resolve => { later(resolve, ms); }); }
+    function questEntries(store) {
+        if (!store) return [];
+        let raw;
+        try { raw = typeof store.quests === "function" ? store.quests() : store.quests; } catch (_) { return []; }
+        if (!raw) return [];
+        if (typeof raw.values === "function") return Array.from(raw.values());
+        if (Array.isArray(raw)) return raw;
+        if (typeof raw === "object") return Object.values(raw);
+        return [];
+    }
     function questStore() {
         if (quest.store) return quest.store;
         const store = inspectedExport(8433, "default");
@@ -2859,12 +2869,11 @@
         const store = questStore();
         if (!store) return;
         if (questFlag(store, "isQuestAccessSuspended") === true) { if (!quest.error) questStatus("Discord has paused Quests on this account.", true); return; }
-        let all;
-        try { all = store.quests; } catch (_) { return; }
-        if (!all || typeof all.values !== "function") return;
+        const allItems = questEntries(store);
+        if (!allItems.length) return;
         const now = Date.now(), ready = [], waiting = [], expMap = new Map(), onScreen = isAppActive();
         const skippedSet = new Set((settings.questsSkippedIds || "").split(",").map(s => s.trim()).filter(Boolean));
-        for (const item of all.values()) {
+        for (const item of allItems) {
             if (!item || typeof item.id !== "string" || !item.config) continue;
             if (item.userStatus && item.userStatus.completedAt) continue;
             if (skippedSet.has(item.id)) continue;
@@ -3467,8 +3476,9 @@
         "function findApi(req){var exact=findAny(req,function(m){return isRest(m)&&(typeof m.getAPIBaseURL==='function'||typeof m.setToken==='function');});if(exact)return exact;var any=findAny(req,isRest);return any||makeFetchApi(req);}" +
         "function loadMods(){var req=getReq();if(!req||!req.c||Object.keys(req.c).length<10)throw new Error('Discord web is still loading. Wait a moment and tap Run Quests again.');var quests=findAny(req,function(m){return typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function');});var channels=findAny(req,function(m){return typeof m.getSortedPrivateChannels==='function'||(m.__proto__&&typeof m.__proto__.getAllThreadsForParent==='function');});var guilds=findAny(req,function(m){return typeof m.getSFWDefaultChannel==='function'||(typeof m.getAllGuilds==='function'&&typeof m.getGuilds==='function');});var games=findAny(req,function(m){return typeof m.getRunningGames==='function'&&typeof m.getGameForPID==='function';});var streams=findAny(req,function(m){return typeof m.getStreamerActiveStreamMetadata==='function';});var flux=findAny(req,function(m){return typeof m.dispatch==='function'&&typeof m.subscribe==='function'&&typeof m.flushWaitQueue==='function';});var users=findAny(req,function(m){return typeof m.getCurrentUser==='function';});var api=findApi(req);if(!quests)throw new Error('Sign in to discord.com below first, then tap Run Quests.');if(!api||typeof api.post!=='function')throw new Error('Discord web REST API unavailable — reload discord.com below and retry.');return {quests:quests,channels:channels,guilds:guilds,games:games,streams:streams,flux:flux,users:users,api:api};}" +
         "function tc(q){return q.config&&(q.config.taskConfigV2||q.config.taskConfig);}" +
-        "function activeList(store){return Array.from(store.quests.values()).filter(function(q){var us=q&&q.userStatus;if(!us||!us.enrolledAt||us.completedAt)return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
-        "function availableList(store){return Array.from(store.quests.values()).filter(function(q){var us=q&&q.userStatus;if(us&&(us.enrolledAt||us.completedAt))return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
+        "function questVals(store){if(!store)return [];var q=typeof store.quests==='function'?store.quests():store.quests;if(!q)return [];if(typeof q.values==='function')return Array.from(q.values());if(Array.isArray(q))return q;if(typeof q==='object')return Object.values(q);return [];}" +
+        "function activeList(store){return questVals(store).filter(function(q){var us=q&&q.userStatus;if(!us||!us.enrolledAt||us.completedAt)return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
+        "function availableList(store){return questVals(store).filter(function(q){var us=q&&q.userStatus;if(us&&(us.enrolledAt||us.completedAt))return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
         "function toState(q){var t=tc(q).tasks;var type=TASKS.find(function(n){return t[n]!=null;});var tEntry=t[type]||{};var need=Number(tEntry.target)||0;var us=q.userStatus||{};var cur=(us.progress&&us.progress[type]&&us.progress[type].value)||us.streamProgressSeconds||0;var appId=(q.config&&q.config.application&&q.config.application.id)||(Array.isArray(tEntry.applications)&&tEntry.applications[0]&&tEntry.applications[0].id)||'';var appName=(q.config&&q.config.application&&q.config.application.name)||(q.config&&q.config.messages&&q.config.messages.gameTitle)||'Game';return {quest:q,type:type,need:need,cur:cur,done:cur>=need,appId:appId,appName:appName,exePath:'',zeroBeats:0,name:(q.config&&q.config.messages&&q.config.messages.questName)||q.id};}" +
         "function emit(s){post('update',{id:s.quest.id,name:s.name,type:s.type,progress:Math.floor(s.cur),target:s.need,completed:s.done});}" +
         "function readProgress(res,s){var b=res&&res.body;if(!b)return s.cur;var v=b.progress&&b.progress[s.type]&&b.progress[s.type].value;if(typeof v==='number'&&isFinite(v))return v;if(typeof b.stream_progress_seconds==='number'&&isFinite(b.stream_progress_seconds))return b.stream_progress_seconds;return s.cur;}" +
@@ -3580,7 +3590,7 @@
         }, [settings.questsHumanBreakMinSec, settings.questsHumanBreakMaxSec]);
         React.useEffect(() => {
             const s = questStore();
-            if (!s || !s.quests || s.quests.size === 0) questsFetch(false);
+            if (!s || questEntries(s).length === 0) questsFetch(false);
         }, []);
         if (webOpen) return el(QuestWebRunner, {onClose:() => setWebOpen(false)});
         if (!RN) return null;
@@ -3589,13 +3599,11 @@
         const toggle = (key, label, subLabel, icon) => switchRow(Switch, key, label, subLabel, icon);
         const store = questStore(), now = Date.now(), items = [];
         const skippedSet = new Set((settings.questsSkippedIds || "").split(",").map(s => s.trim()).filter(Boolean));
-        if (store && store.quests && typeof store.quests.values === "function") {
-            for (const q of store.quests.values()) {
-                if (!q || !q.id || !q.config) continue;
-                const exp = questTime(q.config.expiresAt);
-                if (exp <= now) continue;
-                items.push(q);
-            }
+        for (const q of questEntries(store)) {
+            if (!q || !q.id || !q.config) continue;
+            const exp = questTime(q.config.expiresAt);
+            if (exp <= now) continue;
+            items.push(q);
         }
         const unenrolled = items.filter(q => !(q.userStatus && q.userStatus.enrolledAt) && !(q.userStatus && q.userStatus.completedAt));
         const eligUnenrolled = unenrolled.filter(q => !!questTask(q));
@@ -3623,7 +3631,7 @@
             if (quest.fetching) return;
             reviewToast(ui, tr("Refreshing Quests\u2026"), bcIcon(14144, "RefreshIcon"));
             Promise.resolve(questsFetch(true)).then(() => {
-                const s = questStore(), n = s && s.quests ? s.quests.size : 0;
+                const s = questStore(), n = questEntries(s).length;
                 reviewToast(ui, tr("Loaded {n} active Quests", {n}), bcIcon(7583, "CircleCheckIcon"));
             }).catch(() => {});
         };

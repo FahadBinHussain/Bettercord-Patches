@@ -2599,8 +2599,6 @@
                 }),
                 dimAlpha > 0 ? el(RN.View, {pointerEvents:"none", style:[THEME_BG_LAYER_STYLE, {backgroundColor:"rgba(0,0,0," + dimAlpha.toFixed(2) + ")"}]}) : null,
                 tintColor ? el(RN.View, {pointerEvents:"none", style:[THEME_BG_LAYER_STYLE, {backgroundColor:tintColor}]}) : null,
-                el(RN.View, {pointerEvents:"none", style:{position:"absolute", top:0, left:0, right:0, height:72, backgroundColor:"rgba(0,0,0,0.20)"}}),
-                el(RN.View, {pointerEvents:"none", style:{position:"absolute", bottom:0, left:0, right:0, height:84, backgroundColor:"rgba(0,0,0,0.24)"}}),
                 tree);
         } catch (e) { dlog("W", "customWallpaper.render", e); return tree; }
     }
@@ -2635,9 +2633,7 @@
                         style:customWallpaperPosStyle(cw.pos)
                     }),
                     dimAlpha > 0 ? el(RN.View, {pointerEvents:"none", style:[THEME_BG_LAYER_STYLE, {backgroundColor:"rgba(0,0,0," + dimAlpha.toFixed(2) + ")"}]}) : null,
-                    tintColor ? el(RN.View, {pointerEvents:"none", style:[THEME_BG_LAYER_STYLE, {backgroundColor:tintColor}]}) : null,
-                    el(RN.View, {pointerEvents:"none", style:{position:"absolute", top:0, left:0, right:0, height:72, backgroundColor:"rgba(0,0,0,0.20)"}}),
-                    el(RN.View, {pointerEvents:"none", style:{position:"absolute", bottom:0, left:0, right:0, height:84, backgroundColor:"rgba(0,0,0,0.24)"}}));
+                    tintColor ? el(RN.View, {pointerEvents:"none", style:[THEME_BG_LAYER_STYLE, {backgroundColor:tintColor}]}) : null);
             } catch (e) { dlog("W", "customWallpaper.app", e); layer = null; }
         }
         return el(RN.View, {style:layer ? THEME_BG_WRAP_STYLE : APP_WP_PASSTHROUGH_STYLE}, layer, props.children);
@@ -3533,13 +3529,11 @@
     function questClaimableList() {
         try {
             const store = questStore(), now = Date.now(), ready = [];
-            if (store && store.quests && typeof store.quests.values === "function") {
-                for (const q of store.quests.values()) {
+            for (const q of questEntries(store)) {
                     if (!q || !q.id || !q.config) continue;
                     if (questTime(q.config.expiresAt) <= now) continue;
                     const us = q.userStatus;
                     if (us && us.completedAt && !us.claimedAt) ready.push(q);
-                }
             }
             if (ready.length > 0 && enabled("questRewardsBadge")) patchHit("questRewardsBadge");
             return ready;
@@ -4693,12 +4687,8 @@
         useSettings("betterSettingsNav");
         useLanguage();
         if (!enabled("betterSettingsNav") || !RN) return null;
-        if (!youBarParts) {
-            const Button = inspectedExport(18255, "default"), Icon = inspectedExport(10514, "SettingsIcon");
-            if (!Button || !Icon) return null;
-            const size = inspectedExport(16756, "YOU_BAR_BUTTON_ICON_SIZE") || 20;
-            youBarParts = {Button, Icon, style:{width:size, height:size}};
-        }
+        const parts = resolveYouBarParts();
+        if (!parts) return null;
         const nameplate = !!(props && props.hasNameplate);
         const JumpIcon = bcIcon(17524, "SparklesIcon", youBarParts.Icon);
         patchHit("betterSettingsNav");

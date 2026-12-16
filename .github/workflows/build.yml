@@ -2,10 +2,10 @@ name: Build Bettercord Patches
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, beta]
   workflow_dispatch:
 
 permissions:
@@ -58,7 +58,9 @@ jobs:
             python3 scripts/sign_bundle.py --verify patches/build/libs/patches-*.mpp
           fi
           python3 scripts/release_notes.py --check
+          python3 scripts/hbc/port_check.py --self-check
           node tests/badge_engine.cjs
+          node tests/audit_all_patches.cjs
           node tests/feature_hooks.cjs
           node scripts/hbc/runtime_audit.cjs --built
 
@@ -87,18 +89,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          IS_PRE=0
+          case "$GITHUB_REF_NAME" in
+            *-beta*|*-dev*|*-alpha*|*-rc*) IS_PRE=1 ;;
+          esac
           python3 scripts/release_notes.py "$VERSION" > /tmp/notes.md
+          if [ "$IS_PRE" -eq 1 ]; then
+            PRE_FLAG="--prerelease --latest=false"
+          else
+            PRE_FLAG="--latest"
+          fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --draft=false --latest --title "$VERSION" --notes-file /tmp/notes.md
+            gh release edit "$GITHUB_REF_NAME" --draft=false $PRE_FLAG --title "$VERSION" --notes-file /tmp/notes.md
             gh release upload "$GITHUB_REF_NAME" \
               "patches/build/libs/patches-${VERSION}.mpp" \
               "patches/build/libs/SHA256SUMS" \
+              "patches-list.json" \
               --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
               "patches/build/libs/patches-${VERSION}.mpp" \
               "patches/build/libs/SHA256SUMS" \
-              --latest \
+              "patches-list.json" \
+              $PRE_FLAG \
               --title "$VERSION" \
               --notes-file /tmp/notes.md
           fi

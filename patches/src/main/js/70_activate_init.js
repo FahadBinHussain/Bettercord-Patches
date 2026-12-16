@@ -261,8 +261,16 @@
                     }
                     return res;
                 };
+                const hideFont = (orig, self, args) => {
+                    const res = orig.apply(self, args);
+                    if (enabled("hideCosmetics") && settings.hideCosmeticsDisplayNameFonts) {
+                        patchHit("hideCosmetics");
+                        return undefined;
+                    }
+                    return res;
+                };
                 exports = hookExport(exports, "createDisplayNameStylesMobile", hideStyle);
-                return hookExport(exports, "getDisplayNameFontIdForMobileUser", hideStyle);
+                return hookExport(exports, "getDisplayNameFontIdForMobileUser", hideFont);
             }
             case 8780: {
                 if (!features.hideCosmetics) return exports;
@@ -519,11 +527,19 @@
             case 15530: return features.reviewDB ? hookExport(exports, "ContextMenuPopout", reviewMenu) : exports;
             case 15461: return features.reviewDB ? hookComponent(exports, reviewGuild) : exports;
             case 7546: return features.systemEmoji && exports && exports.default ? replaceValue(exports, "default", propsComponent(exports.default, systemEmojiProps)) : exports;
-            case 16092: return replaceValue(exports, "SETTING_RENDERER_CONFIG", nativeRegistry(exports.SETTING_RENDERER_CONFIG));
+            case 17453:
+                try { phoenixBridge.launchStateMod = exports; phoenixBridge.probe(); } catch (_) { void _; }
+                return exports;
+            case 16092: {
+                const cfg = resolveSettingsConfig(exports);
+                if (!cfg) return exports;
+                const key = exports.SETTING_RENDERER_CONFIG ? "SETTING_RENDERER_CONFIG" : "default";
+                return replaceValue(exports, key, nativeRegistry(cfg));
+            }
             case 12030:
                 if (features.voiceVolumeBoost) exports = hookExport(exports, "createVolumeSlider", voiceVolumeBoostBuilder);
-                return hookExport(exports, "createList", settingsSections);
-            case 16257: SettingsList = exports.SettingsList; return exports;
+                return (exports && typeof exports.createList === "function") ? hookExport(exports, "createList", settingsSections) : exports;
+            case 16257: SettingsList = (exports && (exports.SettingsList || exports.SearchableSettingsList || exports.default)) || SettingsList; return exports;
             case 13934: return (features.copyBios || features.expandBios) ? hookComponent(exports, copyBio) : exports;
             case 5717:
                 if (!features.hiddenChannels && !features.cleanChannels) return exports;

@@ -538,6 +538,18 @@ object BackgroundMedia {
         call(playerView, "setPlayer", exo)
     }
 
+    /** Detaches the PiP overlay surface from Les/x1 (357.17: s=clearVideoTextureView, R=clearVideoSurfaceView). */
+    private fun clearExoSurface(player: Any?, overlay: FrameLayout?) {
+        val exo = exoOf(player) ?: return
+        val child = if (overlay != null && overlay.childCount > 0) overlay.getChildAt(0) else null
+        val vs = call(child, "getVideoSurfaceView") ?: child
+        if (vs is android.view.TextureView) {
+            if (!callVoid(exo, "s", vs)) callVoid(exo, "clearVideoTextureView", vs)
+        } else if (vs is android.view.SurfaceView) {
+            if (!callVoid(exo, "R", vs)) callVoid(exo, "clearVideoSurfaceView", vs)
+        }
+    }
+
     /** MainActivity.onStop: Discord stopped while (or right after) in the window, so the window was closed: pause. */
     @JvmStatic
     fun onStop(activity: Activity?) {
@@ -616,6 +628,7 @@ object BackgroundMedia {
     private fun restorePipSurface() {
         val overlay = pipOverlay
         pipOverlay = null
+        clearExoSurface(pipPlayer, overlay)
         try { (overlay?.parent as? ViewGroup)?.removeView(overlay) } catch (_: Throwable) { }
         val original = pipOriginalView
         if (original != null) {

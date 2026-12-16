@@ -184,6 +184,12 @@ BOOTSTRAP_MODULES = [
     ( 10892, 'modules/stickers/StickerSendability.tsx', ['SENDABLE', 'SENDABLE_WITH_PREMIUM', 'NONSENDABLE'], 'StickerUtils'),
     (10514, 'design/components/Icon/native/redesign/generated/SettingsIcon.tsx', ['SettingsIcon'], 'SettingsIcon'),
     ( 8167, 'modules/user_settings/core/native/openUserSettings.tsx', ['openUserSettings'], 'UserSettingsActionCreators'),
+    (17450, 'modules/user_settings/defs/native/PhoenixSetting.tsx', ['default'], 'PhoenixSetting (#55)'),
+    (17451, 'modules/user_settings/phoenix_launch/native/PhoenixSwitchEntrypointExperiment.tsx', ['default'], 'PhoenixSwitchEntrypointExperiment (#55)'),
+    (17452, 'modules/user_settings/phoenix_launch/native/PhoenixEntrypoint.tsx', ['useIsPhoenixEntrypointVisible'], 'PhoenixEntrypoint (#55)'),
+    (17453, 'modules/user_settings/phoenix_launch/native/PhoenixLaunchState.tsx', ['getPhoenixLaunchNativeState', 'useShouldLaunchPhoenix', 'useIsPhoenixInstalled'], 'PhoenixLaunchState (#55)'),
+    (17454, '../discord_common/js/packages/rtn-codegen/js/NativePhoenixLaunchModule.tsx', ['default'], 'NativePhoenixLaunchModule (#55)'),
+    (17455, 'modules/user_settings/phoenix_launch/native/LaunchClient.tsx', ['LaunchClient', 'toLaunchClient'], 'LaunchClient (#55)'),
     ( 8303, 'actions/MessageActionCreators.tsx', ['default'], 'MessageActionCreators'),
     ( 8508, 'utils/native/PrivateChannelCallUtils.tsx', ['openGuildVoiceModal', 'navigateToVoiceChannel', 'openChannelCallModal'], 'PrivateChannelCallUtils (Hidden channels asks before a locked voice channel opens)'),
     (8971, 'modules/icymi/ICYMIStore.tsx', ['ICYMIStore'], 'ICYMIStore (Hidden channels keeps its real VIEW_CHANNEL answers)'),
@@ -886,6 +892,10 @@ def audit_extension_dex_reflection(bundle_path):
             desc = ('L' + cls.replace('.', '/') + ';').encode('utf-8')
             if desc not in blob_all:
                 errs.append(f"{os.path.relpath(kfp, here)}: reflection class {cls!r} ({desc.decode()}) missing from base.apk DEX")
+    # Verify #32 PiP Les/x1; and Lkg/q; / Lkg/b0; DEX presence
+    for sym in (b'Les/x1;', b'Lkg/q;', b'Lkg/b0;'):
+        if sym not in blob_all:
+            errs.append(f"BackgroundMedia.kt: expected 357.17 DEX class {sym.decode()} missing from base.apk")
     return errs
 
 
@@ -1144,6 +1154,19 @@ def audit_select_and_kotlin_parity():
             ks = kl.strip()
             if not ks.startswith('//') and not ks.startswith('*') and '!!' in ks:
                 errs.append(f"{os.path.relpath(kfp, here)}:{lno} uses unsafe '!!' null-assertion operator")
+    # Check duplicate keys in DiscordPatches.kt knownRuntimeFeatures / recommendedDefaults
+    for block_name in ('knownRuntimeFeatures', 'recommendedDefaults'):
+        bm = re.search(rf'{block_name}\s*=\s*(?:linkedSetOf|setOf)\(([\s\S]*?)\n\)', ksrc)
+        if bm:
+            bkeys = re.findall(r'"([^"]+)"', bm.group(1))
+            if len(bkeys) != len(set(bkeys)):
+                errs.append(f"DiscordPatches.kt {block_name} contains duplicate keys")
+    # Check README.md doc-drift against 00_core.js / gradle.properties
+    readme_path = os.path.join(here, '../../README.md')
+    if os.path.isfile(readme_path):
+        rsrc = open(readme_path, encoding='utf-8').read()
+        if 'Voice volume boost (up to 500%)' in rsrc and 'Voice volume boost (up to 400%)' in bsrc:
+            errs.append("README.md claims 'Voice volume boost (up to 500%)' while 00_core.js states '(up to 400%)'")
     return errs
 
 
@@ -1173,7 +1196,25 @@ def write_module_map(out=os.path.join(os.path.dirname(os.path.abspath(__file__))
     print(f"{os.path.relpath(out)}: {len(rows)} modules")
 
 
+def self_check():
+    print("=== Port Check Self-Check (Offline Parity & Static Gates) ===")
+    parity_errs = audit_select_and_kotlin_parity()
+    from pathlib import Path as _Path
+    _root = _Path(__file__).resolve().parents[2]
+    if str(_root / "scripts") not in sys.path:
+        sys.path.insert(0, str(_root / "scripts"))
+    import bc_tool as _bc_tool
+    if not _bc_tool.check_sync():
+        parity_errs.append("bootstrap.js is out of sync with patches/src/main/js/*.js (run bc_tool.py stitch)")
+    for msg in parity_errs:
+        print("  [PARITY]", msg)
+    if not parity_errs:
+        print("  OK: Kotlin/JS parity, bootstrap sync, duplicate-key, '!!' safety, and README doc-drift checks passed.")
+    return 1 if parity_errs else 0
+
 if __name__ == '__main__':
     if '--map' in sys.argv:
         write_module_map(); sys.exit(0)
+    if '--self-check' in sys.argv:
+        sys.exit(self_check())
     sys.exit(main())

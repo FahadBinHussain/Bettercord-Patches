@@ -70,7 +70,21 @@ private val recommendedDefaults = setOf(
     "performanceBoost", "privacyQuickPanel", "achievements", "amoledPreset", "autoMuteNewGuilds",
     "messageHighlight", "wordFilter", "unreadJump", "quickReplies", "invitePreview", "smoothAnimations",
     "cleanUsernames", "guardLeaveGroup", "noBandwidthKick", "timestampBuilder",
-    "customWallpaper", "customAddons"
+    "customWallpaper", "customAddons",
+    // #52: 59 additional safe bundledPlugin JS patches (5 native/DEX patches remain opt-in)
+    "anonFiles", "staffTag", "removedAlerts", "fullImages", "clickableMentions", "expandBar",
+    "hypeSquad", "customIdle", "mutualGroupDMs", "pauseInvites", "quietReplies", "timeoutDuration",
+    "cloneExpressions", "dndBanners", "landscapeFull", "localBookmarks", "messageTimestamps",
+    "textTransforms", "roleMembers", "noVoiceCancel", "typingNames", "pinDMs", "keywordAlerts",
+    "friendInvites", "copyProfileDetails", "showMeYourName", "permissionsViewer", "callTimer",
+    "memberCount", "voiceChannelStatus", "startupTimings", "platformIndicators", "readAll",
+    "serverInfo", "serverEdit", "gestures", "validUser", "splitMessages", "userNotif",
+    "accountSwitcher", "iconPacks", "voiceOptions", "customRPC", "textMacros", "voiceLogger",
+    "inAppBranding", "statusPresets", "keepScreenAwake", "spotifyShare", "expandBios",
+    "noteIndicators", "callVibration", "quietHours", "chatExport", "localNicknames",
+    "userTimezones", "messageReminders", "questRewardsBadge", "imageEditor",
+    // #56: chat translation enabled by default
+    "translate", "translateOutgoing"
 )
 private val pluginCategories = mapOf(
     "startupTimings" to CORE, "experiments" to CORE, "alwaysDeveloperMode" to CORE, "performanceBoost" to CORE, "customAddons" to CORE,
@@ -107,23 +121,10 @@ private val pluginCategories = mapOf(
     "fastDeleteChannels" to ACCOUNT_RISK
 )
 private val knownRuntimeFeatures = linkedSetOf(
-    "noTyping", "quickDelete", "noDelete", "jumpToTop", "hiddenChannels", "pastelize", "platformIndicators", "reviewDB", "readAll", "quests", "badges", "systemFont",
-    "systemEmoji", "gestures", "validUser", "youBarSettings", "splitMessages", "translate", "userNotif", "accountSwitcher", "appIcons", "nitroThemes", "customThemes", "materialYou", "iconPacks", "messageHighlight", "serverInfo", "serverEdit", "fixEmbeds", "tenorGifs", "hideBlocked", "bulkDelete", "experiments", "cleanChannels", "noHandsfree", "voiceOptions", "anonFiles", "staffTag", "removedAlerts", "fullImages", "hideAnything", "alwaysTrust", "noConfirmPin", "clickableMentions", "expandBar", "quietReplies", "silentLeave", "guildLurk", "compressUploads", "timeoutDuration", "dndBanners", "landscapeFull", "voiceDownload", "cloneExpressions", "listenAlong", "silentEdit", "silentDelete", "localEdit", "hypeSquad", "customIdle", "mutualGroupDMs", "fastDeleteChannels", "pauseInvites", "platformSpoof", "backgroundMedia", "viewRaw", "fakeDeafen", "cleanLinks", "hideUpsells", "localBookmarks", "partialCopy", "callConfirm", "silentMessages", "messageTimestamps", "bypassGates", "textTransforms", "hideCosmetics", "saveMediaAssets", "roleMembers", "reduceAnimations", "externalBrowser", "unlockStreamQuality", "unlockSpotifyFree", "noVoiceCancel", "unlockSoundboard", "whoReacted", "bypassSlowmode", "typingNames", "hideSystemMessages", "quickBlockIgnore", "skipOnboarding", "alwaysDeveloperMode", "disableStickerAutopreview",
-    "performanceBoost", "pinDMs", "creationDate", "copyEmbeds", "revealMaskedLinks", "confirmReactions", "keywordAlerts", "cleanComposer", "friendInvites", "quoteForward", "copyProfileDetails", "friendConfirm",
-    "showMeYourName", "permissionsViewer", "reverseImageSearch", "callTimer", "memberCount", "voiceChannelStatus", "openSpotifyInApp", "startupTimings",
-    "customRPC", "textMacros", "autoVoiceMute", "voiceLogger", "forceKrisp",
-    "inAppBranding", "statusPresets", "keepScreenAwake", "autoMuteNewGuilds", "translateOutgoing",
-    "saveExpressions", "spotifyShare", "expandBios", "autoSpoilerUploads", "noteIndicators",
-    "recentChannels", "callVibration",
-    "charCounter", "persistentDrafts", "privacyQuickPanel", "amoledPreset", "quietHours",
-    "shareAsQuote", "voiceVolumeBoost",
-    "voiceSleepTimer", "copyCodeBlocks", "messageLinkPreview", "favoriteChannels", "serverEmojiBrowser", "achievements",
-    "wordFilter", "unreadJump", "quickReplies", "invitePreview", "smoothAnimations",
-    "chatExport", "cleanUsernames", "localNicknames", "userTimezones",
-    "guardLeaveGroup", "noBandwidthKick", "messageReminders", "timestampBuilder", "customWallpaper", "customAddons",
-    "linkShortener", "questRewardsBadge", "stickerConfirm", "inviteConfirm", "noSwipeToReply", "noAutoEmoji", "imageEditor",
-    "betterMessageMenu", "betterMediaViewer", "betterComposer", "betterProfile", "betterVoicePanel",
-    "betterChannelMenu", "betterServerMenu", "betterSettingsNav", "forceMobileNotifications", "aiReply"
+    // Non-bundledPlugin runtime keys; bundledPlugin auto-registers all 159 bundledPlugin keys below.
+    "aiReply", "amoledPreset", "backgroundMedia", "badges", "bulkDelete", "compressUploads",
+    "customThemes", "materialYou", "messageHighlight", "noHandsfree", "pastelize", "quests",
+    "smoothAnimations", "systemEmoji", "systemFont"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -420,25 +421,10 @@ internal val diagnostics = bytecodePatch {
     dependsOn(discordBundleGuard, diagnosticsRestartManifest)
     extendWith("extensions/diag.mpe")
     execute {
-        diagnosticsBridge(Fingerprint(
-            definingClass = FILE_MODULE,
-            name = "clearFolder",
-            returnType = "V",
-            parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", PROMISE)
-        ).method)
-        readDiagnostics(Fingerprint(
-            definingClass = "Lcom/discord/MainApplication;",
-            name = "onCreate",
-            returnType = "V",
-            parameters = listOf()
-        ).method)
+        diagnosticsBridge(fingerprintMethod(FILE_MODULE, "clearFolder", "V", listOf("Ljava/lang/String;", "Ljava/lang/String;", PROMISE)))
+        readDiagnostics(fingerprintMethod("Lcom/discord/MainApplication;", "onCreate", "V"))
         // Pause GIF animations during ChatListView fast flings (#27) when performanceBoost + perfPauseScrollGifs are ON.
-        val scrollMethod = Fingerprint(
-            definingClass = "Lzb/f0;",
-            name = "a",
-            returnType = "V",
-            parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "I")
-        ).method
+        val scrollMethod = fingerprintMethod("Lzb/f0;", "a", "V", listOf("Landroidx/recyclerview/widget/RecyclerView;", "I"))
         requireLowRegisters(scrollMethod)
         requireUnpatched(scrollMethod, "ScrollPerf")
         scrollMethod.addInstructions(0, "invoke-static {p1, p2}, Lapp/bettercord/diag/ScrollPerf;->onScrollStateChanged(Ljava/lang/Object;I)V")
@@ -976,9 +962,25 @@ internal fun requireLowRegisters(method: app.morphe.patcher.util.proxy.mutableTy
     if (count > 16) throw PatchException("${method.definingClass}->${method.name} uses $count registers (>16); 4-bit parameter instructions require <=16")
 }
 
-/** Fails the patch, instead of freezing Discord, if another Bettercord prefix already sits in this method. */
+/** Resolves a method by exact [Fingerprint] attributes, throwing [PatchException] if missing. */
+internal fun app.morphe.patcher.patch.BytecodePatchContext.fingerprintMethod(
+    definingClass: String,
+    name: String,
+    returnType: String,
+    parameters: List<String>? = null,
+    strings: List<String>? = null
+): app.morphe.patcher.util.proxy.mutableTypes.MutableMethod = Fingerprint(
+    definingClass = definingClass,
+    name = name,
+    returnType = returnType,
+    parameters = parameters,
+    strings = strings
+).method
+
+/** Fails the patch, instead of freezing Discord, if the method has no code or another Bettercord prefix already sits in it. */
 internal fun requireUnpatched(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, marker: String, targetRef: String? = null) {
-    val insns = method.implementation?.instructions ?: emptyList()
+    val insns = method.implementation?.instructions
+        ?: throw PatchException("${method.definingClass}->${method.name} has no implementation")
     val strings = insns.mapNotNull {
         ((it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
             as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string

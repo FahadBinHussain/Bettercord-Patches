@@ -10,8 +10,10 @@
             studioCard:{width:"48.5%", backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
             chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"},
             chipErr:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:c.BACKGROUND_FEEDBACK_CRITICAL || "#f23f4329"},
-            chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"}
-        }), {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:16, gap:10}, studioCard:{width:"48.5%", backgroundColor:"#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"}, chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#4e50584d"}, chipErr:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f23f4329"}, chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"}});
+            chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"},
+            chipWarn:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f0b23226"},
+            betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}
+        }), {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:16, gap:10}, studioCard:{width:"48.5%", backgroundColor:"#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"}, chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#4e50584d"}, chipErr:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f23f4329"}, chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"}, chipWarn:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f0b23226"}, betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}});
         if (stackNavigation === undefined) stackNavigation = inspectedExport(1502, "useStackNavigation") || null;
         const nav = stackNavigation ? stackNavigation() : null;
         if (!React || !RN) return null;
@@ -78,7 +80,10 @@
             el(RN.View, {key:"hero", style:s.hero},
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                     el(RN.View, {style:{gap:2, flex:1}},
-                        Text ? el(Text, {variant:"heading-md/bold", color:"text-strong"}, inAppBrandLabel() + " " + revision) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:18, fontWeight:"700"}}, inAppBrandLabel() + " " + revision),
+                        el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6, flexWrap:"wrap"}},
+                            Text ? el(Text, {variant:"heading-md/bold", color:"text-strong"}, inAppBrandLabel() + " " + revision) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:18, fontWeight:"700"}}, inAppBrandLabel() + " " + revision),
+                            /-beta/i.test(revision) ? el(RN.View, {style:s.betaPill},
+                                el(RN.Text, {style:{color:"#c59bff", fontSize:10, fontWeight:"700"}}, "BETA")) : null),
                         Text ? el(Text, {variant:"text-xs/medium", color:"text-muted"}, heroSub) :
                             el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, heroSub)),
                     el(RN.View, {style:{flexDirection:"row", gap:6}},
@@ -91,8 +96,10 @@
                 keys.length ? el(BettercordProgress, {key:"bar", value:settings.masterPause ? 0 : activeCount / keys.length}) : null,
                 keys.length ? el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:8, paddingTop:2}},
                     quickChip("qa-search", tr("All Patches"), 19242, "PuzzlePieceIcon", () => { featureList.category = "all"; featureList.status = "all"; go("BETTERCORD_PLUGINS")(); }),
+                    activeCount > 0 ? quickChip("qa-active", tr("Active ({n})", {n:activeCount}), 7549, "CheckmarkSmallIcon", () => { featureList.category = "all"; featureList.status = "on"; go("BETTERCORD_PLUGINS")(); }, s.chipOk, "#45d483") : null,
                     betterKeys.length > 0 ? quickChip("qa-better", tr("Better X"), 17524, "SparklesIcon", () => { featureList.category = "all"; featureList.status = "better"; go("BETTERCORD_PLUGINS")(); }) : null,
-                    (features.questRewardsBadge && enabled("questRewardsBadge") && questClaimableList().length > 0) ? quickChip("qa-qclaim", tr("Claim {n} Quests", {n:questClaimableList().length}), 11367, "GiftIcon", go("BETTERCORD_QUESTS"), s.chipOk, "#45d483") : null,
+                    (() => { try { const qc = (features.questRewardsBadge && enabled("questRewardsBadge")) ? questClaimableList().length : 0; return qc > 0 ? quickChip("qa-qclaim", tr("Claim {n} Quests", {n:qc}), 11367, "GiftIcon", go("BETTERCORD_QUESTS"), s.chipOk, "#45d483") : null; } catch (_) { return null; } })(),
+                    pendingReload.needed ? quickChip("qa-reload", tr("Restart needed"), 13185, "ArrowsUpDownIcon", reopenDiscord, s.chipWarn, "#f0b232") : null,
                     quickChip("qa-pause", settings.masterPause ? tr("Resume patches") : tr("Pause all"), 12181, "TimerIcon", () => { haptic("SELECTION"); setSetting("masterPause", !settings.masterPause); }, settings.masterPause ? s.chipErr : s.chip, settings.masterPause ? "#f57376" : undefined)) : null),
             studioCards.length ? el(RN.View, {key:"studio-grid", style:{flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", rowGap:8, marginBottom:4}}, studioCards.map(c =>
                 el(Press, {key:c.key, onPress:go(c.route), accessibilityRole:"button", style:[s.studioCard, c.accent ? {borderColor:"#5865f2"} : null]},
@@ -106,16 +113,19 @@
                     const ic = FEATURE_ICONS[pk] || [9827, "StarIcon"];
                     const pOn = !!settings[pk];
                     return el(Row, {key:"pin:" + pk, label:tr(rowMeta ? rowMeta.title : pk),
-                        subLabel:(pOn ? tr("Active") : tr("Off")) + (rowMeta && rowMeta.group ? " \u00b7 " + tr(rowMeta.group) : ""),
+                        subLabel:(pOn ? tr("Active") : tr("Off")) + (rowMeta && rowMeta.group ? " \u00b7 " + tr(rowMeta.group) : "") + (BETA_FEATURES.has(pk) ? " \u00b7 BETA" : ""),
                         icon:rowIcon(ic[0], ic[1]), arrow:WRAPPED_FEATURE_PAGES.has(pk), onPress:openOrToggleFeature(pk)});
                 })) : null,
             toolsRows.length && Row ? el(Group, {key:"tools-drawer", title:tr("Tools & Archives")},
                 el(Row, {key:"tools-tog", label:toolsOpen ? tr("Hide Tools & Archives") : tr("Show Tools, Logs & Add-ons ({n})", {n:toolsRows.length}),
-                    icon:rowIcon(17258, "WrenchIcon"), onPress:() => setToolsOpen(v => !v)}),
+                    icon:rowIcon(17258, "WrenchIcon"), onPress:() => { haptic("SELECTION"); animateLayout(); setToolsOpen(v => !v); }}),
                 toolsOpen ? toolsRows : null) : null,
             el(Group, {key:"sys-drawer", title:tr("System & Diagnostics")},
                 Row ? el(Row, {key:"sys-tog", label:sysOpen ? tr("Hide System Controls") : tr("Backup, Language, Trim RAM & Diagnostics"),
-                    icon:rowIcon(10514, "SettingsIcon"), onPress:() => setSysOpen(v => !v)}) : null,
+                    icon:rowIcon(10514, "SettingsIcon"), onPress:() => { haptic("SELECTION"); animateLayout(); setSysOpen(v => !v); }}) : null,
+                sysOpen && settings.betaFeatures && Row ? el(Row, {key:"phoenix", label:tr("Project Phoenix Bridge"),
+                    subLabel:(phoenixBridge.phoenixActive ? tr("Phoenix active") : tr("Stock Settings")) + " \u00b7 " + (phoenixBridge.fallbackActive ? tr("Fallback active") : tr("Direct hooks")),
+                    icon:rowIcon(17524, "SparklesIcon"), onPress:() => { const p = phoenixBridge.probe(); reviewToast(ui, p ? (p.phoenixActive ? "Phoenix active" : "Stock Settings OK") : "Beta features off", bcIcon(17524, "SparklesIcon")); }}) : null,
                 sysOpen && Row ? el(Row, {key:"trim", label:tr("Trim RAM & Image Cache"), subLabel:dlogHeap(), icon:rowIcon(10435, "SpeedometerIcon"), onPress:runTrimNow}) : null,
                 sysOpen && features.performanceBoost && Row ? el(Row, {key:"perf", label:tr("Performance & Speed"), subLabel:tr("Trackers, animated GIFs & idle trimming"), icon:rowIcon(10435, "SpeedometerIcon"), arrow:true, onPress:go("BETTERCORD_PERFORMANCE")}) : null,
                 sysOpen && Row ? el(Row, {key:"backup", label:tr("Backup and restore"), subLabel:backup.last ? backupAgo() : tr("Export or import all Bettercord settings."), icon:rowIcon(5803, "DownloadIcon"), arrow:true, onPress:go("BETTERCORD_BACKUP")}) : null,

@@ -609,7 +609,7 @@ function createHarness(opts = {}) {
         initialPrefs: {
             typingNames: true,
             cleanUsernames: true, cleanUsernamesTags: true, cleanUsernamesFlair: true,
-            hideCosmetics: true, hideCosmeticsNameplates: true,
+            hideCosmetics: true, hideCosmeticsNameplates: true, hideCosmeticsDisplayNameFonts: true,
             voiceVolumeBoost: true, voiceVolumeBoostMax: 500,
             callConfirm: true, callConfirmMode: 'skip',
             charCounter: true,
@@ -2792,7 +2792,7 @@ function createHarness(opts = {}) {
                 return JSON.stringify({
                     ok: true,
                     status: 200,
-                    body: JSON.stringify({ choices: [{ message: { content: 'ME (Kevin): yeah lets grab tacos tonight' } }] }),
+                    body: JSON.stringify({ choices: [{ message: { content: 'ME (Alice): yeah lets grab tacos tonight' } }] }),
                 });
             }
             return JSON.stringify({ ok: true });
@@ -2805,7 +2805,7 @@ function createHarness(opts = {}) {
     const meId = '175928847299117061', bobId = '175928847299117062';
     hB.reg(1388, (g, r, i, a, m, e) => {
         const users = {
-            [meId]: { id: meId, username: 'kevin01', globalName: 'Kevin' },
+            [meId]: { id: meId, username: 'alice01', globalName: 'Alice' },
             [bobId]: { id: bobId, username: 'bobby', globalName: 'Bob' },
         };
         e.default = { getCurrentUser: () => users[meId], getUser: id => users[id] || null };
@@ -2820,7 +2820,7 @@ function createHarness(opts = {}) {
         e.default = {
             getMessages: () => [
                 { id: '1', author: { id: bobId, username: 'bobby', globalName: 'Bob' }, content: `yo <@${meId}> want dinner tonight?` },
-                { id: '2', author: { id: meId, username: 'kevin01', globalName: 'Kevin' }, content: 'yeah maybe around 7' },
+                { id: '2', author: { id: meId, username: 'alice01', globalName: 'Alice' }, content: 'yeah maybe around 7' },
             ],
         };
     });
@@ -2834,21 +2834,21 @@ function createHarness(opts = {}) {
 
     const bCompJson = JSON.stringify(renderEl(hB.modules[13024].default({})));
     const bIdeasParityOk = bCompJson.includes('3 Ideas') && bCompJson.includes('AI Draft');
-    const bOwnSheet = renderEl(hB.modules[12271].default({ message: { id: '2', channel_id: 'dm-b-1', author: { id: meId, globalName: 'Kevin' }, content: 'yeah maybe around 7' } }));
+    const bOwnSheet = renderEl(hB.modules[12271].default({ message: { id: '2', channel_id: 'dm-b-1', author: { id: meId, globalName: 'Alice' }, content: 'yeah maybe around 7' } }));
     const bContPress = findRowOnPress(bOwnSheet, 'Continue with AI') || findPressInTree(bOwnSheet, 'Continue with AI');
     const bAskBtn = findPressInTree(renderEl(hB.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_AIREPLY.screen.getComponent()()), 'Ask AI Anything');
     if (bAskBtn) bAskBtn();
     const bPromptSheet = bSheets.find(s => s && s.key === 'BettercordAiPrompt');
     const bPromptJson = bPromptSheet ? JSON.stringify(renderEl(bPromptSheet.content)) : '';
-    const bBetaBadgeOk = bPromptJson.includes('BETA') && bPromptJson.includes('You (Kevin)') && bPromptJson.includes('Bob') && bPromptJson.includes('Draft as ME');
+    const bBetaBadgeOk = bPromptJson.includes('BETA') && bPromptJson.includes('You (Alice)') && bPromptJson.includes('Bob') && bPromptJson.includes('Draft as ME');
     if (typeof bContPress === 'function') bContPress();
     await new Promise(r => setTimeout(r, 120));
     const bSentPayload = bChatCalls[0] && JSON.parse(bChatCalls[0].body || '{}');
     const bSysTxt = bSentPayload && bSentPayload.messages && bSentPayload.messages[0] ? bSentPayload.messages[0].content : '';
     const bUserTxt = bSentPayload && bSentPayload.messages && bSentPayload.messages[1] ? bSentPayload.messages[1].content : '';
-    const bPromptContextOk = bSysTxt.includes('IDENTITY LOCK (BETA)') && bSysTxt.includes('Kevin') && bSysTxt.includes('FOCUS RULE') &&
-        bUserTxt.includes('[Chat: DM with Bob (@bobby)]') && bUserTxt.includes('@ME (Kevin)') &&
-        bUserTxt.includes('Focus message SENT BY ME (Kevin)') && bUserTxt.includes('im thinking maybe');
+    const bPromptContextOk = bSysTxt.includes('IDENTITY LOCK (BETA)') && bSysTxt.includes('Alice') && bSysTxt.includes('FOCUS RULE') &&
+        bUserTxt.includes('[Chat: DM with Bob (@bobby)]') && bUserTxt.includes('@ME (Alice)') &&
+        bUserTxt.includes('Focus message SENT BY ME (Alice)') && bUserTxt.includes('im thinking maybe');
     const bCleanDraftOk = bDrafts['dm-b-1'] === 'yeah lets grab tacos tonight';
     const bThemesJson = JSON.stringify(renderEl(hB.modules[16092].SETTING_RENDERER_CONFIG.BETTERCORD_CUSTOMTHEMES.screen.getComponent()()));
     const bStudioTileOk = bThemesJson.includes('Create in Studio');
@@ -3669,6 +3669,53 @@ function createHarness(opts = {}) {
     };
     ok(Object.values(wFlags).every(Boolean),
         'Block W: AppContainer #16066 isolated from hook slot #0 drift & unique hook breaker tags (' + JSON.stringify(wFlags) + ')');
+
+    // Block X: #55 Project Phoenix betaFeatures opt-in gate, lazy export-shape fallback, YouBar fallback & probe
+    const hPhOff = createHarness({ features: { youBarSettings: true } });
+    hPhOff.reg(17453, (g, r, i, a, m, e) => {
+        e.getPhoenixLaunchNativeState = () => ({ shouldLaunchPhoenix: true, isPhoenixInstalled: true });
+    });
+    const phOffDefault = hPhOff.sandbox.global.__bettercordPatches.settings.betaFeatures === false;
+
+    const hPhOn = createHarness({
+        features: { youBarSettings: true },
+        initialPrefs: { betaFeatures: true, youBarSettings: true },
+    });
+    await new Promise(r => setTimeout(r, 25));
+    hPhOn.reg(17453, (g, r, i, a, m, e) => {
+        e.getPhoenixLaunchNativeState = () => ({ shouldLaunchPhoenix: true, isPhoenixInstalled: true });
+    });
+    // Phoenix-reshaped 16092 (default export instead of SETTING_RENDERER_CONFIG) and 16257 (default export instead of SettingsList)
+    hPhOn.reg(16092, (g, r, i, a, m, e) => {
+        e.default = { ACCOUNT: { IconComponent: () => null } };
+    });
+    hPhOn.reg(16257, (g, r, i, a, m, e) => {
+        e.default = function PhoenixList(props) { return { type: 'PhoenixList', props }; };
+    });
+    hPhOn.reg(12030, (g, r, i, a, m, e) => {
+        e.createList = cfg => cfg;
+    });
+    hPhOn.reg(18255, (g, r, i, a, m, e) => {
+        e.default = function YouBarBtn(p) { return { type: 'YouBarBtn', props: p }; };
+    });
+    hPhOn.reg(10514, (g, r, i, a, m, e) => {
+        e.SettingsIcon = function SettingsIcon(p) { return { type: 'SettingsIcon', props: p }; };
+    });
+    hPhOn.reg(18258, (g, r, i, a, m, e) => {
+        e.default = () => null;
+    });
+    await new Promise(r => setTimeout(r, 25));
+    const phCfg = hPhOn.modules[16092].default;
+    const phHasBetaRow = !!(phCfg && phCfg.BETTERCORD_BETA_FEATURES && phCfg.BETTERCORD_GENERAL);
+    const phSections = hPhOn.modules[12030].createList({ sections: [{ settings: ['ACCOUNT'] }] });
+    const phInjectedSection = !!(phSections && Array.isArray(phSections.sections) && phSections.sections.some(s => s && Array.isArray(s.settings) && s.settings.includes('BETTERCORD_HUB')));
+    const phYouBarTree = JSON.stringify(renderEl(hPhOn.modules[18258].default({ hasNameplate: false })));
+    const phYouBarFallback = phYouBarTree.includes('YouBarBtn');
+    const phPageEl = phCfg && phCfg.BETTERCORD_PLUGINS && phCfg.BETTERCORD_PLUGINS.screen && phCfg.BETTERCORD_PLUGINS.screen.getComponent()();
+    const phPageRendered = !!(phPageEl && phPageEl.type && phPageEl.type.name === 'PhoenixList');
+    const phFlags = { phOffDefault, phHasBetaRow, phInjectedSection, phYouBarFallback, phPageRendered };
+    ok(Object.values(phFlags).every(Boolean),
+        'Block X: #55 Project Phoenix betaFeatures gate, lazy export fallback & YouBar fallback (' + JSON.stringify(phFlags) + ')');
 
     console.log(`\n${checks - failures}/${checks} behavioral hook checks passed`);
     if (failures > 0) process.exit(1);

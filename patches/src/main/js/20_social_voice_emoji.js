@@ -1372,15 +1372,27 @@
     function hookThemeBackgroundStore(exports) {
         const themeStore = exports && exports.default;
         if (!themeStore || typeof themeStore !== "object") return exports;
-        let holder = themeStore, own = null;
-        while (holder && !(own = Object.getOwnPropertyDescriptor(holder, "isPreview"))) holder = Object.getPrototypeOf(holder);
-        if (own && typeof own.get === "function") {
-            const get = own.get;
-            try {
-                Object.defineProperty(themeStore, "isPreview", {configurable:true, enumerable:false,
-                    get() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return false; } return get.call(this); }});
-            } catch (_) { void _; }
-        }
+        const overrideGetter = (prop, unlockedVal) => {
+            let holder = themeStore, own = null;
+            while (holder && !(own = Object.getOwnPropertyDescriptor(holder, prop))) holder = Object.getPrototypeOf(holder);
+            if (own && typeof own.get === "function") {
+                const get = own.get;
+                try {
+                    Object.defineProperty(themeStore, prop, {configurable:true, enumerable:false,
+                        get() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return get.call(this); }});
+                } catch (_) { void _; }
+            } else if (own && typeof own.value === "function") {
+                const fn = own.value;
+                try {
+                    Object.defineProperty(themeStore, prop, {configurable:true, enumerable:false, writable:true,
+                        value() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return fn.apply(this, arguments); }});
+                } catch (_) { void _; }
+            }
+        };
+        overrideGetter("isPreview", false);
+        overrideGetter("canUseClientThemes", true);
+        overrideGetter("isLocked", false);
+        overrideGetter("locked", false);
         return exports;
     }
     // ClientThemesBackgroundStore keeps its own "locked" flag next to isPreview, set from canUseClientThemes when it
@@ -1390,7 +1402,13 @@
     // the picker, every pick was treated as a throwaway preview, and reset() cleared it. A UserStore change makes the store
     // read the capability again; it is sent once the settings are read and whenever the switch changes.
     function nitroThemeRecheck() {
-        later(() => { try { if (userStore && typeof userStore.emitChange === "function") userStore.emitChange(); } catch (_) { void _; } }, 0);
+        later(() => {
+            try { if (userStore && typeof userStore.emitChange === "function") userStore.emitChange(); } catch (_) { void _; }
+            try {
+                const ts = inspectedExport(5125, "default");
+                if (ts && typeof ts.emitChange === "function") ts.emitChange();
+            } catch (_) { void _; }
+        }, 0);
     }
     // Why the theme fell back to Dark: picking a gradient saves it to your account (saveClientTheme 5260 ->
     // PreloadedUserSettingsActionCreators.updateAsync("appearance") 2049), and Discord's servers drop a gradient an account
@@ -1636,9 +1654,19 @@
     function nitroThemePicker(orig, self, args) {
         useSettings("nitroThemes");
         const props = args[0];
-        if (!enabled("nitroThemes") || !props || (props.themeSelector !== "nitro" && props.themeSelector !== undefined)) return orig.apply(self, args);
+        if (!enabled("nitroThemes") || !props) return orig.apply(self, args);
+        const sel = props.themeSelector;
+        if (sel !== "nitro" && sel !== "upsell" && sel !== undefined && sel !== null &&
+            !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
+            return orig.apply(self, args);
+        }
         patchHit("nitroThemes");
-        const next = Array.from(args); next[0] = Object.assign({}, props, {themeSelector:null});
+        const patched = Object.assign({}, props, {themeSelector:null});
+        if ("isNitroGated" in props) patched.isNitroGated = false;
+        if ("locked" in props) patched.locked = false;
+        if ("isLocked" in props) patched.isLocked = false;
+        if ("showUpsell" in props) patched.showUpsell = false;
+        const next = Array.from(args); next[0] = patched;
         return orig.apply(self, next);
     }
     function nitroThemeGatedFalse(orig, self, args) {
@@ -4072,28 +4100,43 @@
     // Settings button on the profile bar ("You bar"), next to the notifications bell. Same button Discord uses for
     // its own bar buttons (YouBarButton 17537), with Discord's settings icon, opening Discord's own settings.
     let youBarParts = null;
+    function resolveYouBarParts() {
+        if (youBarParts) return youBarParts;
+        const Button = inspectedExport(18255, "default"), Icon = inspectedExport(10514, "SettingsIcon");
+        if (!Button || !Icon) return null;
+        const size = inspectedExport(16756, "YOU_BAR_BUTTON_ICON_SIZE") || 20;
+        youBarParts = {Button, Icon, style:{width:size, height:size}};
+        return youBarParts;
+    }
+    function openYouBarQuickSheet() {
+        haptic("SELECTION");
+        openSimpleSheet("BettercordYouBarSheet", inAppBrandLabel(), [
+            {label:tr("Open Bettercord Hub"), IconComponent:bcIcon(17524, "SparklesIcon"), onPress:() => openSettings("BETTERCORD_HUB")},
+            features.betterSettingsNav ? {label:tr("Quick Jump palette"), IconComponent:bcIcon(10435, "SpeedometerIcon"), onPress:() => openBettercordQuickJump(null)} : null,
+            {label:tr("Quick presets & actions"), IconComponent:bcIcon(17258, "WrenchIcon"), onPress:openPresetsSheet},
+            features.materialYou ? {label:tr("Material You"), IconComponent:bcIcon(7211, "ImageIcon"), onPress:() => openSettings("BETTERCORD_MATERIALYOU")} : (features.customThemes ? {label:tr("Custom Themes"), IconComponent:bcIcon(7211, "ImageIcon"), onPress:() => openSettings("BETTERCORD_CUSTOMTHEMES")} : null),
+            {label:tr("Features & patches"), IconComponent:bcIcon(10514, "SettingsIcon"), onPress:() => openSettings("BETTERCORD_PLUGINS")}
+        ].filter(Boolean));
+    }
+    const YOUBAR_BADGE_DARK = {backgroundColor:"#23a55a"};
     function YouBarSettingsButton(props) {
         useSettings("youBarSettings");
         useSettings("reload");
         useSettings("quests");
         useSettings("questRewardsBadge");
+        const badgeBg = useThemed("youBarBadge", c => ({backgroundColor:c.TEXT_POSITIVE || c.BACKGROUND_BRAND || "#23a55a"}), YOUBAR_BADGE_DARK);
         if (!enabled("youBarSettings") || !RN) return null;
-        // Looked up once they've all loaded, not on every render of the bar.
-        if (!youBarParts) {
-            const Button = inspectedExport(18255, "default"), Icon = inspectedExport(10514, "SettingsIcon");
-            if (!Button || !Icon) return null;
-            const size = inspectedExport(16756, "YOU_BAR_BUTTON_ICON_SIZE") || 20;
-            youBarParts = {Button, Icon, style:{width:size, height:size}};
-        }
+        const parts = resolveYouBarParts();
+        if (!parts) return null;
         const nameplate = !!(props && props.hasNameplate);
         const qReady = features.questRewardsBadge && enabled("questRewardsBadge") ? questClaimableList().length : 0;
         patchHit("youBarSettings");
-        const btn = el(youBarParts.Button, {hasNameplate:nameplate, hasBadge:pendingReload.reasons.size > 0 || qReady > 0, accessibilityLabel:tr("Bettercord settings"), onPress:openSettings,
-            icon:el(youBarParts.Icon, {size:"custom", style:youBarParts.style, color:nameplate ? "white" : undefined})});
+        const btn = el(parts.Button, {hasNameplate:nameplate, hasBadge:pendingReload.reasons.size > 0 || qReady > 0, accessibilityLabel:tr("Bettercord settings"), onPress:openSettings, onLongPress:openYouBarQuickSheet,
+            icon:el(parts.Icon, {size:"custom", style:parts.style, color:nameplate ? "white" : undefined})});
         if (!qReady || !RN.View || !RN.Text) return btn;
         return el(RN.View, {style:{position:"relative"}},
             btn,
-            el(RN.View, {pointerEvents:"none", style:{position:"absolute", top:-2, right:-2, minWidth:16, height:16, borderRadius:8, backgroundColor:"#23a55a", alignItems:"center", justifyContent:"center", paddingHorizontal:3}},
+            el(RN.View, {pointerEvents:"none", style:[{position:"absolute", top:-2, right:-2, minWidth:16, height:16, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:3}, badgeBg]},
                 el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"700", includeFontPadding:false}}, qReady > 9 ? "9+" : String(qReady))));
     }
     // Opens Bettercord settings, not Discord's. openUserSettings (6801) opens the settings navigator on the screen it's
@@ -4105,20 +4148,24 @@
         // opening SettingsNavigator so BETTERCORD_PLUGINS is registered even on first tap after app restart
         // and SettingsList is non-null so the page never renders a blank black screen (#58).
         if (!status.menu) inspectedExport(16092, "SETTING_RENDERER_CONFIG");
-        if (!SettingsList) SettingsList = inspectedExport(16257, "SettingsList");
+        if (!SettingsList) SettingsList = resolveSettingsList();
         const screen = status.menu ? (typeof target === "string" ? target : "BETTERCORD_HUB") : undefined;
         const open = inspectedExport(8167, "openUserSettings");
         try { if (typeof open === "function") { open(screen ? {screen} : undefined); return; } } catch (_) { void _; }
-        try { const ref = inspectedExport(5278, "getRootNavigationRef"); const nav = ref && ref(); if (nav) nav.navigate("settings", screen ? {screen} : undefined); } catch (_) { void _; }
+        try { const ref = inspectedExport(5278, "getRootNavigationRef"); const nav = ref && ref(); if (nav) { nav.navigate("settings", screen ? {screen} : undefined); return; } } catch (_) { void _; }
+        if (typeof openBettercordQuickJump === "function") { try { openBettercordQuickJump(null); return; } catch (_) { void _; } }
+        openYouBarQuickSheet();
     }
     function youBarButtons(orig, self, args) {
         // Always the same shape, so switching it on or off never remounts the bell.
         const nameplate = args[0] && args[0].hasNameplate;
-        const children = [orig.apply(self, args)];
+        let baseBtn = null;
+        try { baseBtn = orig.apply(self, args); } catch (_) { baseBtn = null; }
+        const children = baseBtn ? [baseBtn] : [];
         if (features.accountSwitcher) children.push(el(YouBarAccountSwitcherButton, {hasNameplate:nameplate}));
         if (features.betterSettingsNav) children.push(el(YouBarQuickJumpButton, {hasNameplate:nameplate}));
         if (features.youBarSettings) children.push(el(YouBarSettingsButton, {hasNameplate:nameplate}));
-        return el.apply(null, [React.Fragment, null].concat(children));
+        return children.length ? el.apply(null, [React.Fragment, null].concat(children)) : baseBtn;
     }
 
     // Account switcher: unlocks Discord's built-in mobile multi-account engine (MultiAccountStore 13074,
@@ -4377,7 +4424,8 @@
         const answer = (res, user) => {
             if (res || !enabled("accountSwitcher")) return res;
             const me = currentUser();
-            if (!me || (user && user.id === me.id)) return true;
+            if (!me) return res;
+            if (user && user.id === me.id) return true;
             const store = accountSwitcherStore();
             try { if (store && typeof store.getCanUseMultiAccountMobile === "function" && !store.getCanUseMultiAccountMobile()) return true; } catch (_) { void _; }
             return res;
@@ -4444,21 +4492,26 @@
             try { if (nav && typeof nav.navigate === "function") { nav.navigate(route); return; } } catch (_) { void _; }
             openManageAccounts(route);
         };
-        let added = false;
-        const isLink = child => child && typeof child === "object" && child.type === LinkButton;
-        const withRegister = cloneTree(rendered, function (node, nodeProps) {
-            if (added) return nodeProps;
-            const kids = nodeProps.children;
-            const list = Array.isArray(kids) ? kids : [kids];
-            let last = -1;
-            for (let i = 0; i < list.length; i++) if (isLink(list[i])) last = i;
-            if (last < 0) return nodeProps;
-            added = true;
-            const next = list.slice();
-            next.splice(last + 1, 0, el(LinkButton, {key:"bettercord-register", text:tr("Create a new account"), onPress:onRegister}));
-            return Object.assign({}, nodeProps, {children:next});
-        }, 0, () => added);
-        return withRegister;
+        try {
+            let added = false;
+            const isLink = child => child && typeof child === "object" && child.type === LinkButton;
+            const withRegister = cloneTree(rendered, function (node, nodeProps) {
+                if (added) return nodeProps;
+                const kids = nodeProps.children;
+                const list = Array.isArray(kids) ? kids : [kids];
+                let last = -1;
+                for (let i = 0; i < list.length; i++) if (isLink(list[i])) last = i;
+                if (last < 0) return nodeProps;
+                added = true;
+                const next = list.slice();
+                next.splice(last + 1, 0, el(LinkButton, {key:"bettercord-register", text:tr("Create a new account"), onPress:onRegister}));
+                return Object.assign({}, nodeProps, {children:next});
+            }, 0, () => added);
+            return withRegister;
+        } catch (e) {
+            dlog("W", "accountSwitcher", e);
+            return rendered;
+        }
     }
     // One screen per sign-up step. Built in its own function: the pinned hermesc compiles let/const in a loop body
     // as one shared variable, so closures made inside the loop all saw the last screen (COMPANION_REMOTE_AUTH, the
@@ -6874,7 +6927,7 @@
     function openTranslateSettings() {
         haptic("SELECTION");
         if (!status.menu) inspectedExport(16092, "SETTING_RENDERER_CONFIG");
-        if (!SettingsList) SettingsList = inspectedExport(16257, "SettingsList");
+        if (!SettingsList) SettingsList = resolveSettingsList();
         const open = inspectedExport(8167, "openUserSettings");
         try { if (typeof open === "function") { open({screen:status.menu ? "BETTERCORD_TRANSLATE" : undefined}); return; } } catch (_) { void _; }
         openSettings();

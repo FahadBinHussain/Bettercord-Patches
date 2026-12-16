@@ -4,7 +4,7 @@
 
 # Bettercord
 
-**188 offline-first patches, QoL tools, Quest Studio, Rich Presence Studio, Custom Branding, and privacy guards for Discord on Android.**  
+**188 offline-first patches (`#1`–`#55`), QoL tools, Quest Studio, Rich Presence Studio, Custom Branding, and privacy guards for Discord on Android.**  
 Built for **[Morphe](https://morphe.software)** (Morphe Manager & Morphe CLI) and cryptographically signed with **`MorpheSig1` (Ed25519)**.
 
 > [!CAUTION]
@@ -43,7 +43,7 @@ Built for **[Morphe](https://morphe.software)** (Morphe Manager & Morphe CLI) an
      ```text
      https://github.com/Kevz-ozz/Bettercord-Patches
      ```
-   - **Local `.mpp` File:** Grab `patches-0.0.13.mpp` from [Releases](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) and pick it under **Sources → + → Local**.
+   - **Local `.mpp` File:** Grab `patches-0.0.14-beta.1.mpp` from [Releases](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) and pick it under **Sources → + → Local**.
 3. Pick the unmodified **Discord `357.17 - Stable`** (`357017`) `.apkm` from APKMirror in Morphe Manager.
 4. *(Optional)* Enable **Custom branding** to install Bettercord side-by-side next to stock Discord as `com.discord.bettercord` with your own name, icon, fit mode, and notification color (**Disable Play Store updates** stays on by default for non-mount installs to stop Google Play from nagging stock-package `com.discord` installs).
 5. Patch, install, and open **Discord Settings → Bettercord → Bettercord Hub** to turn on what you want. Every feature starts **off** by default.
@@ -75,7 +75,7 @@ Every feature starts **disabled** until you turn it on inside Discord. Patches a
 | **Achievements & Social** | **Discord Achievements v2** (43 Bronze–Platinum trophies across 6 categories, secret milestones, daily streaks, per-account progress, share cards & offline `bc1:` **Friend Compare**). |
 | **Rich Presence Studio** | Custom Playing / Streaming / Listening / Watching / Competing statuses with external image URLs, 2 clickable buttons, party size, timers, saved profiles & Activity Sharing checks. |
 | **Custom Branding & AMOLED** | **APK-level:** Custom app name, side-by-side package (`com.discord.bettercord`), 16 icon colors, custom PNG/JPG/WebP icons & notification color.<br/>**In-app:** Built-in **Pitch-black AMOLED**, Custom Themes, Material You, Icon Packs & live branding. |
-| **Daily QoL & Voice** | **Word filter**, **Unread & mentions inbox**, **Quick replies**, **Invite preview**, **Animation speed & smoothness**, Keep deleted messages, Persistent drafts, Quiet hours, Share as quote, Voice volume boost (up to 500%), Keep screen awake, Auto-mute new servers, Recent channels, Translate (`/tr`) & Android 14–17 screenshare fixes. |
+| **Daily QoL & Voice** | **Word filter**, **Unread & mentions inbox**, **Quick replies**, **Invite preview**, **Animation speed & smoothness**, Keep deleted messages, Persistent drafts, Quiet hours, Share as quote, Voice volume boost (up to 400%), Keep screen awake, Auto-mute new servers, Recent channels, Translate (`/tr`) & Android 14–17 screenshare fixes. |
 | **Safety & Diagnostics** | **Offline-first** (only ReviewDB, Translate, Fix link previews & Tenor GIFs use external APIs when enabled). Includes Crash-Loop Safe Mode (native + JS), per-hook & Flux circuit breakers, JSON backups & crash viewer. |
 
 ---
@@ -111,7 +111,7 @@ Requires **Python 3.10+**, **Java 21**, and **Node.js 20+**.
 
 ```bash
 python3 scripts/sign_bundle.py --self-test    # verifies MorpheSig1 against Morphe's official Ed25519 vector
-python3 scripts/build.py                      # builds & signs patches/build/libs/patches-0.0.13.mpp + PATCHES.md
+python3 scripts/build.py                      # builds & signs patches/build/libs/patches-0.0.14-beta.1.mpp + PATCHES.md
 python3 scripts/build.py --check-metadata     # validates patches-bundle.json, public_key & Morphe DEX linkage
 python3 scripts/release_notes.py --check      # validates CHANGELOG.md format for Morphe Manager
 python3 scripts/hbc/signature_audit.py        # audits all runtime module/export contracts against Discord 357.17 HBC98
