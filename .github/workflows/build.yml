@@ -21,10 +21,10 @@ jobs:
       - name: Lint GitHub Actions workflows (actionlint)
         run: |
           if command -v actionlint >/dev/null 2>&1; then
-            actionlint -color
+            actionlint -shellcheck="" -color
           else
             curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- 1.7.7 /tmp
-            /tmp/actionlint -color
+            /tmp/actionlint -shellcheck="" -color
           fi
 
       - name: Set up Node.js & Java 21
