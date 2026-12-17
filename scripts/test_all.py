@@ -89,6 +89,8 @@ def run_ci_suite(env):
     run_step("Release notes check", [py, "scripts/release_notes.py", "--check"], env)
     run_step("Port check self-check", [py, "scripts/hbc/port_check.py", "--self-check"], env)
     run_step("Drift checker self-test", [py, "scripts/check_drift.py", "--self-test"], env)
+    run_step("UI ratchet lint", ["node", "tests/ui_lint.cjs"], env)
+    run_step("Hotspot regression contracts", ["node", "tests/hotspots.cjs"], env)
     run_step("Badge engine tests", ["node", "tests/badge_engine.cjs"], env)
     run_step("Whole-suite patch audit", ["node", "tests/audit_all_patches.cjs"], env)
     run_step("OFF passthrough frozen suite", ["node", "tests/off_passthrough.cjs"], env)
@@ -113,6 +115,8 @@ def run_parallel_fast_gates(env, quick: bool = False, hook_filter: str = ""):
         ("Signature audit", [py, "scripts/hbc/signature_audit.py"]),
         ("AST structural audit (sg)", [py, "scripts/ast_audit.py"]),
         ("Drift checker self-test", [py, "scripts/check_drift.py", "--self-test"]),
+        ("UI ratchet lint", [bun_or_node, "tests/ui_lint.cjs"]),
+        ("Hotspot regression contracts", [bun_or_node, "tests/hotspots.cjs"]),
         ("Badge engine tests", [bun_or_node, "tests/badge_engine.cjs"]),
         ("Feature hook tests", hook_cmd),
         ("Whole-suite patch audit", [bun_or_node, "tests/audit_all_patches.cjs"]),
