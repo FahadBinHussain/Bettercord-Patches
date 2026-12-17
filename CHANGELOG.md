@@ -2,14 +2,15 @@
 
 ### 🐛 Bug Fixes
 
+* **Discord - Nitro Gradient Themes (`#47`):** Fixed the Nitro theme selector so unlocked gradient themes open and stay saved properly without snapping back or showing the upsell screen (thanks `@XXXTofig`)
 * **Discord - Quest Web Runner Fixes:** Fixed video quests getting stuck with no progress credited, stopped the runner from picking the wrong internal Discord module, kept progress bars tied to real server progress, and prevented accidental double-starts (not every quest type is guaranteed 100% yet)
-* **Discord - Startup Hook Warnings:** Fixed 4 Discord 357.17 startup warnings across platform indicators, clean links, full avatars, and smooth animations so logs stay clean
+* **Discord - Theme Swatches, Shop Avatars & Startup Warnings:** Fixed core Discord color swatch readability across custom/AMOLED/Material You themes, missing profile avatars on Shop decorations, and 4 Discord 357.17 startup warnings
 
 ### 🔧 Improvements
 
 * **Discord - Smoother Quest Progress & Controls:** Added a smooth 1-second timer between server updates, a cleaner summary header, clearer Running/Done/Failed badges, safer Reload resets, and helpful progress checkpoints in logs
 * **Discord - Better Look & Feel on All Phones:** Updated Hub, filter bar, AI quick chips, Read All button, and Quest Web Runner to match Light, Dark, Darker, and AMOLED themes, bumped small text for readability, enlarged tap targets, and improved wrapping on narrow screens and larger font sizes
-* **Discord - Cleaner Diagnostics:** Added report section toggles and filtered noisy Android system spam out of troubleshooting logs (thanks `@XXXTofig`, `@pohir88-lang`, `@PittePat`, `@kamadotanjirodemonlayerhashira-web` for testing and reports)
+* **Discord - Cleaner Diagnostics & Cache Tool:** Added report section toggles, filtered noisy Android system spam out of troubleshooting logs, and added a button to clear disk and Fresco image caches without logging out (thanks `@XXXTofig`, `@pohir88-lang`, `@PittePat`, `@kamadotanjirodemonlayerhashira-web` for testing and reports)
 
 ## [0.0.14-beta.1](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.13...v0.0.14-beta.1) (2026-12-16)
 

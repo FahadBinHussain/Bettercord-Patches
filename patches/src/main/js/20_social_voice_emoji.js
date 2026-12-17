@@ -1656,13 +1656,12 @@
         const props = args[0];
         if (!enabled("nitroThemes") || !props) return orig.apply(self, args);
         const sel = props.themeSelector;
-        const fixSel = sel === "upsell";
-        if (!fixSel && !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
+        if (sel !== "nitro" && sel !== "upsell" && sel !== undefined && sel !== null &&
+            !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
             return orig.apply(self, args);
         }
         patchHit("nitroThemes");
-        const patched = Object.assign({}, props);
-        if (fixSel) patched.themeSelector = "nitro";
+        const patched = Object.assign({}, props, {themeSelector:null});
         if ("isNitroGated" in props) patched.isNitroGated = false;
         if ("locked" in props) patched.locked = false;
         if ("isLocked" in props) patched.isLocked = false;

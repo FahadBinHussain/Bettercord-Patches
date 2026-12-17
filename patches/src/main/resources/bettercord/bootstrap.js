@@ -9,7 +9,7 @@
     // IDs past the end read as undefined, so a module added in a later bundle is simply left alone.
     const targetModules = new Uint8Array(32768);
     function selectModules(ids) { for (let i = 0; i < ids.length; i++) targetModules[ids[i]] = 1; }
-    selectModules([17, 19, 120, 1148, 2190, 7914, 10415, 12030, 10414, 16092, 16257, 17453]);
+    selectModules([17, 19, 120, 1148, 2190, 7914, 10415, 12030, 10414, 16092, 16257, 17450, 17451, 17452, 17453, 17454, 17455]);
     if (features.picker) targetModules[414] = 1;
     if (features.voice) selectModules([1286, 8183, 8186]);
     if (features.anonFiles) selectModules([8186, 8215]);
@@ -37,7 +37,7 @@
     if (features.translate) selectModules([572, 1388, 6449, 8282, 12271, 11868]);
     if (features.userNotif) selectModules([572, 1388, 4950, 4972, 5004, 5013, 5043, 6072, 10415, 15170, 15205]);
     if (features.accountSwitcher) selectModules([572, 1388, 4931, 6193, 7363, 13452, 13453, 13454, 13455, 13456, 17740, 18239, 18258]);
-    if (features.appIcons) selectModules([1388, 2175, 9717, 9881, 9882, 1395, 17221, 17222, 19359, 19739]);
+    if (features.appIcons) selectModules([1388, 2175, 9717, 9881, 9882, 1395, 13968, 17221, 17222, 19359, 19739]);
     if (features.nitroThemes) selectModules([572, 1388, 4931, 2175, 5125, 5307, 9881, 9882, 1395, 16680, 16952]);
     if (features.customThemes) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649, 11868]);
     if (features.materialYou) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649]);
@@ -198,7 +198,7 @@
     const deferred = new Map();
     // Every feature starts off: nothing changes in Discord until you turn it on. Options inside a feature keep
     // their own defaults, so turning a feature on does what it says straight away.
-    const settings = { debugLog: true, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
+    const settings = { debugLog: false, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, betaFeatures: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
         noTyping: false, quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false,
         jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize:false, pastelAll:false, pastelContent:false, platformIndicators:false, piDmHeader:true, piUserList:true, piProfile:true, piHideMobile:true, reviewDB:false, reviewWarning:true, readAll:false, readAllMode:"guilds",
         quests:false, questsSafeMode:true, questsVideo:true, questsPlay:false, questsActivity:false, questsEnroll:true, questsEnrollScope:"eligible", questsAutoClaim:false, questsPriority:"expiring", questsNotifyDone:true, questsSkippedIds:"", questsWebSimultaneous:true, questsWebAutoEnroll:false, questsHumanMode:true, questsHumanBreakPreset:"short", questsHumanBreakMinSec:20, questsHumanBreakMaxSec:60, questsHumanBreakEvery:"normal", questsHumanPacing:"balanced",
@@ -215,7 +215,7 @@
         silentDeleteDms:false, cleanLinks:false, cleanLinksSend:true, cleanLinksCopy:true, cleanLinksOpen:true, hideUpsells:false, hideUpsellsPopups:true, hideUpsellsShop:true, hideUpsellsProfile:true, hideUpsellsKeepGetNitro:true, hideUpsellsCoachmarks:true, localBookmarks:false, partialCopy:false,
         callConfirm:false, callConfirmMode:"ask", silentMessages:false, messageTimestamps:false, messageTimestampsEdit:true, messageTimestamps24h:true,
         bypassGates:false, bypassGatesNsfw:true, bypassGatesSpoilers:true, textTransforms:false, textTransformsAuto:"none",
-        hideCosmetics:false, hideCosmeticsDecorations:true, hideCosmeticsEffects:true, hideCosmeticsNameplates:true, hideCosmeticsTags:true,
+        hideCosmetics:false, hideCosmeticsDecorations:true, hideCosmeticsEffects:true, hideCosmeticsNameplates:true, hideCosmeticsTags:true, hideCosmeticsDisplayNameFonts:false,
         saveMediaAssets:false, roleMembers:false,
         reduceAnimations:false, reduceAnimationsBurst:true, reduceAnimationsTyping:true, externalBrowser:false,
         pinnedFeatures:"", recentFeatures:"",
@@ -297,7 +297,7 @@
     let DEFAULT_SETTINGS = null;
     function defaultSettings() {
         return DEFAULT_SETTINGS || (DEFAULT_SETTINGS = Object.freeze({
-            debugLog: true, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
+            debugLog: false, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, betaFeatures: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
             noTyping: false, quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false,
             jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize: false, pastelAll: false, pastelContent: false, platformIndicators: false, piDmHeader: true, piUserList: true, piProfile: true, piHideMobile: true, reviewDB: false, reviewWarning: true, readAll: false, readAllMode: "guilds",
             quests: false, questsSafeMode: true, questsVideo: true, questsPlay:false, questsActivity: false, questsEnroll: true, questsEnrollScope: "eligible", questsAutoClaim: false, questsPriority: "expiring", questsNotifyDone: true, questsSkippedIds: "", questsWebSimultaneous: true, questsWebAutoEnroll: false, questsHumanMode: true, questsHumanBreakPreset: "short", questsHumanBreakMinSec: 20, questsHumanBreakMaxSec: 60, questsHumanBreakEvery: "normal", questsHumanPacing: "balanced",
@@ -314,7 +314,7 @@
             silentDeleteDms: false, cleanLinks: false, cleanLinksSend: true, cleanLinksCopy: true, cleanLinksOpen: true, hideUpsells: false, hideUpsellsPopups: true, hideUpsellsShop: true, hideUpsellsProfile: true, hideUpsellsKeepGetNitro: true, hideUpsellsCoachmarks: true, localBookmarks: false, partialCopy: false,
             callConfirm: false, callConfirmMode: "ask", silentMessages: false, messageTimestamps: false, messageTimestampsEdit: true, messageTimestamps24h: true,
             bypassGates: false, bypassGatesNsfw: true, bypassGatesSpoilers: true, textTransforms: false, textTransformsAuto: "none",
-            hideCosmetics: false, hideCosmeticsDecorations: true, hideCosmeticsEffects: true, hideCosmeticsNameplates: true, hideCosmeticsTags: true,
+            hideCosmetics: false, hideCosmeticsDecorations: true, hideCosmeticsEffects: true, hideCosmeticsNameplates: true, hideCosmeticsTags: true, hideCosmeticsDisplayNameFonts: false,
             saveMediaAssets: false, roleMembers: false,
             reduceAnimations: false, reduceAnimationsBurst: true, reduceAnimationsTyping: true, externalBrowser: false,
             pinnedFeatures: "", recentFeatures: "",
@@ -1316,6 +1316,7 @@
                 if (loaded.lastRevision && loaded.lastRevision !== revision) {
                     safeModeState.active = false;
                     diagCall("safemode:clear").catch(() => {});
+                    if (loaded.debugLog === true) { loaded.debugLog = false; dirty.add("debugLog"); }
                     dlog("I", "settings", "updated from " + loaded.lastRevision + " to " + revision + "; cleared safe mode");
                 }
                 migrateSettings(loaded);
@@ -1892,10 +1893,65 @@
         const on = keys.filter(key => settings[key]).length;
         return keys.length ? tr("{on} of {total} features on. Turn them on or off in Features.", {on, total:keys.length}) : tr("No features were patched in.");
     }
+    function safeRequire(id) {
+        try { return typeof global.__r === "function" ? global.__r(id) : null; } catch (_) { return null; }
+    }
+    // #55 Project Phoenix bridge (opt-in via settings.betaFeatures, off by default on 357.17).
+    const phoenixBridge = {
+        launchStateMod: null,
+        phoenixActive: false,
+        fallbackActive: false,
+        lastProbe: null,
+        probe(force) {
+            if (!force && this.lastProbe && Date.now() - this.lastProbe.ts < 5000) return this.lastProbe;
+            try {
+                let nativeState = null;
+                const mod = this.launchStateMod || (this.launchStateMod = safeRequire(17453));
+                if (mod && typeof mod.getPhoenixLaunchNativeState === "function") {
+                    try { nativeState = mod.getPhoenixLaunchNativeState(); } catch (_) { void _; }
+                }
+                const cfg = inspectedExport(16092, "SETTING_RENDERER_CONFIG");
+                const list = SettingsList || (SettingsList = resolveSettingsList());
+                const builders = safeRequire(12030);
+                this.phoenixActive = !!(nativeState && (nativeState.shouldLaunchPhoenix || nativeState.isPhoenixInstalled));
+                this.fallbackActive = !(cfg && cfg.ACCOUNT && list && builders && typeof builders.createList === "function");
+                this.lastProbe = {
+                    ts: Date.now(),
+                    version: DISCORD_VERSION,
+                    revision,
+                    phoenixActive: this.phoenixActive,
+                    fallbackActive: this.fallbackActive,
+                    hasConfig: !!(cfg && cfg.ACCOUNT),
+                    hasSettingsList: !!list,
+                    hasCreateList: !!(builders && typeof builders.createList === "function"),
+                    hasLaunchState: !!nativeState,
+                    nativeState: nativeState || null
+                };
+                return this.lastProbe;
+            } catch (e) {
+                dlog("W", "phoenix", e);
+                return this.lastProbe;
+            }
+        }
+    };
+    function resolveSettingsList() {
+        let list = inspectedExport(16257, "SettingsList");
+        if (!list) {
+            const mod = safeRequire(16257);
+            if (mod) list = mod.SettingsList || mod.SearchableSettingsList || mod.default || null;
+        }
+        return list || null;
+    }
+    function resolveSettingsConfig(exports) {
+        if (!exports || typeof exports !== "object") return null;
+        if (exports.SETTING_RENDERER_CONFIG && exports.SETTING_RENDERER_CONFIG.ACCOUNT) return exports.SETTING_RENDERER_CONFIG;
+        if (exports.default && exports.default.ACCOUNT) return exports.default;
+        return exports.SETTING_RENDERER_CONFIG || null;
+    }
     function settingsPage(sections) {
         const node = { type: "list", sections };
         return function BettercordSettingsPage() {
-            const List = SettingsList || (SettingsList = inspectedExport(16257, "SettingsList"));
+            const List = SettingsList || (SettingsList = resolveSettingsList());
             return React && List ? el(List, { node }) : null;
         };
     }
@@ -2600,24 +2656,45 @@
     }
     function openSimpleSheet(key, title, options) {
         const ui = reviewUI();
-        if (typeof ui.simpleSheet !== "function" || !Array.isArray(options) || !options.length) return false;
+        if (!Array.isArray(options) || !options.length) return false;
         const sheetKey = key || "BettercordSimpleSheet";
-        ui.simpleSheet({
-            key: sheetKey,
-            header: {
-                title: String(title || ""),
-                onClose: () => hideReviewSheet(ui, sheetKey)
-            },
-            options: options.map(o => ({
-                label: o.label,
-                IconComponent: o.IconComponent,
-                isDestructive: !!o.isDestructive,
-                onPress: typeof o.onPress === "function" ? () => {
-                    try { return o.onPress(); } catch (e) { dlog("W", "simpleSheet", e); }
-                } : () => {}
-            }))
-        });
-        return true;
+        const mapped = options.map(o => ({
+            label: o.label,
+            IconComponent: o.IconComponent,
+            isDestructive: !!o.isDestructive,
+            onPress: typeof o.onPress === "function" ? () => {
+                try { return o.onPress(); } catch (e) { dlog("W", "simpleSheet", e); }
+            } : () => {}
+        }));
+        if (typeof ui.simpleSheet === "function") {
+            try {
+                ui.simpleSheet({
+                    key: sheetKey,
+                    header: {
+                        title: String(title || ""),
+                        onClose: () => hideReviewSheet(ui, sheetKey)
+                    },
+                    options: mapped
+                });
+                return true;
+            } catch (e) { dlog("W", "simpleSheet", e); }
+        }
+        if (typeof ui.openAlert === "function" && React && RN && RN.View) {
+            try {
+                const Press = RN.Pressable || RN.TouchableOpacity || RN.View, Text = inspectedExport(5692, "Text") || RN.Text;
+                ui.openAlert(sheetKey, {
+                    title: String(title || ""),
+                    children: el(RN.View, {style:{gap:6, paddingTop:4}}, mapped.map((o, idx) =>
+                        el(Press, {key:idx, onPress:() => { try { hideReviewSheet(ui, sheetKey); } catch (_) { void _; } o.onPress(); },
+                            style:{flexDirection:"row", alignItems:"center", gap:12, paddingVertical:11, paddingHorizontal:12, borderRadius:14, backgroundColor:"#4e50582e"}},
+                            o.IconComponent ? el(o.IconComponent, {size:"sm", color:o.isDestructive ? "#f23f43" : undefined}) : null,
+                            el(Text, {style:{fontSize:15, fontWeight:"500", color:o.isDestructive ? "#f23f43" : "#f2f3f5"}}, String(o.label || ""))))),
+                    confirmText: tr("Close")
+                });
+                return true;
+            } catch (e) { dlog("W", "simpleSheet.fallback", e); }
+        }
+        return false;
     }
     function openPresetsSheet() {
         const avail = new Set(availablePresetMeta().map(entry => entry[0]));
@@ -3128,31 +3205,6 @@
                     el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, scope)) : null),
             el(RN.View, {style:{flex:1}}, el(InnerPage, props.innerProps || {})));
     }
-    function resolveSettingsList() {
-        const exports = inspectedExport(16257);
-        const mod = exports && (exports.SettingsList || exports.SearchableSettingsList || exports.default);
-        if (mod) SettingsList = mod;
-        return SettingsList;
-    }
-    const phoenixBridge = {
-        launchStateMod: null,
-        phoenixActive: false,
-        fallbackActive: false,
-        probe() {
-            const mod = this.launchStateMod || inspectedExport(17453);
-            if (mod) this.launchStateMod = mod;
-            const st = mod && (mod.default || mod);
-            this.phoenixActive = !!(st && (st.isPhoenixActive || st.phoenixActive || (typeof st.isPhoenix === "function" && st.isPhoenix())));
-            this.fallbackActive = !this.phoenixActive;
-            return this;
-        },
-    };
-    function resolveSettingsConfig(exports) {
-        if (!exports) return null;
-        if (exports.SETTING_RENDERER_CONFIG && typeof exports.SETTING_RENDERER_CONFIG === "object") return exports.SETTING_RENDERER_CONFIG;
-        if (exports.default && typeof exports.default === "object" && exports.default.ACCOUNT) return exports.default;
-        return null;
-    }
     function nativeRegistry(registry) {
         if (!registry || !registry.ACCOUNT || registry.BETTERCORD_GENERAL) return registry;
         const next = Object.assign({}, registry);
@@ -3176,7 +3228,10 @@
         link("BETTERCORD_LINK_CHANGES", "What's new", "Changes in each release.", REPO + "/blob/main/CHANGELOG.md", 17524, "SparklesIcon");
         link("BETTERCORD_LINK_ISSUES", "Report a problem", "Opens a new issue on GitHub.", REPO + "/issues/new/choose", 17463, "BugIcon");
         link("BETTERCORD_LINK_SOURCE", "Source code", "Bettercord on GitHub. Free and open source (GPL-3.0).", REPO, 12543, "LinkExternalSmallIcon");
-        route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS"]), section("Links", links)], undefined,
+        next.BETTERCORD_BETA_FEATURES = { type: "toggle", parent: "BETTERCORD_GENERAL", useTitle: () => { useLanguage(); return tr("Beta features (Project Phoenix)"); }, useDescription: () => tr("Opt-in diagnostic bridge and lazy Settings fallback for Project Phoenix UI experiments."), useValue: function () { useSettings("betaFeatures"); return settings.betaFeatures; }, onValueChange: value => { setSetting("betaFeatures", value); if (value) phoenixBridge.probe(); } };
+        next.BETTERCORD_BETA_FEATURES.IconComponent = bcIcon(17524, "SparklesIcon", icon);
+        phoenixBridge.probe();
+        route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS", "BETTERCORD_BETA_FEATURES"]), section("Links", links)], undefined,
             bcIcon(5805, "CircleInformationIcon", icon));
         // The nodes above stay for Discord's settings search; the page itself is the designed About page.
         next.BETTERCORD_GENERAL.screen.getComponent = () => AboutSettings;
@@ -4154,6 +4209,10 @@
                 icon:rowIcon(5801, "CopyIcon"), disabled:!!busy, onPress:() => debugLogExport(true)}) : null,
             Row ? el(Row, {key:"clear", label:tr("Clear logs"), subLabel:tr("Removes the recorded logs and the last crash."),
                 icon:rowIcon(5808, "TrashIcon"), onPress:debugLogClear}) : null,
+            Row && settings.betaFeatures ? el(Row, {key:"phoenix-probe", label:tr("Project Phoenix Diagnostic"),
+                subLabel:(() => { const p = phoenixBridge.lastProbe || phoenixBridge.probe(); return p ? ((p.phoenixActive ? "Phoenix" : "Stock") + " \u00b7 cfg:" + (p.hasConfig ? "ok" : "fallback") + " \u00b7 list:" + (p.hasSettingsList ? "ok" : "miss") + " \u00b7 createList:" + (p.hasCreateList ? "ok" : "miss")) : tr("Tap to probe Phoenix launch state"); })(),
+                icon:rowIcon(17524, "SparklesIcon"),
+                onPress:() => { haptic("SELECTION"); const p = phoenixBridge.probe(); reviewToast(ui, p && p.phoenixActive ? tr("Phoenix active") : tr("Phoenix probe refreshed"), bcIcon(17524, "SparklesIcon")); }}) : null,
             Row && debugLog.runtimeErrors.size > 0 ? el(Row, {key:"guard-reset", label:tr("Reset Hook Guards"),
                 subLabel:tr("Clears tripped circuit breakers and re-enables guarded hooks."),
                 icon:rowIcon(13185, "ArrowsUpDownIcon"),
@@ -4203,8 +4262,11 @@
             el(RN.View, {key:"hero", style:s.hero},
                 el(RN.View, {style:{alignItems:"center", gap:6}, accessible:true},
                     popIn("logo", el(RN.View, {style:s.logo}, el(Sparkles, {size:"lg", color:"#ffffff"}))),
-                    text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
-                    text(tr("For Discord {version}", {version:DISCORD_VERSION}), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
+                    el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
+                        text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
+                        /-beta/i.test(revision) ? el(RN.View, {style:{paddingHorizontal:8, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}},
+                            el(RN.Text, {style:{color:"#c59bff", fontSize:11, fontWeight:"700"}}, "BETA")) : null),
+                    text(tr("For Discord {version}", {version:DISCORD_VERSION}) + (settings.betaFeatures ? " \u00b7 Phoenix Bridge" : ""), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
                 el(RN.View, {style:{alignSelf:"stretch", gap:8, marginTop:12}},
                     text(keys.length ? tr("{on} of {total} turned on", {on, total:keys.length}) : tr("No features were patched in."), "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:15, fontWeight:"600"}),
                     keys.length ? el(BettercordProgress, {key:"bar", value:on / keys.length}) : null)),
@@ -4530,6 +4592,7 @@
     }
     function settingsSections(orig, self, args) {
         const config = args[0];
+        phoenixBridge.probe();
         if (!status.menu || !config || !Array.isArray(config.sections)) return orig.apply(self, args);
         const index = config.sections.findIndex(s => s && Array.isArray(s.settings) && s.settings.includes("ACCOUNT"));
         if (index < 0 || config.sections.some(s => s && Array.isArray(s.settings) && s.settings.includes("BETTERCORD_HUB"))) return orig.apply(self, args);
@@ -13512,13 +13575,12 @@
         const props = args[0];
         if (!enabled("nitroThemes") || !props) return orig.apply(self, args);
         const sel = props.themeSelector;
-        const fixSel = sel === "upsell";
-        if (!fixSel && !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
+        if (sel !== "nitro" && sel !== "upsell" && sel !== undefined && sel !== null &&
+            !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
             return orig.apply(self, args);
         }
         patchHit("nitroThemes");
-        const patched = Object.assign({}, props);
-        if (fixSel) patched.themeSelector = "nitro";
+        const patched = Object.assign({}, props, {themeSelector:null});
         if ("isNitroGated" in props) patched.isNitroGated = false;
         if ("locked" in props) patched.locked = false;
         if ("isLocked" in props) patched.isLocked = false;
