@@ -57,10 +57,12 @@ jobs:
           if [ -n "$MORPHE_SIGNING_KEY" ]; then
             python3 scripts/sign_bundle.py --verify patches/build/libs/patches-*.mpp
           fi
+          python3 scripts/bc_tool.py check-sync
           python3 scripts/release_notes.py --check
           python3 scripts/hbc/port_check.py --self-check
           node tests/badge_engine.cjs
           node tests/audit_all_patches.cjs
+          node tests/off_passthrough.cjs
           node tests/feature_hooks.cjs
           node scripts/hbc/runtime_audit.cjs --built
 
