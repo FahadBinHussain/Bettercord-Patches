@@ -2,14 +2,14 @@
 
 ### 🐛 Bug Fixes
 
-* **Discord - Web Quest Runner Video & Play Fixes (`quests`):** Fixed `WATCH_VIDEO` pacing (`min(7, realDt)` clamped to `maxFuture`), rejected i18n/AST decoy modules in `findApi`/`postQuestApi`, hardened `isGoodToken` fallback, added per-quest `quest_error` isolation with `runLockRef` double-start debounce, and verified full `PLAY_ON_DESKTOP` & `WATCH_VIDEO` server-credited progress
-* **Discord - Boot Hook Warning Cleanup (`357.17`):** Fixed all 4 `357.17` `[hooks]` boot warnings across `platformIndicators` (`default` object guard), `cleanLinks` (`Clipboard` export handling), `FULL_AVATAR_CALLS` (`getUserAvatarSource` guard), and `smoothAnimations` (worklet hook skip), and added a 2-frame stack hint to `recordRuntimeError`
+* **Discord - Quest Web Runner Fixes:** Fixed video quests getting stuck with no progress credited, stopped the runner from picking the wrong internal Discord module, kept progress bars tied to real server progress, and prevented accidental double-starts (not every quest type is guaranteed 100% yet)
+* **Discord - Startup Hook Warnings:** Fixed 4 Discord 357.17 startup warnings across platform indicators, clean links, full avatars, and smooth animations so logs stay clean
 
 ### 🔧 Improvements
 
-* **Discord - Quest Web Runner Polish (`quests`):** Added smooth 1s UI timer & progress interpolation (`questWebDisplaySec`) clamped below `target` until Discord confirms completion, clean summary header (`questWebSummary`) without duplicate per-quest lines, per-quest `Running`/`Done`/`Failed` status badges, safe `Reload` state reset, lightweight `I [quests.web]` checkpoint logging, and a 500ms `scheduleFetch()` settle delay
-* **Discord - All-Phones UI, Theme & Touch-Target Pass (`BettercordHubPage`, `FeatureFilterBar`, `FeatureEye`, `ReadAllButton`, `QuestWebRunner`, `AiReplyQuickChip`):** Replaced hardcoded dark hex colors with `useThemed()` semantic tokens across Light/Dark/Darker/AMOLED themes, raised sub-12sp body/label floors to `>=12sp` (`11sp` compact badges only), expanded interactive targets to `>=44–48dp` via `minHeight`/`hitSlop`, and added `flexWrap: "wrap"` for narrow `320–360dp` screens and `1.5x` font scaling
-* **Discord - Diagnostics Report & Logcat Noise Filter (`Diagnostics.kt`):** Filtered repetitive Android system noise (`InsetsController`, `ImeTracker`, `setRequestedFrameRate`) from troubleshooting logs and added cleaner diagnostic report toggles
+* **Discord - Smoother Quest Progress & Controls:** Added a smooth 1-second timer between server updates, a cleaner summary header, clearer Running/Done/Failed badges, safer Reload resets, and helpful progress checkpoints in logs
+* **Discord - Better Look & Feel on All Phones:** Updated Hub, filter bar, AI quick chips, Read All button, and Quest Web Runner to match Light, Dark, Darker, and AMOLED themes, bumped small text for readability, enlarged tap targets, and improved wrapping on narrow screens and larger font sizes
+* **Discord - Cleaner Diagnostics:** Added report section toggles and filtered noisy Android system spam out of troubleshooting logs (thanks `@XXXTofig`, `@pohir88-lang`, `@PittePat`, `@kamadotanjirodemonlayerhashira-web` for testing and reports)
 
 ## [0.0.14-beta.1](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.13...v0.0.14-beta.1) (2026-12-16)
 
