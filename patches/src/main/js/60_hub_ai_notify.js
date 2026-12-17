@@ -5,15 +5,48 @@
         const [toolsOpen, setToolsOpen] = React.useState(false);
         const [sysOpen, setSysOpen] = React.useState(false);
         const ui = reviewUI();
+        const HUB_DARK = {
+            hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:16, gap:12},
+            studioCard:{minWidth:140, flexGrow:1, width:"48%", minHeight:56, backgroundColor:"#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
+            studioCardAccent:{borderColor:"#5865f2"},
+            studioTitle:{color:"#f2f3f5", fontSize:13, fontWeight:"700", flex:1},
+            studioSub:{color:"#949ba4", fontSize:12, fontWeight:"500"},
+            studioSubAccent:{color:"#45d483", fontSize:12, fontWeight:"600"},
+            accentIcon:{color:"#c9cdfb"},
+            textStrong:{color:"#f2f3f5", fontSize:12, fontWeight:"600"},
+            textMuted:{color:"#949ba4", fontSize:12},
+            heroTitle:{color:"#f2f3f5", fontSize:18, fontWeight:"700"},
+            chip:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#4e50584d"},
+            chipErr:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#f23f4329"},
+            chipOk:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#23a55a26"},
+            chipWarn:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#f0b23226"},
+            chipOkText:{color:"#45d483", fontSize:12, fontWeight:"600"},
+            chipWarnText:{color:"#f0b232", fontSize:12, fontWeight:"600"},
+            chipErrText:{color:"#f57376", fontSize:12, fontWeight:"600"},
+            betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"},
+            betaText:{color:"#c59bff", fontSize:11, fontWeight:"700"}
+        };
         const s = useThemed("hub", c => ({
-            hero:{backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderRadius:16, padding:16, gap:10},
-            studioCard:{width:"48.5%", backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
-            chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"},
-            chipErr:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:c.BACKGROUND_FEEDBACK_CRITICAL || "#f23f4329"},
-            chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"},
-            chipWarn:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f0b23226"},
-            betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}
-        }), {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:16, gap:10}, studioCard:{width:"48.5%", backgroundColor:"#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"}, chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#4e50584d"}, chipErr:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f23f4329"}, chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"}, chipWarn:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f0b23226"}, betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}});
+            hero:Object.assign({}, HUB_DARK.hero, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31"}),
+            studioCard:Object.assign({}, HUB_DARK.studioCard, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BORDER_SUBTLE || c.BACKGROUND_MOD_SUBTLE || "rgba(255,255,255,0.06)"}),
+            studioCardAccent:{borderColor:c.BACKGROUND_BRAND || "#5865f2"},
+            studioTitle:Object.assign({}, HUB_DARK.studioTitle, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            studioSub:Object.assign({}, HUB_DARK.studioSub, {color:c.TEXT_MUTED || "#949ba4"}),
+            studioSubAccent:Object.assign({}, HUB_DARK.studioSubAccent, {color:c.TEXT_POSITIVE || "#23a55a"}),
+            accentIcon:{color:c.ICON_BRAND || c.TEXT_BRAND || "#c9cdfb"},
+            textStrong:Object.assign({}, HUB_DARK.textStrong, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            textMuted:Object.assign({}, HUB_DARK.textMuted, {color:c.TEXT_MUTED || "#949ba4"}),
+            heroTitle:Object.assign({}, HUB_DARK.heroTitle, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            chip:Object.assign({}, HUB_DARK.chip, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"}),
+            chipErr:Object.assign({}, HUB_DARK.chipErr, {backgroundColor:c.BACKGROUND_FEEDBACK_CRITICAL || "#f23f4329"}),
+            chipOk:Object.assign({}, HUB_DARK.chipOk, {backgroundColor:c.BACKGROUND_FEEDBACK_POSITIVE || "#23a55a26"}),
+            chipWarn:Object.assign({}, HUB_DARK.chipWarn, {backgroundColor:c.BACKGROUND_FEEDBACK_WARNING || "#f0b23226"}),
+            chipOkText:Object.assign({}, HUB_DARK.chipOkText, {color:c.TEXT_POSITIVE || "#23a55a"}),
+            chipWarnText:Object.assign({}, HUB_DARK.chipWarnText, {color:c.TEXT_WARNING || "#f0b232"}),
+            chipErrText:Object.assign({}, HUB_DARK.chipErrText, {color:c.TEXT_DANGER || "#f23f43"}),
+            betaPill:Object.assign({}, HUB_DARK.betaPill, {backgroundColor:c.MENTION_BACKGROUND || c.BACKGROUND_MOD_SUBTLE || "#c59bff26"}),
+            betaText:Object.assign({}, HUB_DARK.betaText, {color:c.TEXT_BRAND || "#c59bff"})
+        }), HUB_DARK);
         if (stackNavigation === undefined) stackNavigation = inspectedExport(1502, "useStackNavigation") || null;
         const nav = stackNavigation ? stackNavigation() : null;
         if (!React || !RN) return null;
@@ -30,9 +63,9 @@
         const availPresets = availablePresetMeta();
         const activeCount = keys.filter(k => settings[k]).length;
         const pinned = pinnedFeatureKeys();
-        const quickChip = (key, label, iconId, iconName, onPress, styleOverride, colorOverride) => el(Press, {key, style:styleOverride || s.chip, onPress, accessibilityRole:"button"},
+        const quickChip = (key, label, iconId, iconName, onPress, styleOverride, colorOverride) => el(Press, {key, hitSlop:{top:6, bottom:6, left:2, right:2}, style:styleOverride || s.chip, onPress, accessibilityRole:"button"},
             el(bcIcon(iconId, iconName), colorOverride ? {size:"xs", color:colorOverride} : {size:"xs"}),
-            Text && !colorOverride ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr(label)) : el(RN.Text, {style:{color:colorOverride || "#f2f3f5", fontSize:12, fontWeight:"600"}}, tr(label)));
+            Text && !colorOverride ? el(Text, {variant:"text-xs/semibold", color:"text-strong", style:{fontSize:12}}, tr(label)) : el(RN.Text, {style:colorOverride ? {color:colorOverride, fontSize:12, fontWeight:"600"} : s.textStrong}, tr(label)));
         const openOrToggleFeature = k => () => {
             if (WRAPPED_FEATURE_PAGES.has(k)) { go(featureRouteId(k))(); return; }
             haptic("SELECTION");
@@ -78,35 +111,35 @@
             el(SafeModeBanner, {key:"safemode"}),
             el(ReloadBanner, {key:"reload"}),
             el(RN.View, {key:"hero", style:s.hero},
-                el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
-                    el(RN.View, {style:{gap:2, flex:1}},
+                el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8}},
+                    el(RN.View, {style:{gap:2, flexGrow:1, minWidth:160}},
                         el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6, flexWrap:"wrap"}},
-                            Text ? el(Text, {variant:"heading-md/bold", color:"text-strong"}, inAppBrandLabel() + " " + revision) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:18, fontWeight:"700"}}, inAppBrandLabel() + " " + revision),
+                            Text ? el(Text, {variant:"heading-md/bold", color:"text-strong"}, inAppBrandLabel() + " " + revision) : el(RN.Text, {style:s.heroTitle}, inAppBrandLabel() + " " + revision),
                             /-beta/i.test(revision) ? el(RN.View, {style:s.betaPill},
-                                el(RN.Text, {style:{color:"#c59bff", fontSize:10, fontWeight:"700"}}, "BETA")) : null),
-                        Text ? el(Text, {variant:"text-xs/medium", color:"text-muted"}, heroSub) :
-                            el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, heroSub)),
-                    el(RN.View, {style:{flexDirection:"row", gap:6}},
-                        keys.length > 0 ? el(Press, {onPress:() => openBettercordQuickJump(nav), accessibilityRole:"button", style:s.chip},
+                                el(RN.Text, {style:s.betaText}, "BETA")) : null),
+                        Text ? el(Text, {variant:"text-xs/medium", color:"text-muted", style:{fontSize:12}}, heroSub) :
+                            el(RN.Text, {style:s.textMuted}, heroSub)),
+                    el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:6}},
+                        keys.length > 0 ? el(Press, {onPress:() => openBettercordQuickJump(nav), hitSlop:{top:6, bottom:6, left:2, right:2}, accessibilityRole:"button", style:s.chip},
                             el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"xs"}),
-                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr("Jump")) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, tr("Jump"))) : null,
-                        availPresets.length > 0 ? el(Press, {onPress:openPresetsSheet, accessibilityRole:"button", style:s.chip},
+                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong", style:{fontSize:12}}, tr("Jump")) : el(RN.Text, {style:s.textStrong}, tr("Jump"))) : null,
+                        availPresets.length > 0 ? el(Press, {onPress:openPresetsSheet, hitSlop:{top:6, bottom:6, left:2, right:2}, accessibilityRole:"button", style:s.chip},
                             el(bcIcon(17524, "SparklesIcon"), {size:"xs"}),
-                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr("Presets")) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, tr("Presets"))) : null)),
+                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong", style:{fontSize:12}}, tr("Presets")) : el(RN.Text, {style:s.textStrong}, tr("Presets"))) : null)),
                 keys.length ? el(BettercordProgress, {key:"bar", value:settings.masterPause ? 0 : activeCount / keys.length}) : null,
                 keys.length ? el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:8, paddingTop:2}},
                     quickChip("qa-search", tr("All Patches"), 19242, "PuzzlePieceIcon", () => { featureList.category = "all"; featureList.status = "all"; go("BETTERCORD_PLUGINS")(); }),
-                    activeCount > 0 ? quickChip("qa-active", tr("Active ({n})", {n:activeCount}), 7549, "CheckmarkSmallIcon", () => { featureList.category = "all"; featureList.status = "on"; go("BETTERCORD_PLUGINS")(); }, s.chipOk, "#45d483") : null,
+                    activeCount > 0 ? quickChip("qa-active", tr("Active ({n})", {n:activeCount}), 7549, "CheckmarkSmallIcon", () => { featureList.category = "all"; featureList.status = "on"; go("BETTERCORD_PLUGINS")(); }, s.chipOk, s.chipOkText.color) : null,
                     betterKeys.length > 0 ? quickChip("qa-better", tr("Better X"), 17524, "SparklesIcon", () => { featureList.category = "all"; featureList.status = "better"; go("BETTERCORD_PLUGINS")(); }) : null,
-                    (() => { try { const qc = (features.questRewardsBadge && enabled("questRewardsBadge")) ? questClaimableList().length : 0; return qc > 0 ? quickChip("qa-qclaim", tr("Claim {n} Quests", {n:qc}), 11367, "GiftIcon", go("BETTERCORD_QUESTS"), s.chipOk, "#45d483") : null; } catch (_) { return null; } })(),
-                    pendingReload.needed ? quickChip("qa-reload", tr("Restart needed"), 13185, "ArrowsUpDownIcon", reopenDiscord, s.chipWarn, "#f0b232") : null,
-                    quickChip("qa-pause", settings.masterPause ? tr("Resume patches") : tr("Pause all"), 12181, "TimerIcon", () => { haptic("SELECTION"); setSetting("masterPause", !settings.masterPause); }, settings.masterPause ? s.chipErr : s.chip, settings.masterPause ? "#f57376" : undefined)) : null),
-            studioCards.length ? el(RN.View, {key:"studio-grid", style:{flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", rowGap:8, marginBottom:4}}, studioCards.map(c =>
-                el(Press, {key:c.key, onPress:go(c.route), accessibilityRole:"button", style:[s.studioCard, c.accent ? {borderColor:"#5865f2"} : null]},
+                    (() => { try { const qc = (features.questRewardsBadge && enabled("questRewardsBadge")) ? questClaimableList().length : 0; return qc > 0 ? quickChip("qa-qclaim", tr("Claim {n} Quests", {n:qc}), 11367, "GiftIcon", go("BETTERCORD_QUESTS"), s.chipOk, s.chipOkText.color) : null; } catch (_) { return null; } })(),
+                    pendingReload.needed ? quickChip("qa-reload", tr("Restart needed"), 13185, "ArrowsUpDownIcon", reopenDiscord, s.chipWarn, s.chipWarnText.color) : null,
+                    quickChip("qa-pause", settings.masterPause ? tr("Resume patches") : tr("Pause all"), 12181, "TimerIcon", () => { haptic("SELECTION"); setSetting("masterPause", !settings.masterPause); }, settings.masterPause ? s.chipErr : s.chip, settings.masterPause ? s.chipErrText.color : undefined)) : null),
+            studioCards.length ? el(RN.View, {key:"studio-grid", style:{flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", gap:8, marginBottom:4}}, studioCards.map(c =>
+                el(Press, {key:c.key, onPress:go(c.route), accessibilityRole:"button", style:[s.studioCard, c.accent ? s.studioCardAccent : null]},
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
-                        el(bcIcon(c.iconId, c.iconName), {size:"sm", color:c.accent ? "#c9cdfb" : undefined}),
-                        el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:13, fontWeight:"700", flex:1}}, c.title)),
-                    el(RN.Text, {numberOfLines:1, style:{color:c.accent ? "#45d483" : "#949ba4", fontSize:11, fontWeight:"600"}}, c.sub)))) : null,
+                        el(bcIcon(c.iconId, c.iconName), {size:"sm", color:c.accent ? s.accentIcon.color : undefined}),
+                        el(RN.Text, {numberOfLines:2, style:s.studioTitle}, c.title)),
+                    el(RN.Text, {numberOfLines:2, style:c.accent ? s.studioSubAccent : s.studioSub}, c.sub)))) : null,
             pinned.length && Row ? el(Group, {key:"pinned", title:tr("Pinned Favorites")},
                 pinned.map(pk => {
                     const rowMeta = featureSearch.rows.find(e => e.key === pk);
@@ -3963,42 +3996,61 @@
         ].filter(Boolean);
         return openSimpleSheet("BettercordAiToolsSheet", tr("AI Companion Tools"), opts);
     }
+    const AI_CHIP_DARK = {
+        chip:{flexDirection:"row", alignItems:"center", gap:5, minHeight:34, paddingHorizontal:11, paddingVertical:6, borderRadius:17, backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"},
+        chipPrimary:{flexDirection:"row", alignItems:"center", gap:5, minHeight:34, paddingHorizontal:12, paddingVertical:6, borderRadius:17, backgroundColor:"#2b2d31", borderWidth:1, borderColor:"#5865f2"},
+        chipBusy:{flexDirection:"row", alignItems:"center", gap:5, minHeight:34, paddingHorizontal:12, paddingVertical:6, borderRadius:17, backgroundColor:"rgba(242,63,67,0.22)", borderWidth:1, borderColor:"#f23f43"},
+        chipProof:{flexDirection:"row", alignItems:"center", gap:4, minHeight:34, paddingHorizontal:11, paddingVertical:6, borderRadius:17, backgroundColor:"rgba(35,165,90,0.16)", borderWidth:1, borderColor:"#23a55a"},
+        chipUndo:{flexDirection:"row", alignItems:"center", gap:4, minHeight:34, paddingHorizontal:11, paddingVertical:6, borderRadius:17, backgroundColor:"rgba(242,169,59,0.16)", borderWidth:1, borderColor:"rgba(242,169,59,0.5)"},
+        text:{color:"#dbdee1", fontSize:12, fontWeight:"600"},
+        textAccent:{color:"#c9cdfb", fontSize:12, fontWeight:"700"},
+        textBusy:{color:"#f23f43", fontSize:12, fontWeight:"700"},
+        textProof:{color:"#45d483", fontSize:12, fontWeight:"700"},
+        textUndo:{color:"#f2a93b", fontSize:12, fontWeight:"700"}
+    };
     function AiReplyQuickChip() {
         useSettings("aiReply", "betterComposer");
         useLanguage();
+        const ac = useThemed("aiQuickChip", c => ({
+            chip:Object.assign({}, AI_CHIP_DARK.chip, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BORDER_SUBTLE || c.BACKGROUND_MOD_STRONG || "rgba(255,255,255,0.12)"}),
+            chipPrimary:Object.assign({}, AI_CHIP_DARK.chipPrimary, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BACKGROUND_BRAND || "#5865f2"}),
+            chipBusy:Object.assign({}, AI_CHIP_DARK.chipBusy, {borderColor:c.TEXT_DANGER || "#f23f43"}),
+            chipProof:Object.assign({}, AI_CHIP_DARK.chipProof, {borderColor:c.TEXT_POSITIVE || "#23a55a"}),
+            chipUndo:AI_CHIP_DARK.chipUndo,
+            text:Object.assign({}, AI_CHIP_DARK.text, {color:c.TEXT_DEFAULT || "#dbdee1"}),
+            textAccent:Object.assign({}, AI_CHIP_DARK.textAccent, {color:c.TEXT_BRAND || "#c9cdfb"}),
+            textBusy:Object.assign({}, AI_CHIP_DARK.textBusy, {color:c.TEXT_DANGER || "#f23f43"}),
+            textProof:Object.assign({}, AI_CHIP_DARK.textProof, {color:c.TEXT_POSITIVE || "#45d483"}),
+            textUndo:Object.assign({}, AI_CHIP_DARK.textUndo, {color:c.TEXT_WARNING || "#f2a93b"})
+        }), AI_CHIP_DARK);
         if (!React || !RN || !enabled("aiReply")) return null;
         const chId = betterComposerCurrentChannel();
         if (!chId || aiReplyIsChannelMuted(chId)) return null;
         const allowDraft = aiReplyChannelAllowed(chId);
         const draftLen = betterComposerReadDraft(chId).trim().length;
-        return el(RN.View, {key:"bc-ai-chip-row", style:{flexDirection:"row", flexWrap:"wrap", alignItems:"center", gap:6, paddingHorizontal:10, paddingTop:4, paddingBottom:2}},
-            allowDraft ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplyState.busy ? aiReplyCancel() : aiReplyDraftToBox(chId, null),
-                style:{flexDirection:"row", alignItems:"center", gap:5, paddingHorizontal:11, paddingVertical:4, borderRadius:12,
-                    backgroundColor:aiReplyState.busy ? "rgba(242,63,67,0.22)" : "#2b2d31", borderWidth:1, borderColor:aiReplyState.busy ? "#f23f43" : "#5865f2"}},
-                el(bcIcon(17524, "SparklesIcon"), {size:"xs", color:aiReplyState.busy ? "#f23f43" : "#c9cdfb"}),
-                el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, aiReplyState.busy ? tr("Cancel AI") : tr("AI Draft Reply"))) : null,
-            allowDraft && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplySuggest3(chId, null),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:9, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(88,101,242,0.5)"}},
-                el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"700"}}, tr("3 Ideas"))) : null,
-            draftLen >= 6 && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplyPolishDraft(chId, "grammar"),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:9, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"rgba(35,165,90,0.16)", borderWidth:1, borderColor:"#23a55a"}},
-                el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, tr("Proofread"))) : null,
-            el(RN.Pressable, {accessibilityRole:"button", onPress:() => openAiToolsSheet(chId, null),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:10, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}},
-                el(bcIcon(17258, "WrenchIcon"), {size:"xs", color:"#dbdee1"}),
-                el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tr("AI Tools"))),
-            el(RN.Pressable, {accessibilityRole:"button", onPress:() => openAiPromptSheet(chId),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:10, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}},
-                el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"xs", color:"#dbdee1"}),
-                el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tr("Ask AI"))),
-            aiReplyState.undoChannelId === chId ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplyUndoDraft(chId),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:9, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"rgba(242,169,59,0.16)", borderWidth:1, borderColor:"rgba(242,169,59,0.5)"}},
-                el(RN.Text, {style:{color:"#f2a93b", fontSize:11, fontWeight:"700"}}, tr("Undo AI"))) : null);
+        const hit = {top:6, bottom:6, left:2, right:2};
+        return el(RN.View, {key:"bc-ai-chip-row", style:{flexDirection:"row", flexWrap:"wrap", alignItems:"center", gap:6, paddingHorizontal:10, paddingTop:6, paddingBottom:4}},
+            allowDraft ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplyState.busy ? aiReplyCancel() : aiReplyDraftToBox(chId, null),
+                style:aiReplyState.busy ? ac.chipBusy : ac.chipPrimary},
+                el(bcIcon(17524, "SparklesIcon"), {size:"xs", color:aiReplyState.busy ? ac.textBusy.color : ac.textAccent.color}),
+                el(RN.Text, {style:aiReplyState.busy ? ac.textBusy : ac.textAccent}, aiReplyState.busy ? tr("Cancel AI") : tr("AI Draft Reply"))) : null,
+            allowDraft && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplySuggest3(chId, null),
+                style:ac.chipPrimary},
+                el(RN.Text, {style:ac.textAccent}, tr("3 Ideas"))) : null,
+            draftLen >= 6 && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplyPolishDraft(chId, "grammar"),
+                style:ac.chipProof},
+                el(RN.Text, {style:ac.textProof}, tr("Proofread"))) : null,
+            el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => openAiToolsSheet(chId, null),
+                style:ac.chip},
+                el(bcIcon(17258, "WrenchIcon"), {size:"xs", color:ac.text.color}),
+                el(RN.Text, {style:ac.text}, tr("AI Tools"))),
+            el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => openAiPromptSheet(chId),
+                style:ac.chip},
+                el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"xs", color:ac.text.color}),
+                el(RN.Text, {style:ac.text}, tr("Ask AI"))),
+            aiReplyState.undoChannelId === chId ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplyUndoDraft(chId),
+                style:ac.chipUndo},
+                el(RN.Text, {style:ac.textUndo}, tr("Undo AI"))) : null);
     }
     function aiReplyComposerBarHook(orig, self, args) {
         const tree = orig.apply(self, args);

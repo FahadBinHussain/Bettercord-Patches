@@ -1240,7 +1240,7 @@
     // =========================================================================
 
     // 23. Performance & Speed Booster (performanceBoost)
-    const perfState = {lastTrim:null, busy:false, bgTimer:undefined, appSub:null};
+    const perfState = {lastTrim:null, busy:false, cacheBusy:false, cacheStats:null, bgTimer:undefined, appSub:null};
     function perfNoop(orig, self, args) {
         if (enabled("performanceBoost") && settings.perfStopTrackers) { patchHit("performanceBoost"); return; }
         return orig.apply(self, args);
@@ -1286,6 +1286,14 @@
         const res = orig.apply(self, args);
         if (enabled("performanceBoost") && settings.perfFreezeMedia) { patchHit("performanceBoost"); return false; }
         return res;
+    }
+    function hookTTITracker(exports) {
+        if (!exports || !exports.default) return exports;
+        let t = exports.default;
+        for (const m of ["recordRender", "recordMessageRender", "processNativeLogs", "serializeTTITracker", "serializeAppStartupMetrics"]) {
+            if (typeof t[m] === "function") t = hookExport(t, m, perfNoop);
+        }
+        return t !== exports.default ? replaceValue(exports, "default", t) : exports;
     }
     function perfRunTrim(silent) {
         if (perfState.busy) return Promise.resolve(null);
@@ -1343,10 +1351,32 @@
             }
         } catch (e) { dlog("W", "perf", e); }
     }
+    function perfRefreshCacheStats() {
+        diagCall("cacheStats").then(raw => {
+            try { perfState.cacheStats = JSON.parse(raw); notify("performanceBoost"); } catch (_) { void _; }
+        }, () => {});
+    }
+    function perfRunClearCache() {
+        if (perfState.cacheBusy) return;
+        perfState.cacheBusy = true; notify("performanceBoost"); patchHit("performanceBoost");
+        diagCall("clearCache").then(raw => {
+            perfState.cacheBusy = false;
+            let info = null; try { info = JSON.parse(raw); } catch (_) { info = null; }
+            if (info) perfState.cacheStats = {totalBytes:info.afterBytes || 0};
+            notify("performanceBoost");
+            haptic("IMPACT_LIGHT");
+            const freed = info && info.freedBytes || 0;
+            reviewToast(reviewUI(), freed > 0 ? tr("Cleared {size} of disk cache", {size:dlogBytes(freed)}) : tr("Disk & image caches cleared"), bcIcon(5808, "TrashIcon"));
+        }, () => {
+            perfState.cacheBusy = false; notify("performanceBoost");
+            reviewToast(reviewUI(), "Cache clear unavailable", bcIcon(8000, "WarningIcon"));
+        });
+    }
     function PerformanceSettings() {
         useSettings("performanceBoost");
         useSettings("reload");
         useLanguage();
+        React.useEffect(() => { perfRefreshCacheStats(); }, []);
         const ui = reviewUI();
         if (!React || !RN) return null;
         const on = enabled("performanceBoost"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow, Row = ui.TableRow;
@@ -1371,6 +1401,9 @@
             el(Group, {key:"tools", title:tr("Live Memory Tools")},
                 Row ? el(Row, {key:"trim", label:perfState.busy ? tr("Trimming\u2026") : tr("Free Memory & Clear Image Cache"), subLabel:trimSub,
                     icon:rowIcon(5808, "TrashIcon"), disabled:perfState.busy, onPress:() => perfRunTrim(false)}) : null,
+                Row ? el(Row, {key:"diskcache", label:perfState.cacheBusy ? tr("Clearing disk cache\u2026") : tr("Clear Disk & Fresco Image Cache"),
+                    subLabel:perfState.cacheStats ? tr("Cached media & temp files: {size}", {size:dlogBytes(perfState.cacheStats.totalBytes || 0)}) : tr("Purges Fresco image disk cache and stale temp files without logging out."),
+                    icon:rowIcon(13588, "ImagesIcon"), disabled:perfState.cacheBusy, onPress:perfRunClearCache}) : null,
                 Row ? el(Row, {key:"restart", label:tr("Restart Discord cleanly"), subLabel:tr("Cold-reloads Hermes and Android views to reclaim fragmented memory."),
                     icon:rowIcon(13185, "ArrowsUpDownIcon"), onPress:reopenDiscord}) : null),
             footnote("note", "Debug logging is off by default for maximum speed. All memory numbers come directly from Hermes and Android Runtime.")
@@ -4938,7 +4971,7 @@
         if (!obj || typeof obj !== "object" || obj.maximum !== 200) return obj;
         const origMax = obj.maximum;
         const next = Object.assign({}, obj);
-        Object.defineProperty(next, "maximum", {
+        safeDefineProperty(next, "maximum", {
             enumerable: true,
             configurable: true,
             get: () => {

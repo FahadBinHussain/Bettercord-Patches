@@ -9,7 +9,7 @@
     // IDs past the end read as undefined, so a module added in a later bundle is simply left alone.
     const targetModules = new Uint8Array(32768);
     function selectModules(ids) { for (let i = 0; i < ids.length; i++) targetModules[ids[i]] = 1; }
-    selectModules([17, 19, 120, 1148, 2190, 7914, 10415, 12030, 10414, 16092, 16257, 17450, 17451, 17452, 17453, 17454, 17455]);
+    selectModules([17, 19, 120, 1148, 2190, 7914, 10415, 12030, 10414, 16092, 16257, 17453]);
     if (features.picker) targetModules[414] = 1;
     if (features.voice) selectModules([1286, 8183, 8186]);
     if (features.anonFiles) selectModules([8186, 8215]);
@@ -37,10 +37,10 @@
     if (features.translate) selectModules([572, 1388, 6449, 8282, 12271, 11868]);
     if (features.userNotif) selectModules([572, 1388, 4950, 4972, 5004, 5013, 5043, 6072, 10415, 15170, 15205]);
     if (features.accountSwitcher) selectModules([572, 1388, 4931, 6193, 7363, 13452, 13453, 13454, 13455, 13456, 17740, 18239, 18258]);
-    if (features.appIcons) selectModules([1388, 2175, 9717, 9881, 9882, 1395, 13968, 17221, 17222, 19359, 19739]);
+    if (features.appIcons) selectModules([1388, 2175, 9717, 9881, 9882, 1395, 17221, 17222, 19359, 19739]);
     if (features.nitroThemes) selectModules([572, 1388, 4931, 2175, 5125, 5307, 9881, 9882, 1395, 16680, 16952]);
-    if (features.customThemes) selectModules([577, 578, 579, 1192, 5118, 5119, 10649, 11868]);
-    if (features.materialYou) selectModules([577, 578, 579, 1192, 5118, 5119, 10649]);
+    if (features.customThemes) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649, 11868]);
+    if (features.materialYou) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649]);
     if (features.iconPacks) selectModules([81, 84, 328, 1192, 5787, 5118, 5119, 10649]);
     if (features.messageHighlight) selectModules([572, 1388, 6449, 8282]);
     if (features.serverInfo) selectModules([1388, 18147]);
@@ -103,7 +103,7 @@
     if (features.skipOnboarding) selectModules([7508]);
     if (features.alwaysDeveloperMode) selectModules([4926, 12271, 11467, 14926, 17227]);
     if (features.disableStickerAutopreview) selectModules([6449, 6837, 13013]);
-    if (features.performanceBoost) selectModules([1246, 1258, 1286, 4926, 6449, 6837, 7914, 7915, 6174, 12048, 13013, 16749, 19515, 19840]);
+    if (features.performanceBoost) selectModules([9, 673, 1246, 1258, 1286, 4926, 6449, 6837, 7914, 7915, 6174, 12048, 13013, 9476, 16749, 19515, 19840]);
     if (features.pinDMs) selectModules([4950, 7636, 11467, 14926]);
     if (features.creationDate) selectModules([15135, 18147]);
     if (features.copyEmbeds) selectModules([12271]);
@@ -147,7 +147,7 @@
     if (features.unreadJump) selectModules([1098, 4950, 4972, 6990]);
     if (features.quickReplies) selectModules([5286, 8303, 8238, 12271]);
     if (features.invitePreview) selectModules([1286, 12271]);
-    if (features.amoledPreset) selectModules([577, 578, 579, 1192, 5118, 5119, 10649]);
+    if (features.amoledPreset) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649]);
     if (features.quietHours) selectModules([10663, 10692]);
     if (features.shareAsQuote) selectModules([12271]);
     if (features.voiceVolumeBoost) selectModules([2133, 5938, 6054, 12030, 10457, 15012, 15625, 16936]);
@@ -180,7 +180,7 @@
     if (features.betterMessageMenu) selectModules([12271]);
     if (features.betterMediaViewer) selectModules([14197, 8757, 8868]);
     if (features.betterComposer) selectModules([13024, 13274, 5286, 8238, 8175, 5004, 10762]);
-    if (features.betterProfile) selectModules([15135, 1388, 1414, 14926]);
+    if (features.betterProfile) selectModules([15135, 1388, 1414, 9476, 14926]);
     if (features.betterVoicePanel) selectModules([19674, 15210, 5004, 4950, 6855]);
     if (features.betterChannelMenu) selectModules([11467]);
     if (features.betterServerMenu) selectModules([18147]);
@@ -198,7 +198,7 @@
     const deferred = new Map();
     // Every feature starts off: nothing changes in Discord until you turn it on. Options inside a feature keep
     // their own defaults, so turning a feature on does what it says straight away.
-    const settings = { debugLog: false, crashScreen: true, masterPause: false, betaFeatures: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
+    const settings = { debugLog: true, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
         noTyping: false, quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false,
         jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize:false, pastelAll:false, pastelContent:false, platformIndicators:false, piDmHeader:true, piUserList:true, piProfile:true, piHideMobile:true, reviewDB:false, reviewWarning:true, readAll:false, readAllMode:"guilds",
         quests:false, questsSafeMode:true, questsVideo:true, questsPlay:false, questsActivity:false, questsEnroll:true, questsEnrollScope:"eligible", questsAutoClaim:false, questsPriority:"expiring", questsNotifyDone:true, questsSkippedIds:"", questsWebSimultaneous:true, questsWebAutoEnroll:false, questsHumanMode:true, questsHumanBreakPreset:"short", questsHumanBreakMinSec:20, questsHumanBreakMaxSec:60, questsHumanBreakEvery:"normal", questsHumanPacing:"balanced",
@@ -215,7 +215,7 @@
         silentDeleteDms:false, cleanLinks:false, cleanLinksSend:true, cleanLinksCopy:true, cleanLinksOpen:true, hideUpsells:false, hideUpsellsPopups:true, hideUpsellsShop:true, hideUpsellsProfile:true, hideUpsellsKeepGetNitro:true, hideUpsellsCoachmarks:true, localBookmarks:false, partialCopy:false,
         callConfirm:false, callConfirmMode:"ask", silentMessages:false, messageTimestamps:false, messageTimestampsEdit:true, messageTimestamps24h:true,
         bypassGates:false, bypassGatesNsfw:true, bypassGatesSpoilers:true, textTransforms:false, textTransformsAuto:"none",
-        hideCosmetics:false, hideCosmeticsDecorations:true, hideCosmeticsEffects:true, hideCosmeticsNameplates:true, hideCosmeticsTags:true, hideCosmeticsDisplayNameFonts:false,
+        hideCosmetics:false, hideCosmeticsDecorations:true, hideCosmeticsEffects:true, hideCosmeticsNameplates:true, hideCosmeticsTags:true,
         saveMediaAssets:false, roleMembers:false,
         reduceAnimations:false, reduceAnimationsBurst:true, reduceAnimationsTyping:true, externalBrowser:false,
         pinnedFeatures:"", recentFeatures:"",
@@ -297,7 +297,7 @@
     let DEFAULT_SETTINGS = null;
     function defaultSettings() {
         return DEFAULT_SETTINGS || (DEFAULT_SETTINGS = Object.freeze({
-            debugLog: false, crashScreen: true, masterPause: false, betaFeatures: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
+            debugLog: true, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
             noTyping: false, quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false,
             jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize: false, pastelAll: false, pastelContent: false, platformIndicators: false, piDmHeader: true, piUserList: true, piProfile: true, piHideMobile: true, reviewDB: false, reviewWarning: true, readAll: false, readAllMode: "guilds",
             quests: false, questsSafeMode: true, questsVideo: true, questsPlay:false, questsActivity: false, questsEnroll: true, questsEnrollScope: "eligible", questsAutoClaim: false, questsPriority: "expiring", questsNotifyDone: true, questsSkippedIds: "", questsWebSimultaneous: true, questsWebAutoEnroll: false, questsHumanMode: true, questsHumanBreakPreset: "short", questsHumanBreakMinSec: 20, questsHumanBreakMaxSec: 60, questsHumanBreakEvery: "normal", questsHumanPacing: "balanced",
@@ -314,7 +314,7 @@
             silentDeleteDms: false, cleanLinks: false, cleanLinksSend: true, cleanLinksCopy: true, cleanLinksOpen: true, hideUpsells: false, hideUpsellsPopups: true, hideUpsellsShop: true, hideUpsellsProfile: true, hideUpsellsKeepGetNitro: true, hideUpsellsCoachmarks: true, localBookmarks: false, partialCopy: false,
             callConfirm: false, callConfirmMode: "ask", silentMessages: false, messageTimestamps: false, messageTimestampsEdit: true, messageTimestamps24h: true,
             bypassGates: false, bypassGatesNsfw: true, bypassGatesSpoilers: true, textTransforms: false, textTransformsAuto: "none",
-            hideCosmetics: false, hideCosmeticsDecorations: true, hideCosmeticsEffects: true, hideCosmeticsNameplates: true, hideCosmeticsTags: true, hideCosmeticsDisplayNameFonts: false,
+            hideCosmetics: false, hideCosmeticsDecorations: true, hideCosmeticsEffects: true, hideCosmeticsNameplates: true, hideCosmeticsTags: true,
             saveMediaAssets: false, roleMembers: false,
             reduceAnimations: false, reduceAnimationsBurst: true, reduceAnimationsTyping: true, externalBrowser: false,
             pinnedFeatures: "", recentFeatures: "",
@@ -625,6 +625,15 @@
         return descriptor && "value" in descriptor ? descriptor.value : undefined;
     };
     const owns = (obj, key) => obj != null && Object.prototype.hasOwnProperty.call(obj, key);
+    function safeDefineProperty(obj, key, desc) {
+        if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return false;
+        try {
+            const cur = Object.getOwnPropertyDescriptor(obj, key);
+            if (cur && cur.configurable === false) return false;
+            Object.defineProperty(obj, key, desc);
+            return true;
+        } catch (_) { return false; }
+    }
     const safeJsonParse = (text, fallback) => {
         if (typeof text !== "string" || !text) return fallback;
         try { return JSON.parse(text); } catch (_) { return fallback; }
@@ -905,7 +914,7 @@
             settings[key] = clean; dirty.add(key); save(); notify(key); return true;
         }
         // Troubleshooting (About): Debug logging, crash screen, and master pause belong to Bettercord itself, not to a feature.
-        if (key === "debugLog" || key === "crashScreen" || key === "masterPause") {
+        if (key === "debugLog" || key === "crashScreen" || key === "masterPause" || key.startsWith("report")) {
             if (typeof value !== "boolean") return false;
             if (settings[key] === value && status.storage !== "loading" && status.storage !== "waiting") return true;
             settings[key] = value; dirty.add(key); save(); notify(key);
@@ -914,7 +923,7 @@
                 if (features.customThemes || features.amoledPreset || features.materialYou) customThemesApply();
                 if (features.customAddons) customAddonsSyncLifecycle();
             } else if (key === "debugLog") { if (value) debugLogStart(); else debugLogStop(); }
-            else diagCall(value ? "screen:on" : "screen:off").catch(() => {});
+            else if (key === "crashScreen") diagCall(value ? "screen:on" : "screen:off").catch(() => {});
             return true;
         }
         if (!owns(settings, key) || !features[featureFor(key)]) return false;
@@ -1307,7 +1316,6 @@
                 if (loaded.lastRevision && loaded.lastRevision !== revision) {
                     safeModeState.active = false;
                     diagCall("safemode:clear").catch(() => {});
-                    if (loaded.debugLog === true) { loaded.debugLog = false; dirty.add("debugLog"); }
                     dlog("I", "settings", "updated from " + loaded.lastRevision + " to " + revision + "; cleared safe mode");
                 }
                 migrateSettings(loaded);
@@ -1884,65 +1892,10 @@
         const on = keys.filter(key => settings[key]).length;
         return keys.length ? tr("{on} of {total} features on. Turn them on or off in Features.", {on, total:keys.length}) : tr("No features were patched in.");
     }
-    function safeRequire(id) {
-        try { return typeof global.__r === "function" ? global.__r(id) : null; } catch (_) { return null; }
-    }
-    // #55 Project Phoenix bridge (opt-in via settings.betaFeatures, off by default on 357.17).
-    const phoenixBridge = {
-        launchStateMod: null,
-        phoenixActive: false,
-        fallbackActive: false,
-        lastProbe: null,
-        probe(force) {
-            if (!force && this.lastProbe && Date.now() - this.lastProbe.ts < 5000) return this.lastProbe;
-            try {
-                let nativeState = null;
-                const mod = this.launchStateMod || (this.launchStateMod = safeRequire(17453));
-                if (mod && typeof mod.getPhoenixLaunchNativeState === "function") {
-                    try { nativeState = mod.getPhoenixLaunchNativeState(); } catch (_) { void _; }
-                }
-                const cfg = inspectedExport(16092, "SETTING_RENDERER_CONFIG");
-                const list = SettingsList || (SettingsList = resolveSettingsList());
-                const builders = safeRequire(12030);
-                this.phoenixActive = !!(nativeState && (nativeState.shouldLaunchPhoenix || nativeState.isPhoenixInstalled));
-                this.fallbackActive = !(cfg && cfg.ACCOUNT && list && builders && typeof builders.createList === "function");
-                this.lastProbe = {
-                    ts: Date.now(),
-                    version: DISCORD_VERSION,
-                    revision,
-                    phoenixActive: this.phoenixActive,
-                    fallbackActive: this.fallbackActive,
-                    hasConfig: !!(cfg && cfg.ACCOUNT),
-                    hasSettingsList: !!list,
-                    hasCreateList: !!(builders && typeof builders.createList === "function"),
-                    hasLaunchState: !!nativeState,
-                    nativeState: nativeState || null
-                };
-                return this.lastProbe;
-            } catch (e) {
-                dlog("W", "phoenix", e);
-                return this.lastProbe;
-            }
-        }
-    };
-    function resolveSettingsList() {
-        let list = inspectedExport(16257, "SettingsList");
-        if (!list) {
-            const mod = safeRequire(16257);
-            if (mod) list = mod.SettingsList || mod.SearchableSettingsList || mod.default || null;
-        }
-        return list || null;
-    }
-    function resolveSettingsConfig(exports) {
-        if (!exports || typeof exports !== "object") return null;
-        if (exports.SETTING_RENDERER_CONFIG && exports.SETTING_RENDERER_CONFIG.ACCOUNT) return exports.SETTING_RENDERER_CONFIG;
-        if (exports.default && exports.default.ACCOUNT) return exports.default;
-        return exports.SETTING_RENDERER_CONFIG || null;
-    }
     function settingsPage(sections) {
         const node = { type: "list", sections };
         return function BettercordSettingsPage() {
-            const List = SettingsList || (SettingsList = resolveSettingsList());
+            const List = SettingsList || (SettingsList = inspectedExport(16257, "SettingsList"));
             return React && List ? el(List, { node }) : null;
         };
     }
@@ -2647,45 +2600,24 @@
     }
     function openSimpleSheet(key, title, options) {
         const ui = reviewUI();
-        if (!Array.isArray(options) || !options.length) return false;
+        if (typeof ui.simpleSheet !== "function" || !Array.isArray(options) || !options.length) return false;
         const sheetKey = key || "BettercordSimpleSheet";
-        const mapped = options.map(o => ({
-            label: o.label,
-            IconComponent: o.IconComponent,
-            isDestructive: !!o.isDestructive,
-            onPress: typeof o.onPress === "function" ? () => {
-                try { return o.onPress(); } catch (e) { dlog("W", "simpleSheet", e); }
-            } : () => {}
-        }));
-        if (typeof ui.simpleSheet === "function") {
-            try {
-                ui.simpleSheet({
-                    key: sheetKey,
-                    header: {
-                        title: String(title || ""),
-                        onClose: () => hideReviewSheet(ui, sheetKey)
-                    },
-                    options: mapped
-                });
-                return true;
-            } catch (e) { dlog("W", "simpleSheet", e); }
-        }
-        if (typeof ui.openAlert === "function" && React && RN && RN.View) {
-            try {
-                const Press = RN.Pressable || RN.TouchableOpacity || RN.View, Text = inspectedExport(5692, "Text") || RN.Text;
-                ui.openAlert(sheetKey, {
-                    title: String(title || ""),
-                    children: el(RN.View, {style:{gap:6, paddingTop:4}}, mapped.map((o, idx) =>
-                        el(Press, {key:idx, onPress:() => { try { hideReviewSheet(ui, sheetKey); } catch (_) { void _; } o.onPress(); },
-                            style:{flexDirection:"row", alignItems:"center", gap:12, paddingVertical:11, paddingHorizontal:12, borderRadius:14, backgroundColor:"#4e50582e"}},
-                            o.IconComponent ? el(o.IconComponent, {size:"sm", color:o.isDestructive ? "#f23f43" : undefined}) : null,
-                            el(Text, {style:{fontSize:15, fontWeight:"500", color:o.isDestructive ? "#f23f43" : "#f2f3f5"}}, String(o.label || ""))))),
-                    confirmText: tr("Close")
-                });
-                return true;
-            } catch (e) { dlog("W", "simpleSheet.fallback", e); }
-        }
-        return false;
+        ui.simpleSheet({
+            key: sheetKey,
+            header: {
+                title: String(title || ""),
+                onClose: () => hideReviewSheet(ui, sheetKey)
+            },
+            options: options.map(o => ({
+                label: o.label,
+                IconComponent: o.IconComponent,
+                isDestructive: !!o.isDestructive,
+                onPress: typeof o.onPress === "function" ? () => {
+                    try { return o.onPress(); } catch (e) { dlog("W", "simpleSheet", e); }
+                } : () => {}
+            }))
+        });
+        return true;
     }
     function openPresetsSheet() {
         const avail = new Set(availablePresetMeta().map(entry => entry[0]));
@@ -2715,30 +2647,34 @@
         featureListChanged();
     }
     const FEATURE_BAR_DARK = {bar:{flexDirection:"row", alignItems:"center", gap:8, paddingTop:10, paddingHorizontal:4},
-        pill:{flexDirection:"row", alignItems:"center", gap:6, height:32, paddingLeft:10, paddingRight:12, borderRadius:16, backgroundColor:"#4e50584d"},
-        done:{flexDirection:"row", alignItems:"center", gap:6, height:32, paddingLeft:10, paddingRight:12, borderRadius:16, backgroundColor:"#5865f2"},
-        actionRow:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8, paddingTop:8, paddingHorizontal:2, paddingBottom:2},
-        countPill:{flexDirection:"row", alignItems:"center", gap:5, height:28, paddingHorizontal:10, borderRadius:14, backgroundColor:"#23a55a26"},
-        chipRow:{flexDirection:"row", gap:8, paddingTop:6, paddingHorizontal:2, paddingBottom:4},
-        filterChip:{flexDirection:"row", alignItems:"center", gap:5, height:30, paddingHorizontal:11, borderRadius:15, backgroundColor:"#4e50584d"},
-        filterActive:{flexDirection:"row", alignItems:"center", gap:5, height:30, paddingHorizontal:11, borderRadius:15, backgroundColor:"#5865f2"},
+        pill:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingLeft:12, paddingRight:14, paddingVertical:6, borderRadius:18, backgroundColor:"#4e50584d"},
+        done:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingLeft:12, paddingRight:14, paddingVertical:6, borderRadius:18, backgroundColor:"#5865f2"},
+        actionRow:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8, paddingTop:8, paddingHorizontal:2, paddingBottom:2},
+        countPill:{flexDirection:"row", alignItems:"center", gap:5, minHeight:30, paddingHorizontal:10, paddingVertical:4, borderRadius:15, backgroundColor:"#23a55a26"},
+        countText:{color:"#45d483", fontSize:12, fontWeight:"700"},
+        chipRow:{flexDirection:"row", gap:8, paddingTop:6, paddingHorizontal:2, paddingBottom:4, alignItems:"center"},
+        filterChip:{flexDirection:"row", alignItems:"center", gap:5, minHeight:36, paddingHorizontal:12, paddingVertical:6, borderRadius:18, flexShrink:0, backgroundColor:"#4e50584d"},
+        filterActive:{flexDirection:"row", alignItems:"center", gap:5, minHeight:36, paddingHorizontal:12, paddingVertical:6, borderRadius:18, flexShrink:0, backgroundColor:"#5865f2"},
+        chipText:{color:"#f2f3f5", fontSize:12, fontWeight:"600"},
         eye:{width:36, height:36, borderRadius:18, alignItems:"center", justifyContent:"center", backgroundColor:"#5865f229"},
         eyeOff:{width:36, height:36, borderRadius:18, alignItems:"center", justifyContent:"center", borderWidth:1.5, borderColor:"#4e5058", backgroundColor:"transparent"},
         starOn:{width:36, height:36, borderRadius:18, alignItems:"center", justifyContent:"center", backgroundColor:"#faa61a29"},
         eyeIcon:{color:"#949cf7"}, eyeOffIcon:{color:"#80848e"}, starIcon:{color:"#faa61a"}};
     function useFeatureBarStyles() {
         return useThemed("featureBar", c => ({bar:FEATURE_BAR_DARK.bar,
-            pill:Object.assign({}, FEATURE_BAR_DARK.pill, {backgroundColor:c.BACKGROUND_MOD_SUBTLE}),
+            pill:Object.assign({}, FEATURE_BAR_DARK.pill, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"}),
             done:Object.assign({}, FEATURE_BAR_DARK.done, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
             actionRow:FEATURE_BAR_DARK.actionRow,
-            countPill:FEATURE_BAR_DARK.countPill,
+            countPill:Object.assign({}, FEATURE_BAR_DARK.countPill, {backgroundColor:c.BACKGROUND_FEEDBACK_POSITIVE || c.BACKGROUND_MOD_SUBTLE || "#23a55a26"}),
+            countText:Object.assign({}, FEATURE_BAR_DARK.countText, {color:c.TEXT_POSITIVE || "#23a55a"}),
             chipRow:FEATURE_BAR_DARK.chipRow,
-            filterChip:Object.assign({}, FEATURE_BAR_DARK.filterChip, {backgroundColor:c.BACKGROUND_MOD_SUBTLE}),
+            filterChip:Object.assign({}, FEATURE_BAR_DARK.filterChip, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"}),
             filterActive:Object.assign({}, FEATURE_BAR_DARK.filterActive, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
-            eye:Object.assign({}, FEATURE_BAR_DARK.eye, {backgroundColor:c.TOGGLEBUTTON_BACKGROUND_SELECTED || c.MENTION_BACKGROUND}),
-            eyeOff:Object.assign({}, FEATURE_BAR_DARK.eyeOff, {borderColor:c.BORDER_STRONG || c.BACKGROUND_MOD_STRONG}),
+            chipText:Object.assign({}, FEATURE_BAR_DARK.chipText, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            eye:Object.assign({}, FEATURE_BAR_DARK.eye, {backgroundColor:c.TOGGLEBUTTON_BACKGROUND_SELECTED || c.MENTION_BACKGROUND || "#5865f229"}),
+            eyeOff:Object.assign({}, FEATURE_BAR_DARK.eyeOff, {borderColor:c.BORDER_STRONG || c.BACKGROUND_MOD_STRONG || "#4e5058"}),
             starOn:FEATURE_BAR_DARK.starOn,
-            eyeIcon:{color:c.ICON_BRAND || c.TEXT_BRAND}, eyeOffIcon:{color:c.ICON_MUTED || c.TEXT_MUTED}, starIcon:FEATURE_BAR_DARK.starIcon}), FEATURE_BAR_DARK);
+            eyeIcon:{color:c.ICON_BRAND || c.TEXT_BRAND || "#949cf7"}, eyeOffIcon:{color:c.ICON_MUTED || c.TEXT_MUTED || "#80848e"}, starIcon:FEATURE_BAR_DARK.starIcon}), FEATURE_BAR_DARK);
     }
     // 2-row toolbar under the search bar: always-visible action row + horizontal filter strip.
     function FeatureFilterBar() {
@@ -2750,6 +2686,8 @@
         const edit = featureList.edit;
         const keys = Object.keys(FEATURE_ICONS).filter(key => features[key]);
         const onCount = keys.filter(key => settings[key]).length;
+        const defMap = defaultSettings();
+        const modCount = keys.filter(key => Boolean(settings[key]) !== Boolean(defMap[key])).length;
         const pinCount = pinnedFeatureKeys().length;
         const recentCount = recentFeatureKeys().length;
         const newCount = keys.filter(key => NEW_FEATURES.has(key)).length;
@@ -2757,10 +2695,10 @@
         const betterCount = keys.filter(key => /^better[A-Z]/.test(key)).length;
         const riskyCount = keys.filter(key => !!RISKY_FEATURES[key]).length;
         const allExpanded = FEATURE_GROUPS.every(([g]) => featureList.expanded.has(g));
-        const chip = (key, label, active, onPress, Icon) => el(Press, {key, onPress, accessibilityRole:"button", accessibilityState:{selected:active}, style:active ? s.filterActive : s.filterChip},
-            Icon ? el(Icon, {size:"xxs", color:active ? "#ffffff" : undefined}) : null,
-            Text ? el(Text, {variant:"text-xs/semibold", color:active ? "always-white" : "text-strong", style:active ? {color:"#ffffff"} : undefined}, label) :
-                el(RN.Text, {style:{color:active ? "#ffffff" : "#f2f3f5", fontSize:12, fontWeight:"600"}}, label));
+        const chip = (key, label, active, onPress, Icon) => el(Press, {key, onPress, hitSlop:{top:6, bottom:6, left:2, right:2}, accessibilityRole:"button", accessibilityState:{selected:active}, style:active ? s.filterActive : s.filterChip},
+            Icon ? el(Icon, {size:"xxs", color:active ? "#ffffff" : (s.chipText && s.chipText.color)}) : null,
+            Text ? el(Text, {variant:"text-xs/semibold", color:active ? "always-white" : "text-strong", style:active ? {color:"#ffffff", fontSize:12} : {fontSize:12}}, label) :
+                el(RN.Text, {style:active ? {color:"#ffffff", fontSize:12, fontWeight:"600"} : s.chipText}, label));
         const hasFilter = featureList.status !== "all" || featureList.category !== "all" || !!featureSearch.query.trim();
         const showCats = catsOpen || featureList.category !== "all";
         const activeCatMeta = featureList.category !== "all" ? FEATURE_GROUPS.find(g => g[0] === featureList.category) : null;
@@ -2768,6 +2706,7 @@
         const pills = [
             chip("st-all", tr("All ({n})", {n:keys.length}), featureList.status === "all" && featureList.category === "all", () => { featureList.category = "all"; setFeatureFilterStatus("all"); }),
             chip("st-on", tr("On ({n})", {n:onCount}), featureList.status === "on", () => setFeatureFilterStatus(featureList.status === "on" ? "all" : "on"), bcIcon(7549, "CheckmarkSmallIcon")),
+            modCount > 0 ? chip("st-mod", tr("Modified ({n})", {n:modCount}), featureList.status === "modified", () => setFeatureFilterStatus(featureList.status === "modified" ? "all" : "modified"), bcIcon(10514, "SettingsIcon")) : null,
             chip("act-cats", catBtnLbl, showCats, () => setCatsOpen(v => !v), bcIcon(9876, "ChevronSmallDownIcon")),
             betterCount > 0 ? chip("st-better", tr("Better X ({n})", {n:betterCount}), featureList.status === "better", () => setFeatureFilterStatus(featureList.status === "better" ? "all" : "better"), bcIcon(17524, "SparklesIcon")) : null,
             betaCount > 0 ? chip("st-beta", tr("Beta ({n})", {n:betaCount}), featureList.status === "beta", () => setFeatureFilterStatus(featureList.status === "beta" ? "all" : "beta"), bcIcon(17524, "SparklesIcon")) : null,
@@ -2787,7 +2726,7 @@
         return el(RN.View, {key:"filters"},
             el(RN.View, {key:"act-row", style:s.actionRow},
                 el(RN.View, {style:s.countPill},
-                    el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, tr("{on}/{total} active", {on:onCount, total:keys.length}))),
+                    el(RN.Text, {style:s.countText}, tr("{on}/{total} active", {on:onCount, total:keys.length}))),
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6, flexWrap:"wrap", justifyContent:"flex-end", flex:1}},
                     chip("act-jump", tr("Quick Jump"), false, () => openBettercordQuickJump(null), bcIcon(17524, "SparklesIcon")),
                     featureList.status === "all" && featureList.category === "all" && !featureSearch.query.trim() ?
@@ -2805,10 +2744,10 @@
         const EyeIcon = hidden ? bcIcon(7346, "EyeSlashIcon") : bcIcon(7348, "EyeIcon");
         const StarIcon = bcIcon(9827, "StarIcon");
         return el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
-            el(Press, {onPress:() => setFeaturePinned(props.feature, !pinned), style:pinned ? s.starOn : s.eyeOff, hitSlop:{top:4, bottom:4, left:4, right:4},
+            el(Press, {onPress:() => setFeaturePinned(props.feature, !pinned), style:pinned ? s.starOn : s.eyeOff, hitSlop:{top:6, bottom:6, left:6, right:6},
                 accessibilityRole:"switch", accessibilityState:{checked:pinned}, accessibilityLabel:tr(pinned ? "Unpin" : "Pin") + ": " + props.label},
                 el(StarIcon, {size:"sm", color:pinned ? s.starIcon.color : s.eyeOffIcon.color})),
-            el(Press, {onPress:() => setFeatureHidden(props.feature, !hidden), style:hidden ? s.eyeOff : s.eye, hitSlop:{top:4, bottom:4, left:4, right:4},
+            el(Press, {onPress:() => setFeatureHidden(props.feature, !hidden), style:hidden ? s.eyeOff : s.eye, hitSlop:{top:6, bottom:6, left:6, right:6},
                 accessibilityRole:"switch", accessibilityState:{checked:!hidden}, accessibilityLabel:tr(hidden ? "Show" : "Hide") + ": " + props.label},
                 popIn(hidden ? "eye:off" : "eye:on", el(EyeIcon, {size:"sm", color:hidden ? s.eyeOffIcon.color : s.eyeIcon.color}))));
     }
@@ -2824,7 +2763,7 @@
         return function BettercordFeaturesPage() {
             useFeatureSearch(); useSettings(); useLanguage();
             React.useEffect(() => () => { featureSearch.query = ""; featureSearch.cache = null; featureList.edit = false; featureList.open = false; featureList.status = "all"; featureList.category = "all"; }, []);
-            const List = SettingsList || (SettingsList = resolveSettingsList());
+            const List = SettingsList || (SettingsList = inspectedExport(16257, "SettingsList"));
             if (!React || !List) return null;
             if (!header) header = el(RN.View, {key:"bettercord-header"}, el(SafeModeBanner, {key:"safemode"}), el(ReloadBanner, {key:"reload"}), el(FeatureSearchBar, {key:"search"}), el(FeatureFilterBar, {key:"filters"}), el(FeatureListBar, {key:"bar"}));
             const query = featureSearch.query.trim(), ids = query ? featureMatches(query) : null, edit = featureList.edit;
@@ -2832,7 +2771,7 @@
             const st = featureList.status, cat = featureList.category;
             const useAccordion = !edit && !ids && st === "all" && cat === "all";
             const expSig = useAccordion ? Array.from(featureList.expanded).sort().join(",") : "*";
-            const onSig = st === "on" || st === "off" || (useAccordion && featureList.expanded.size > 0) ? Object.keys(FEATURE_ICONS).filter(k => settings[k]).join(",") : "";
+            const defMap = defaultSettings(), onSig = st === "on" || st === "off" || st === "modified" || (useAccordion && featureList.expanded.size > 0) ? Object.keys(FEATURE_ICONS).filter(k => settings[k]).join(",") : "";
             const signature = (edit ? "e" : "v") + "|" + (query ? "q" : "") + "|" + st + "|" + cat + "|" + expSig + "|" + hidden.join(",") + "|" + pinned.join(",") + "|" + (st === "recent" ? recent.join(",") : "") + "|" + (open ? 1 : 0) + "|" + onSig;
             if (built && built.signature === signature && built.ids === ids) return el(List, {node:built.node});
             const matchesFilter = id => {
@@ -2840,6 +2779,7 @@
                 if (ids && !ids.has(id)) return false;
                 if (st === "on" && !settings[k]) return false;
                 if (st === "off" && settings[k]) return false;
+                if (st === "modified" && Boolean(settings[k]) === Boolean(defMap[k])) return false;
                 if (st === "better" && !/^better[A-Z]/.test(k)) return false;
                 if (st === "beta" && !BETA_FEATURES.has(k)) return false;
                 if (st === "recent" && recent.indexOf(k) < 0) return false;
@@ -3188,6 +3128,31 @@
                     el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, scope)) : null),
             el(RN.View, {style:{flex:1}}, el(InnerPage, props.innerProps || {})));
     }
+    function resolveSettingsList() {
+        const exports = inspectedExport(16257);
+        const mod = exports && (exports.SettingsList || exports.SearchableSettingsList || exports.default);
+        if (mod) SettingsList = mod;
+        return SettingsList;
+    }
+    const phoenixBridge = {
+        launchStateMod: null,
+        phoenixActive: false,
+        fallbackActive: false,
+        probe() {
+            const mod = this.launchStateMod || inspectedExport(17453);
+            if (mod) this.launchStateMod = mod;
+            const st = mod && (mod.default || mod);
+            this.phoenixActive = !!(st && (st.isPhoenixActive || st.phoenixActive || (typeof st.isPhoenix === "function" && st.isPhoenix())));
+            this.fallbackActive = !this.phoenixActive;
+            return this;
+        },
+    };
+    function resolveSettingsConfig(exports) {
+        if (!exports) return null;
+        if (exports.SETTING_RENDERER_CONFIG && typeof exports.SETTING_RENDERER_CONFIG === "object") return exports.SETTING_RENDERER_CONFIG;
+        if (exports.default && typeof exports.default === "object" && exports.default.ACCOUNT) return exports.default;
+        return null;
+    }
     function nativeRegistry(registry) {
         if (!registry || !registry.ACCOUNT || registry.BETTERCORD_GENERAL) return registry;
         const next = Object.assign({}, registry);
@@ -3211,10 +3176,7 @@
         link("BETTERCORD_LINK_CHANGES", "What's new", "Changes in each release.", REPO + "/blob/main/CHANGELOG.md", 17524, "SparklesIcon");
         link("BETTERCORD_LINK_ISSUES", "Report a problem", "Opens a new issue on GitHub.", REPO + "/issues/new/choose", 17463, "BugIcon");
         link("BETTERCORD_LINK_SOURCE", "Source code", "Bettercord on GitHub. Free and open source (GPL-3.0).", REPO, 12543, "LinkExternalSmallIcon");
-        next.BETTERCORD_BETA_FEATURES = { type: "toggle", parent: "BETTERCORD_GENERAL", useTitle: () => { useLanguage(); return tr("Beta features (Project Phoenix)"); }, useDescription: () => tr("Opt-in diagnostic bridge and lazy Settings fallback for Project Phoenix UI experiments."), useValue: function () { useSettings("betaFeatures"); return settings.betaFeatures; }, onValueChange: value => { setSetting("betaFeatures", value); if (value) phoenixBridge.probe(); } };
-        next.BETTERCORD_BETA_FEATURES.IconComponent = bcIcon(17524, "SparklesIcon", icon);
-        phoenixBridge.probe();
-        route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS", "BETTERCORD_BETA_FEATURES"]), section("Links", links)], undefined,
+        route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS"]), section("Links", links)], undefined,
             bcIcon(5805, "CircleInformationIcon", icon));
         // The nodes above stay for Discord's settings search; the page itself is the designed About page.
         next.BETTERCORD_GENERAL.screen.getComponent = () => AboutSettings;
@@ -3607,7 +3569,14 @@
         entry.last = msg;
         entry.at = Date.now();
         if (entry.count === 1) {
-            dlog("E", "guard", tag + " threw: " + msg);
+            let stackHint = "";
+            try {
+                if (err && err.stack) {
+                    const frames = String(err.stack).split("\n").slice(1, 3).map(s => s.trim()).filter(Boolean).join(" | ");
+                    if (frames) stackHint = " @ " + frames.slice(0, 160);
+                }
+            } catch (_) { void _; }
+            dlog("E", "guard", tag + " threw: " + msg + stackHint);
             notify("diag");
         } else if (entry.count === HOOK_BREAKER_LIMIT && !entry.tripped) {
             entry.tripped = true;
@@ -4134,7 +4103,7 @@
         dlog("I", "bettercord", toClipboard ? "logs copied" : "logs exported");
         if (settings.debugLog) dlogSummary();
         debugLog.dirty = debugLog.dirty || settings.debugLog;
-        debugLogFlush().then(() => diagCall("report")).then(text => {
+        debugLogFlush().then(() => diagCall("report", JSON.stringify({device:settings.reportDevice!==false,memory:settings.reportMemory!==false,settings:settings.reportSettings!==false,debugLog:settings.reportDebugLog!==false,threads:settings.reportThreads!==false,logcat:settings.reportLogcat!==false,logcatBettercordOnly:!!settings.reportLogcatBettercordOnly,logcatFilterNoise:settings.reportLogcatFilterNoise!==false}))).then(text => {
             if (typeof text !== "string" || !text) throw new Error("empty report");
             const copy = () => {
                 (reviewUI().clipboard || RN.Clipboard).setString(text);
@@ -4185,14 +4154,24 @@
                 icon:rowIcon(5801, "CopyIcon"), disabled:!!busy, onPress:() => debugLogExport(true)}) : null,
             Row ? el(Row, {key:"clear", label:tr("Clear logs"), subLabel:tr("Removes the recorded logs and the last crash."),
                 icon:rowIcon(5808, "TrashIcon"), onPress:debugLogClear}) : null,
-            Row && settings.betaFeatures ? el(Row, {key:"phoenix-probe", label:tr("Project Phoenix Diagnostic"),
-                subLabel:(() => { const p = phoenixBridge.lastProbe || phoenixBridge.probe(); return p ? ((p.phoenixActive ? "Phoenix" : "Stock") + " \u00b7 cfg:" + (p.hasConfig ? "ok" : "fallback") + " \u00b7 list:" + (p.hasSettingsList ? "ok" : "miss") + " \u00b7 createList:" + (p.hasCreateList ? "ok" : "miss")) : tr("Tap to probe Phoenix launch state"); })(),
-                icon:rowIcon(17524, "SparklesIcon"),
-                onPress:() => { haptic("SELECTION"); const p = phoenixBridge.probe(); reviewToast(ui, p && p.phoenixActive ? tr("Phoenix active") : tr("Phoenix probe refreshed"), bcIcon(17524, "SparklesIcon")); }}) : null,
             Row && debugLog.runtimeErrors.size > 0 ? el(Row, {key:"guard-reset", label:tr("Reset Hook Guards"),
                 subLabel:tr("Clears tripped circuit breakers and re-enables guarded hooks."),
                 icon:rowIcon(13185, "ArrowsUpDownIcon"),
                 onPress:() => { haptic("IMPACT_LIGHT"); resetRuntimeErrors(); reviewToast(ui, tr("Hook guards reset"), bcIcon(7583, "CircleCheckIcon")); }}) : null);
+    }
+    function reportSectionsGroup(ui) {
+        const Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        if (!Switch) return null;
+        const tog = (k, label, sub) => el(Switch, {key:k, label:tr(label), subLabel:sub ? tr(sub) : undefined, value:!!settings[k], onValueChange:v => setSetting(k, v)});
+        return el(Group, {key:"report-sections", title:tr("Report sections & logcat filters")},
+            tog("reportDevice", "Device & Display", "Phone model, Android build, screen metrics."),
+            tog("reportMemory", "Memory & Storage", "RAM, heap, storage, battery & data saver."),
+            tog("reportSettings", "Bettercord Settings", "Active Bettercord toggles & options."),
+            tog("reportDebugLog", "Bettercord Debug Log", "Recorded Bettercord events & Web Runner errors."),
+            tog("reportThreads", "Threads", "Active JVM thread stack traces."),
+            tog("reportLogcat", "System Logcat", "Android process log output."),
+            tog("reportLogcatFilterNoise", "Strip Logcat driver spam", "Hides repetitive Kumiho, AdrenoVK, CCodec, VRI & PlayCore lines."),
+            tog("reportLogcatBettercordOnly", "Bettercord-only Logcat", "Keep only Bettercord, Hermes, ReactNativeJS & crash lines."));
     }
     const ABOUT_DARK = {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:20, alignItems:"center", gap:6},
         logo:{width:64, height:64, borderRadius:32, alignItems:"center", justifyContent:"center", backgroundColor:"#5865f2", marginBottom:6},
@@ -4224,11 +4203,8 @@
             el(RN.View, {key:"hero", style:s.hero},
                 el(RN.View, {style:{alignItems:"center", gap:6}, accessible:true},
                     popIn("logo", el(RN.View, {style:s.logo}, el(Sparkles, {size:"lg", color:"#ffffff"}))),
-                    el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
-                        text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
-                        /-beta/i.test(revision) ? el(RN.View, {style:{paddingHorizontal:8, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}},
-                            el(RN.Text, {style:{color:"#c59bff", fontSize:11, fontWeight:"700"}}, "BETA")) : null),
-                    text(tr("For Discord {version}", {version:DISCORD_VERSION}) + (settings.betaFeatures ? " \u00b7 Phoenix Bridge" : ""), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
+                    text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
+                    text(tr("For Discord {version}", {version:DISCORD_VERSION}), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
                 el(RN.View, {style:{alignSelf:"stretch", gap:8, marginTop:12}},
                     text(keys.length ? tr("{on} of {total} turned on", {on, total:keys.length}) : tr("No features were patched in."), "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:15, fontWeight:"600"}),
                     keys.length ? el(BettercordProgress, {key:"bar", value:on / keys.length}) : null)),
@@ -4239,6 +4215,7 @@
                         "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:16, fontWeight:"600"}),
                     text(aboutText(), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14}))),
             el(Group, {key:"tools", title:tr("Tools & Settings")},
+                keys.length > 0 ? navRow("search-all", tr("Search all features ({n})", {n:keys.length}), tr("Filter by keyword, category, or modified toggles."), "BETTERCORD_PLUGINS", 7465, "MagnifyingGlassIcon") : null,
                 navRow("lang", "Language", languageLabel(settings.language), "BETTERCORD_LANGUAGE", 14323, "LanguageIcon"),
                 navRow("backup", "Backup and restore", backup.last ? backupAgo() : tr("Save your settings or bring them back."), "BETTERCORD_BACKUP", 13185, "ArrowsUpDownIcon"),
                 Row ? el(Row, {key:"restart", label:tr("Restart Discord now"), subLabel:tr("Saves settings and cleanly reloads Bettercord."), icon:rowIcon(13185, "ArrowsUpDownIcon"), onPress:reopenDiscord}) : null),
@@ -4248,6 +4225,7 @@
                 linkRow("source", "Source code", "Bettercord on GitHub. Free and open source (GPL-3.0).", REPO, 12543, "LinkExternalSmallIcon"),
                 linkRow("support", "Support Bettercord", "Voluntary tips on Ko-fi (0% fee) — everything stays free.", "https://ko-fi.com/kpatch", 9827, "StarIcon")),
             troubleshootingGroup(ui),
+            reportSectionsGroup(ui),
             footnote("note", "Nothing is tracked, and everything works offline except the features that say they use a service.")];
         return settingsBody(ui, groups);
     }
@@ -4552,7 +4530,6 @@
     }
     function settingsSections(orig, self, args) {
         const config = args[0];
-        phoenixBridge.probe();
         if (!status.menu || !config || !Array.isArray(config.sections)) return orig.apply(self, args);
         const index = config.sections.findIndex(s => s && Array.isArray(s.settings) && s.settings.includes("ACCOUNT"));
         if (index < 0 || config.sections.some(s => s && Array.isArray(s.settings) && s.settings.includes("BETTERCORD_HUB"))) return orig.apply(self, args);

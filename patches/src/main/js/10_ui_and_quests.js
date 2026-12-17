@@ -849,7 +849,7 @@
             let restored = 0, changed = deleted.size > 0 || edits.size > 0 || !text, saved = null;
             if (text) {
                 if (text.length > ARCHIVE_BYTES) throw new Error("Archive too large");
-                saved = JSON.parse(text);
+                try { saved = JSON.parse(text); } catch (_) { saved = null; changed = true; }
                 if (saved.version !== 1 || !Array.isArray(saved.messages) || saved.messages.length > MAX_DELETED) throw new Error("Invalid archive");
                 if (saved.accountId !== accountId) changed = true;
                 else saved.messages.forEach(entry => {
@@ -2186,7 +2186,7 @@
         // viewState for tag ... for updateLayout" the moment the pill appeared), so these Views always stay real.
         return el(RN.View,{style:READ_ALL_OUTER_STYLE,collapsable:false,onLayout:trace ? readAllRowLayout : undefined},
             el(RN.Pressable,{accessibilityRole:"button",accessibilityLabel:tr("Read all"),accessibilityHint:tr("Hold to choose"),
-                hitSlop:6,onPress:readAllPress,onLongPress:readAllChooser,delayLongPress:350,collapsable:false,onLayout:trace ? readAllPillLayout : undefined,
+                hitSlop:{top:9,bottom:9,left:6,right:6},onPress:readAllPress,onLongPress:readAllChooser,delayLongPress:350,collapsable:false,onLayout:trace ? readAllPillLayout : undefined,
                 style:({pressed}) => [READ_ALL_PILL_BASE,styles.pill,
                     pressed ? styles.pressed : null,pressed ? READ_ALL_PRESSED_SCALE : null]},
                 done ? popIn("done",el(bcIcon(7549,"CheckmarkSmallIcon"),{size:"xs",color:styles.text && styles.text.color})) :
@@ -2881,6 +2881,7 @@
             if (expires <= now + 60000 || (quest.skip.get(item.id) || 0) > now) continue;
             const task = questTask(item);
             if (!task && (settings.questsEnrollScope !== "all" || (item.userStatus && item.userStatus.enrolledAt))) continue;
+            if (task && settings.questsSafeMode !== false && (task.kind === "play" || (task.kind === "activity" && !task.mobile))) continue;
             expMap.set(item, Number.isFinite(expires) ? expires : Infinity);
             // A video Quest only plays on screen (questVideo), so in the background it must not hold the one running
             // slot: Play and Activity Quests, which desktop reports while unfocused, go ahead of it instead.
@@ -2972,7 +2973,7 @@
         const task = questTask(item);
         if (!task || (settings.questsSafeMode !== false && (task.kind === "play" || (task.kind === "activity" && !task.mobile)))) {
             if (item && item.id) quest.skip.set(item.id, Date.now() + 10 * 60 * 1000);
-            questStatus("Desktop spoof blocked by Safe Mode — open Web Quest Runner instead.", true);
+            questStatus("Desktop/Activity Quest skipped by Safe Mode — open Web Quest Runner to run it.", false);
             return;
         }
         const entry = {id:item.id, task, generation:quest.generation, name:questName(item)};
@@ -3464,56 +3465,155 @@
     const QUEST_WEB_RUNNER_SCRIPT = "(function(){" +
         "if(window.__bcQuestRunning){return;}" +
         "window.__bcQuestRunning=true;window.__bcQuestStop=false;" +
-        "var TASKS=['WATCH_VIDEO','PLAY_ON_DESKTOP','STREAM_ON_DESKTOP','PLAY_ACTIVITY','WATCH_VIDEO_ON_MOBILE'];" +
+        "var TASKS=['WATCH_VIDEO','PLAY_ON_DESKTOP','PLAY_ON_DESKTOP_V2','STREAM_ON_DESKTOP','STREAM_ON_DESKTOP_V2','PLAY_ACTIVITY','PLAY_ACTIVITY_V2','WATCH_VIDEO_ON_MOBILE'];" +
         "function post(type,data){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:type,data:data}));}catch(_){void _;}}" +
         "function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}" +
         "function describe(e){return e&&e.status?('HTTP '+e.status+(e.body&&e.body.message?' '+e.body.message:'')):(e&&e.message)||String(e);}" +
+        "function isPlay(t){return typeof t==='string'&&t.indexOf('PLAY_ON_DESKTOP')===0;}" +
+        "function isStream(t){return typeof t==='string'&&t.indexOf('STREAM_ON_DESKTOP')===0;}" +
+        "function isActivity(t){return typeof t==='string'&&t.indexOf('PLAY_ACTIVITY')===0;}" +
         "function getReq(){var orig=window.$;try{delete window.$;}catch(_){void _;}var req=window.webpackChunkdiscord_app&&window.webpackChunkdiscord_app.push([[Symbol()],{},function(r){return r;}]);try{if(window.webpackChunkdiscord_app)window.webpackChunkdiscord_app.pop();}catch(_){void _;}if(orig)window.$=orig;return req;}" +
         "function findAny(req,fn){var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;try{if(fn(ex))return ex;}catch(_){void _;}var keys=[];try{keys=Object.keys(ex);}catch(_){keys=[];}for(var k=0;k<keys.length;k++){try{var v=ex[keys[k]];if(v&&(typeof v==='object'||typeof v==='function')&&fn(v))return v;}catch(_){void _;}}}return null;}" +
-        "function isRest(m){return !!m&&(typeof m==='object'||typeof m==='function')&&typeof m.get==='function'&&typeof m.post==='function'&&(typeof m.del==='function'||typeof m.patch==='function'||typeof m.put==='function');}" +
-        "function readToken(req){try{var auth=findAny(req,function(m){return typeof m.getToken==='function'&&(typeof m.getId==='function'||typeof m.isAuthenticated==='function');});if(auth){var t=auth.getToken();if(t)return String(t);}}catch(_){void _;}try{var raw=window.localStorage&&window.localStorage.getItem('token');if(raw)return raw.replace(/^\"|\"$/g,'');}catch(_){void _;}return '';}" +
-        "function makeFetchApi(req){var tok=readToken(req);if(!tok||typeof window.fetch!=='function')return null;function call(method,opts){var u=opts&&opts.url||'';var full=u.indexOf('http')===0?u:('/api/v9'+u);var init={method:method,credentials:'include',headers:{'Authorization':tok,'Content-Type':'application/json'}};if(method!=='GET'&&opts&&opts.body!==undefined)init.body=JSON.stringify(opts.body);return window.fetch(full,init).then(function(r){return r.text().then(function(txt){var b=null;try{b=txt?JSON.parse(txt):null;}catch(_){b={message:txt};}if(!r.ok){var err=new Error('HTTP '+r.status);err.status=r.status;err.body=b;throw err;}return {status:r.status,body:b};});});}return {get:function(o){return call('GET',o);},post:function(o){return call('POST',o);},patch:function(o){return call('PATCH',o);},del:function(o){return call('DELETE',o);}};}" +
-        "function findApi(req){var exact=findAny(req,function(m){return isRest(m)&&(typeof m.getAPIBaseURL==='function'||typeof m.setToken==='function');});if(exact)return exact;var any=findAny(req,isRest);return any||makeFetchApi(req);}" +
-        "function loadMods(){var req=getReq();if(!req||!req.c||Object.keys(req.c).length<10)throw new Error('Discord web is still loading. Wait a moment and tap Run Quests again.');var quests=findAny(req,function(m){return typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function');});var channels=findAny(req,function(m){return typeof m.getSortedPrivateChannels==='function'||(m.__proto__&&typeof m.__proto__.getAllThreadsForParent==='function');});var guilds=findAny(req,function(m){return typeof m.getSFWDefaultChannel==='function'||(typeof m.getAllGuilds==='function'&&typeof m.getGuilds==='function');});var games=findAny(req,function(m){return typeof m.getRunningGames==='function'&&typeof m.getGameForPID==='function';});var streams=findAny(req,function(m){return typeof m.getStreamerActiveStreamMetadata==='function';});var flux=findAny(req,function(m){return typeof m.dispatch==='function'&&typeof m.subscribe==='function'&&typeof m.flushWaitQueue==='function';});var users=findAny(req,function(m){return typeof m.getCurrentUser==='function';});var api=findApi(req);if(!quests)throw new Error('Sign in to discord.com below first, then tap Run Quests.');if(!api||typeof api.post!=='function')throw new Error('Discord web REST API unavailable — reload discord.com below and retry.');return {quests:quests,channels:channels,guilds:guilds,games:games,streams:streams,flux:flux,users:users,api:api};}" +
-        "function tc(q){return q.config&&(q.config.taskConfigV2||q.config.taskConfig);}" +
-        "function questVals(store){if(!store)return [];var q=typeof store.quests==='function'?store.quests():store.quests;if(!q)return [];if(typeof q.values==='function')return Array.from(q.values());if(Array.isArray(q))return q;if(typeof q==='object')return Object.values(q);return [];}" +
-        "function activeList(store){return questVals(store).filter(function(q){var us=q&&q.userStatus;if(!us||!us.enrolledAt||us.completedAt)return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
-        "function availableList(store){return questVals(store).filter(function(q){var us=q&&q.userStatus;if(us&&(us.enrolledAt||us.completedAt))return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
-        "function toState(q){var t=tc(q).tasks;var type=TASKS.find(function(n){return t[n]!=null;});var tEntry=t[type]||{};var need=Number(tEntry.target)||0;var us=q.userStatus||{};var cur=(us.progress&&us.progress[type]&&us.progress[type].value)||us.streamProgressSeconds||0;var appId=(q.config&&q.config.application&&q.config.application.id)||(Array.isArray(tEntry.applications)&&tEntry.applications[0]&&tEntry.applications[0].id)||'';var appName=(q.config&&q.config.application&&q.config.application.name)||(q.config&&q.config.messages&&q.config.messages.gameTitle)||'Game';return {quest:q,type:type,need:need,cur:cur,done:cur>=need,appId:appId,appName:appName,exePath:'',zeroBeats:0,name:(q.config&&q.config.messages&&q.config.messages.questName)||q.id};}" +
-        "function emit(s){post('update',{id:s.quest.id,name:s.name,type:s.type,progress:Math.floor(s.cur),target:s.need,completed:s.done});}" +
-        "function readProgress(res,s){var b=res&&res.body;if(!b)return s.cur;var v=b.progress&&b.progress[s.type]&&b.progress[s.type].value;if(typeof v==='number'&&isFinite(v))return v;if(typeof b.stream_progress_seconds==='number'&&isFinite(b.stream_progress_seconds))return b.stream_progress_seconds;return s.cur;}" +
-        "function pickChannelKey(s,st){var ch=st.channels&&st.channels.getSortedPrivateChannels&&st.channels.getSortedPrivateChannels()[0];var id=ch&&ch.id;if(!id&&st.guilds&&st.guilds.getAllGuilds){var gs=Object.values(st.guilds.getAllGuilds());for(var i=0;i<gs.length;i++){if(gs[i]&&gs[i].VOCAL&&gs[i].VOCAL.length>0){id=gs[i].VOCAL[0].channel.id;break;}}}return id?('call:'+id+':1'):('call:'+s.quest.id+':1');}" +
-        "async function prepPlay(s,st){if(!s.appId||s.exePath)return null;var exe='game.exe';try{if(st.api&&typeof st.api.get==='function'){var r=await st.api.get({url:'/applications/public?application_ids='+encodeURIComponent(s.appId)});var app=Array.isArray(r&&r.body)?r.body[0]:null;var w32=app&&Array.isArray(app.executables)&&app.executables.find(function(x){return x&&x.os==='win32'&&x.name;});if(w32&&w32.name)exe=String(w32.name).replace(/^>/,'');s.appName=(app&&app.name)||s.appName;}}catch(_){void _;}s.exePath='C:\\\\Program Files\\\\'+s.appName.replace(/[\\\\/:*?\"<>|]/g,'')+'\\\\'+exe;var pid=Math.floor(1000+Math.random()*30000);var fake={id:s.appId,name:s.appName,pid:pid,pidPath:[pid],processName:s.appName,exeName:exe,exePath:s.exePath,cmdLine:s.exePath,hidden:false,isLauncher:false,start:Date.now()};if(!st.games)return null;var ogGet=st.games.getRunningGames,ogPid=st.games.getGameForPID;st.games.getRunningGames=function(){return [fake];};st.games.getGameForPID=function(p){return p===pid?fake:null;};try{st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[],added:[fake],games:[fake]});}catch(_){void _;}return function(){try{st.games.getRunningGames=ogGet;st.games.getGameForPID=ogPid;st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[fake],added:[],games:[]});}catch(_){void _;}};}" +
+        "function isI18nLike(m){return !!(m&&typeof m==='object'&&('locale' in m||'ast' in m||'currentLocale' in m||'messages' in m));}" +
+        "function isBadRestResult(res){return !!(res&&typeof res==='object'&&('locale' in res||'ast' in res)&&!('status' in res)&&!('statusCode' in res)&&!('body' in res));}" +
+        "function isRest(m){if(!m||(typeof m!=='object'&&typeof m!=='function')||isI18nLike(m))return false;return typeof m.get==='function'&&typeof m.post==='function'&&(typeof m.del==='function'||typeof m.patch==='function'||typeof m.put==='function');}" +
+        "function isStrongRest(m){return isRest(m)&&typeof m.get==='function'&&typeof m.post==='function'&&typeof m.put==='function'&&typeof m.patch==='function'&&typeof m.del==='function';}" +
+        "function isGoodToken(t){if(typeof t!=='string')return false;var s=t.replace(/^\"|\"$/g,'').trim();if(!s||s==='null'||s==='undefined'||/\\s/.test(s))return false;return (s.split('.').length===3&&s.length>=40)||s.length>=50;}" +
+        "function readToken(req){try{var auth=findAny(req,function(m){return typeof m.getToken==='function'&&(typeof m.setToken==='function'||typeof m.removeToken==='function'||typeof m.getTokenForAnalytics==='function'||typeof m.getId==='function');});if(auth){var t=auth.getToken();if(isGoodToken(t))return String(t).replace(/^\"|\"$/g,'').trim();}}catch(_){void _;}try{var raw=window.localStorage&&window.localStorage.getItem('token');if(isGoodToken(raw))return String(raw).replace(/^\"|\"$/g,'').trim();}catch(_){void _;}return '';}" +
+        "function makeFetchApi(req){var tok=readToken(req);if(!tok||typeof window.fetch!=='function')return null;function call(method,opts){var u=opts&&opts.url||'';var full=u.indexOf('http')===0?u:('/api/v9'+u);var sp='';try{sp=btoa(unescape(encodeURIComponent(JSON.stringify({os:'Windows',browser:'Chrome',release_channel:'stable',client_version:'1.0.9265',os_version:'10.0.22631',browser_user_agent:(typeof navigator!=='undefined'&&navigator.userAgent)||'',system_locale:(typeof navigator!=='undefined'&&navigator.language)||'en-US',has_client_mods:false}))));}catch(_){void _;}var hdrs={'Authorization':tok,'Content-Type':'application/json','X-Discord-Locale':(typeof navigator!=='undefined'&&navigator.language)||'en-US'};if(sp)hdrs['X-Super-Properties']=sp;var init={method:method,credentials:'include',headers:hdrs};if(method!=='GET'&&opts&&opts.body!==undefined)init.body=JSON.stringify(opts.body);return window.fetch(full,init).then(function(r){return r.text().then(function(txt){var b=null;try{b=txt?JSON.parse(txt):null;}catch(_){b={message:txt};}if(!r.ok){var err=new Error('HTTP '+r.status);err.status=r.status;err.body=b;throw err;}return {status:r.status,body:b};});});}return {get:function(o){return call('GET',o);},post:function(o){return call('POST',o);},patch:function(o){return call('PATCH',o);},del:function(o){return call('DELETE',o);}};}" +
+        "function findAll(req,fn){var out=[],seen=[];var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;try{if(fn(ex)&&seen.indexOf(ex)<0){seen.push(ex);out.push(ex);}}catch(_){void _;}var keys=[];try{keys=Object.keys(ex);}catch(_){keys=[];}for(var k=0;k<keys.length;k++){try{var v=ex[keys[k]];if(v&&(typeof v==='object'||typeof v==='function')&&fn(v)&&seen.indexOf(v)<0){seen.push(v);out.push(v);}}catch(_){void _;}}}return out;}" +
+        "function findApi(req){var exact=findAny(req,function(m){return isRest(m)&&(typeof m.getAPIBaseURL==='function'||typeof m.setToken==='function');});if(exact)return exact;var httpWrap=findAny(req,function(m){return m&&m.HTTP&&isRest(m.HTTP);});if(httpWrap)return httpWrap.HTTP;var strong=findAny(req,isStrongRest);if(strong)return strong;var any=findAny(req,isRest);return any||makeFetchApi(req);}" +
+        "async function postQuestApi(st,payload){var cands=[];if(st&&st.api&&typeof st.api.post==='function')cands.push(st.api);if(st&&st.req){var all=findAll(st.req,function(m){return isStrongRest(m)||isRest(m);});for(var i=0;i<all.length;i++){if(cands.indexOf(all[i])<0)cands.push(all[i]);}}var lastRes=null,lastErr=null;for(var c=0;c<cands.length;c++){var cand=cands[c];try{var r=await cand.post(payload);if(isBadRestResult(r)){lastRes=r;continue;}if(st&&cand!==st.api)st.api=cand;return {res:r,via:'api'};}catch(err){lastErr=err;var es=err&&(err.status!=null?err.status:err.statusCode);if(es===401||es===403)throw err;}}if(st&&st.fetchApi){return {res:await st.fetchApi.post(payload),via:'fetch'};}if(lastErr)throw lastErr;return {res:lastRes,via:'api'};}" +
+        "function unwrapItem(x){if(Array.isArray(x)&&x.length===2&&(typeof x[0]==='string'||typeof x[0]==='number')&&x[1]&&typeof x[1]==='object')return x[1];return x;}" +
+        "function toList(col,depth){depth=depth||0;if(!col||depth>3)return [];var arr=null;if(Array.isArray(col)){arr=col;}else if(typeof col.values==='function'){try{arr=Array.from(col.values());}catch(_){arr=null;}}if(!arr&&typeof col.entries==='function'){try{arr=Array.from(col.entries());}catch(_){arr=null;}}if(!arr&&typeof col.forEach==='function'){try{var tmp=[];col.forEach(function(v){tmp.push(v);});arr=tmp;}catch(_){arr=null;}}if(!arr&&typeof Symbol!=='undefined'&&col[Symbol.iterator]){try{arr=Array.from(col);}catch(_){arr=null;}}if(!arr&&typeof col==='object'){if(col.quests!=null&&typeof col.quests==='object'&&col.id==null)return toList(col.quests,depth+1);arr=Object.values(col);}if(!arr)return [];var out=[];for(var i=0;i<arr.length;i++){var u=unwrapItem(arr[i]);if(u&&typeof u==='object'){if(u.id==null&&u.quests!=null&&typeof u.quests==='object'){var sub=toList(u.quests,depth+1);for(var j=0;j<sub.length;j++)out.push(sub[j]);}else{out.push(u);}}}return out;}" +
+        "function normQuest(q){if(!q||typeof q!=='object')return null;var cfg=q.config;if(!cfg||typeof cfg!=='object')return null;var tcObj=cfg.taskConfigV2||cfg.task_config_v2||cfg.taskConfig||cfg.task_config;var us=q.userStatus||q.user_status||null;var normUs=us?Object.assign({},us,{enrolledAt:us.enrolledAt||us.enrolled_at||null,completedAt:us.completedAt||us.completed_at||null,streamProgressSeconds:us.streamProgressSeconds!=null?us.streamProgressSeconds:(us.stream_progress_seconds!=null?us.stream_progress_seconds:0)}):null;var normCfg=Object.assign({},cfg,{expiresAt:cfg.expiresAt||cfg.expires_at||null,taskConfigV2:tcObj||cfg.taskConfigV2||null,taskConfig:tcObj||cfg.taskConfig||null});return Object.assign({},q,{config:normCfg,userStatus:normUs});}" +
+        "function isQuestObj(q){return !!(q&&typeof q==='object'&&q.id!=null&&q.config&&typeof q.config==='object'&&(q.config.taskConfigV2||q.config.task_config_v2||q.config.taskConfig||q.config.task_config||q.config.messages||q.config.application));}" +
+        "function readStoreQuests(store){var out=[];if(!store)return out;var keys=['quests','getQuests','enrolledQuests','getEnrolledQuests','questDeliveryOverride'];for(var i=0;i<keys.length;i++){var k=keys[i],v=null;try{if(typeof store[k]==='function')v=store[k]();else v=store[k];}catch(_){v=null;}if(v==null)continue;if(isQuestObj(v)){out.push(v);continue;}var lst=toList(v,0);for(var j=0;j<lst.length;j++){if(isQuestObj(lst[j]))out.push(lst[j]);}}return out;}" +
+        "function tc(q){return q&&q.config&&(q.config.taskConfigV2||q.config.task_config_v2||q.config.taskConfig||q.config.task_config);}" +
+        "function statsOf(list){var s={total:list.length,enrolled:0,eligible:0,completed:0,expired:0,noTask:0};var now=Date.now();for(var i=0;i<list.length;i++){var q=list[i],us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(us&&us.enrolledAt)s.enrolled++;if(us&&us.completedAt){s.completed++;continue;}if(exp&&new Date(exp).getTime()<=now){s.expired++;continue;}var t=tc(q)&&tc(q).tasks;if(!t||!TASKS.some(function(n){return t[n]!=null;})){s.noTask++;continue;}if(us&&us.enrolledAt)s.eligible++;}return s;}" +
+        "function dedupeQuests(raw){var seen={},out=[];for(var i=0;i<raw.length;i++){var n=normQuest(raw[i]);if(!n||n.id==null)continue;var id=String(n.id);if(seen[id]){if(!seen[id].userStatus&&n.userStatus){seen[id]=n;}}else{seen[id]=n;out.push(n);}}return out.map(function(q){return seen[String(q.id)]||q;});}" +
+        "async function collectQuests(st,req){var source='QuestsStore';var raw=readStoreQuests(st.quests);var list=dedupeQuests(raw);var stats=statsOf(list);if(!stats.eligible){var scanned=[];var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;var cands=[ex];try{var ks=Object.keys(ex);for(var k=0;k<ks.length;k++)cands.push(ex[ks[k]]);}catch(_){void _;}for(var c=0;c<cands.length;c++){var m=cands[c];if(!m||(typeof m!=='object'&&typeof m!=='function'))continue;if(m===st.quests)continue;if(m.quests!=null||typeof m.getQuests==='function'||m.enrolledQuests!=null||typeof m.getEnrolledQuests==='function'||m.questDeliveryOverride!=null){var sq=readStoreQuests(m);if(sq.length){for(var x=0;x<sq.length;x++)scanned.push(sq[x]);}}}}if(scanned.length){var sList=dedupeQuests(list.concat(scanned));var sStats=statsOf(sList);if(sStats.eligible||!list.length){list=sList;stats=sStats;source='store-scan';}}}if(!stats.eligible){var api=st.api||makeFetchApi(req);if(api&&typeof api.get==='function'){try{var r=await api.get({url:'/quests/@me'});var body=r&&r.body;var apiRaw=Array.isArray(body)?body:(body&&Array.isArray(body.quests)?body.quests:(body&&body.quests?toList(body.quests,0):toList(body,0)));var filtered=[];for(var a=0;a<apiRaw.length;a++){if(isQuestObj(apiRaw[a]))filtered.push(apiRaw[a]);}if(filtered.length){list=dedupeQuests(list.concat(filtered));stats=statsOf(list);source='/quests/@me';}}catch(e){post('status','Quest API fallback failed: '+describe(e));}}}return {list:list,source:source,stats:stats};}" +
+        "function loadMods(){var req=getReq();if(!req||!req.c||Object.keys(req.c).length<10)throw new Error('Discord web is still loading. Wait a moment and tap Run Quests again.');var quests=findAny(req,function(m){return (typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function'))&&(m.quests!=null||typeof m.getQuests==='function'||m.enrolledQuests!=null||typeof m.getEnrolledQuests==='function'||(m.__proto__&&typeof m.__proto__.getQuests==='function'));})||findAny(req,function(m){return typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function');});var channels=findAny(req,function(m){return typeof m.getSortedPrivateChannels==='function'||(m.__proto__&&typeof m.__proto__.getAllThreadsForParent==='function');});var guilds=findAny(req,function(m){return typeof m.getSFWDefaultChannel==='function'||(typeof m.getAllGuilds==='function'&&typeof m.getGuilds==='function');});var games=findAny(req,function(m){return typeof m.getRunningGames==='function'&&typeof m.getGameForPID==='function';});var streams=findAny(req,function(m){return typeof m.getStreamerActiveStreamMetadata==='function';});var flux=findAny(req,function(m){return typeof m.dispatch==='function'&&typeof m.subscribe==='function'&&typeof m.flushWaitQueue==='function';});var users=findAny(req,function(m){return typeof m.getCurrentUser==='function';});var api=findApi(req);var fetchApi=makeFetchApi(req);if(!quests)throw new Error('Sign in to discord.com below first, then tap Run Quests.');if(!api||typeof api.post!=='function')throw new Error('Discord web REST API unavailable — reload discord.com below and retry.');return {req:req,quests:quests,channels:channels,guilds:guilds,games:games,streams:streams,flux:flux,users:users,api:api,fetchApi:fetchApi};}" +
+        "function activeFromList(list){return list.filter(function(q){var us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(!us||!us.enrolledAt||us.completedAt)return false;if(exp&&new Date(exp).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
+        "function availableFromList(list){return list.filter(function(q){var us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(us&&(us.enrolledAt||us.completedAt))return false;if(exp&&new Date(exp).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
+        "function toState(q){var cfg=tc(q);var t=(cfg&&cfg.tasks)||{};var type=TASKS.find(function(n){return t[n]!=null;})||'WATCH_VIDEO';var tEntry=t[type]||{};var need=Number(tEntry.target)||0;var us=(q&&q.userStatus)||{};var cur=(us.progress&&us.progress[type]&&us.progress[type].value)||us.streamProgressSeconds||0;var appId=(q&&q.config&&q.config.application&&q.config.application.id)||(Array.isArray(tEntry.applications)&&tEntry.applications[0]&&tEntry.applications[0].id)||'';var appName=(q&&q.config&&q.config.application&&q.config.application.name)||(q&&q.config&&q.config.messages&&(q.config.messages.gameTitle||q.config.messages.game_title))||'Game';var enr=us.enrolledAt?new Date(us.enrolledAt).getTime():Date.now();return {quest:q,type:type,need:need,cur:cur,baseCur:cur,enrolledAt:isFinite(enr)?enr:Date.now(),startedAt:Date.now(),lastTickAt:Date.now(),done:cur>=need,failed:false,appId:appId,appName:appName,exePath:'',zeroBeats:0,name:(q&&q.config&&q.config.messages&&(q.config.messages.questName||q.config.messages.quest_name))||(q&&q.id)||'Quest'};}" +
+        "function emit(s){post('update',{id:s.quest.id,name:s.name,type:s.type,progress:Math.floor(s.cur),target:s.need,completed:s.done,failed:!!s.failed,state:s.done?'done':(s.failed?'failed':'running'),note:s.lastNote||''});}" +
+        "function tryParseJson(t){if(typeof t!=='string'||!t)return null;try{return JSON.parse(t);}catch(_){return {text:t.slice(0,120)};}}" +
+        "function normRes(res){if(res==null)return {status:'?',body:null,rawType:String(res)};var st=res.status!=null?res.status:(res.statusCode!=null?res.statusCode:(res.ok===true?200:'?'));var b=res.body!==undefined?res.body:(typeof res.text==='string'?tryParseJson(res.text):(typeof res==='object'&&!('status' in res)&&!('statusCode' in res)?res:null));var ks='';if(st==='?'&&b==null&&typeof res==='object'){try{ks=Object.keys(res).slice(0,8).join(',');}catch(_){void _;}}return {status:st,body:b,rawType:typeof res,keys:ks};}" +
+        "function readProgress(res,s){var nr=normRes(res);var b=nr.body;if(!b||typeof b!=='object')return s.cur;var pr=b.progress;if(pr&&typeof pr==='object'){var v=pr[s.type]&&pr[s.type].value;if(typeof v==='number'&&isFinite(v))return v;var ks=Object.keys(pr);for(var i=0;i<ks.length;i++){var av=pr[ks[i]]&&pr[ks[i]].value;if(typeof av==='number'&&isFinite(av))return av;}}if(typeof b.stream_progress_seconds==='number'&&isFinite(b.stream_progress_seconds))return b.stream_progress_seconds;if(typeof b.video_progress==='number'&&isFinite(b.video_progress))return b.video_progress;return s.cur;}" +
+        "function pickChannelKey(s,st){var ch=st.channels&&st.channels.getSortedPrivateChannels&&st.channels.getSortedPrivateChannels()[0];var id=ch&&ch.id;if(!id&&st.guilds&&st.guilds.getAllGuilds){var gs=toList(st.guilds.getAllGuilds(),0);for(var i=0;i<gs.length;i++){if(gs[i]&&gs[i].VOCAL&&gs[i].VOCAL.length>0&&gs[i].VOCAL[0]&&gs[i].VOCAL[0].channel){id=gs[i].VOCAL[0].channel.id;break;}}}return id?('call:'+id+':1'):('call:'+s.quest.id+':1');}" +
+        "async function prepPlay(s,st){if(!s.appId||s.exePath)return null;var exe='game.exe';try{if(st.api&&typeof st.api.get==='function'){var r=await st.api.get({url:'/applications/public?application_ids='+encodeURIComponent(s.appId)});var app=Array.isArray(r&&r.body)?r.body[0]:null;var w32=app&&Array.isArray(app.executables)&&app.executables.find(function(x){return x&&x.os==='win32'&&x.name;});if(w32&&w32.name)exe=String(w32.name).replace(/^>/,'');s.appName=(app&&app.name)||s.appName;}}catch(_){void _;}var cleanExe=String(exe).replace(/\\\\/g,'/').toLowerCase();var safeName=String(s.appName||'Game');var cleanDir=safeName.toLowerCase().replace(/[\\\\/:*?\"<>|]/g,'').trim()||'game';var parts=cleanExe.split('/').filter(Boolean);s.exePath=parts.length>=2?parts.slice(-2).join('/'):(cleanDir+'/'+(parts[0]||'game.exe'));var fullWin='C:\\\\Program Files\\\\'+safeName.replace(/[\\\\/:*?\"<>|]/g,'')+'\\\\'+exe;var pid=Math.floor(1000+Math.random()*30000);var fake={id:s.appId,name:safeName,pid:pid,pidPath:[pid],processName:safeName,exeName:exe,exePath:fullWin,cmdLine:fullWin,hidden:false,isLauncher:false,start:Date.now()};if(!st.games)return null;var ogGet=st.games.getRunningGames,ogPid=st.games.getGameForPID;st.games.getRunningGames=function(){return [fake];};st.games.getGameForPID=function(p){return p===pid?fake:null;};try{st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[],added:[fake],games:[fake]});}catch(_){void _;}return function(){try{st.games.getRunningGames=ogGet;st.games.getGameForPID=ogPid;st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[fake],added:[],games:[]});}catch(_){void _;}};}" +
         "function prepStream(s,st){if(!st.streams||!s.appId)return null;var uid=(st.users&&st.users.getCurrentUser&&st.users.getCurrentUser()&&st.users.getCurrentUser().id)||'0';var ogMeta=st.streams.getStreamerActiveStreamMetadata;st.streams.getStreamerActiveStreamMetadata=function(){return {id:s.appId,pid:1001,sourceName:s.appName,userId:uid};};return function(){try{st.streams.getStreamerActiveStreamMetadata=ogMeta;}catch(_){void _;}};}" +
-        "async function runVideo(s,api){var next=Math.min(s.need,s.cur+1+Math.random());var res=await api.post({url:'/quests/'+s.quest.id+'/video-progress',body:{timestamp:next}});var p=readProgress(res,s);s.cur=Math.max(next,p);emit(s);if((res&&res.body&&res.body.completed_at!=null)||s.cur>=s.need){s.done=true;emit(s);await api.post({url:'/quests/'+s.quest.id+'/video-progress',body:{timestamp:s.need}});}}" +
-        "async function runBeat(s,st){var body={terminal:false};if(s.type==='PLAY_ON_DESKTOP'&&s.appId){body.application_id=s.appId;if(s.exePath)body.executable_path=s.exePath;}else{body.stream_key=pickChannelKey(s,st);}var prev=s.cur;var res=await st.api.post({url:'/quests/'+s.quest.id+'/heartbeat',body:body});var p=readProgress(res,s);s.cur=p;s.done=p>=s.need||(res&&res.body&&res.body.completed_at!=null);if(!s.done&&p<=prev){s.zeroBeats++;if(s.zeroBeats>=3&&(s.type==='PLAY_ON_DESKTOP'||s.type==='STREAM_ON_DESKTOP'))throw new Error('Discord rejected '+s.type+' from WebView (desktop client required).');}else{s.zeroBeats=0;}emit(s);if(s.done){body.terminal=true;await st.api.post({url:'/quests/'+s.quest.id+'/heartbeat',body:body});emit(s);}}" +
-        "async function runOne(s,st,cfg){var fails=0;var hm=cfg&&cfg.humanMode!==false;var undo=null;try{if(s.type==='PLAY_ON_DESKTOP')undo=await prepPlay(s,st);else if(s.type==='STREAM_ON_DESKTOP')undo=prepStream(s,st);emit(s);while(!s.done&&!window.__bcQuestStop){try{if(s.type.indexOf('WATCH_VIDEO')===0){await runVideo(s,st.api);if(!s.done)await sleep(hm?(4000+Math.random()*3500):(1000+Math.random()*500));}else{await runBeat(s,st);if(!s.done)await sleep(hm?(55000+Math.random()*9000):(20000+Math.random()*2000));}fails=0;}catch(e){fails++;post('error',s.name+': '+describe(e));if((e&&e.status&&e.status>=400&&e.status<404)||String(e&&e.message||'').indexOf('desktop client required')>=0||fails>=3){throw e;}await sleep(5000);}}}finally{if(typeof undo==='function')undo();}}" +
-        "(async function(){try{var cfg=window.__bcQuestCfg||{};var st=loadMods();if(cfg.autoEnroll){var avail=availableList(st.quests);for(var j=0;j<avail.length&&!window.__bcQuestStop;j++){try{post('status','Accepting '+((avail[j].config&&avail[j].config.messages&&avail[j].config.messages.questName)||avail[j].id)+'...');await st.api.post({url:'/quests/'+avail[j].id+'/enroll',body:{location:11}});await sleep(1800+Math.random()*2200);}catch(_){void _;}}}var states=activeList(st.quests).map(toState);if(!states.length){post('status','No enrolled Quests found. Accept a Quest below, then tap Run Quests.');return;}post('status',(cfg.simultaneous?'Running '+states.length+' Quest(s) simultaneously':'Running '+states.length+' Quest(s)')+' in isolated web session...');if(cfg.simultaneous){await Promise.all(states.map(function(s){return runOne(s,st,cfg);}));}else{for(var i=0;i<states.length;i++){if(window.__bcQuestStop)break;await runOne(states[i],st,cfg);if(i+1<states.length&&cfg.humanMode!==false&&!window.__bcQuestStop)await sleep(4000+Math.random()*5000);}}post('done',window.__bcQuestStop?'Stopped.':'All queued Quests completed! Claim rewards in Discord.');}catch(e){post('error',describe(e));}finally{window.__bcQuestRunning=false;}})();" +
+        "function bodySnippet(nr){try{if(nr&&nr.body!=null){var t=JSON.stringify(nr.body);return t&&t.length>140?t.slice(0,140)+'...':String(t);}return 'type='+((nr&&nr.rawType)||'?')+(nr&&nr.keys?' keys=['+nr.keys+']':'');}catch(_){return '';}}" +
+        "async function runVideo(s,st){var now=Date.now();var maxFuture=Math.floor((now-Math.min(s.enrolledAt,now))/1000)+10;var realDt=Math.max(1,Math.min(7,(now-(s.lastTickAt||s.startedAt))/1000));var step=Math.min(7,realDt);var target=s.cur+step;if(maxFuture>s.cur)target=Math.min(target,maxFuture);else target=s.cur+1;var next=Math.min(s.need,Math.round(target*100)/100);if(next<=s.cur&&s.cur<s.need)next=Math.min(s.need,Math.round((s.cur+1)*100)/100);var prev=s.cur;var payload={url:'/quests/'+s.quest.id+'/video-progress',body:{timestamp:next}};var pr=await postQuestApi(st,payload);var res=pr&&pr.res;var usedFallback=pr&&pr.via==='fetch';s.lastTickAt=Date.now();var nr=normRes(res);if(!s._loggedVideoShape&&(nr.status==='?'&&nr.body==null||isBadRestResult(res))){s._loggedVideoShape=true;var ak='';try{ak=st&&st.api?Object.keys(st.api).slice(0,10).join(','):'';}catch(_){void _;}post('status',s.name+': video-progress opaque (ts='+next+', via='+(usedFallback?'fetch':'api')+', apiKeys=['+ak+'], '+bodySnippet(nr)+')');}var p=readProgress(res,s);var completed=!!(nr.body&&nr.body.completed_at!=null);if(typeof p==='number'&&isFinite(p))s.cur=Math.min(s.need,Math.max(0,p));var viaStr=usedFallback?'fetch':'api';if(completed||s.cur>=s.need){s.cur=completed?s.need:s.cur;s.done=true;s.zeroBeats=0;s.lastNote='';post('checkpoint',s.name+': video-progress done ts='+next+' server='+Math.floor(s.cur)+'s/'+s.need+'s (via='+viaStr+')');emit(s);return;}if(s.cur<=prev){s.zeroBeats++;var stCode=nr.status;var snip=bodySnippet(nr);var note='ts='+next+' -> '+stCode+' '+snip+' ('+s.zeroBeats+'/4, server='+Math.floor(s.cur)+'s/'+s.need+'s)';s.lastNote=note;post('status',s.name+': video-progress '+note);if(s.zeroBeats>=4)throw new Error('Discord did not credit video progress (video-progress '+note+').');}else{s.zeroBeats=0;s.lastNote='';if(!s._loggedFirstVideo||(now-(s._lastCheckpointAt||0)>=25000)){s._loggedFirstVideo=true;s._lastCheckpointAt=now;post('checkpoint',s.name+': video-progress ts='+next+' -> server='+Math.floor(s.cur)+'s/'+s.need+'s (via='+viaStr+')');}}emit(s);}" +
+        "async function runBeat(s,st){var body={terminal:false};if(isPlay(s.type)&&s.appId){body.application_id=s.appId;if(s.exePath)body.executable_path=s.exePath;}else if(isActivity(s.type)&&s.appId){body.application_id=s.appId;}else{body.stream_key=pickChannelKey(s,st);}var prev=s.cur;var res=await st.api.post({url:'/quests/'+s.quest.id+'/heartbeat',body:body});var p=readProgress(res,s);var completed=!!(res&&res.body&&res.body.completed_at!=null);s.cur=Math.min(s.need,Math.max(0,p));s.done=s.cur>=s.need||completed;if(!s.done&&s.cur<=prev){s.zeroBeats++;post('status',s.name+': 0s credited by Discord (beat '+s.zeroBeats+'/3)');if(s.zeroBeats>=3&&(isPlay(s.type)||isStream(s.type)))throw new Error('Discord rejected '+s.type+' from WebView (desktop client required).');}else{s.zeroBeats=0;}emit(s);}" +
+        "async function runOne(s,st,cfg){var fails=0;var hm=cfg&&cfg.humanMode!==false;var undo=null;try{if(isPlay(s.type))undo=await prepPlay(s,st);else if(isStream(s.type))undo=prepStream(s,st);emit(s);if(s.type.indexOf('WATCH_VIDEO')===0&&!s.done){s.lastTickAt=Date.now();await sleep(hm?(6500+Math.random()*1500):6000);}while(!s.done&&!window.__bcQuestStop){try{if(s.type.indexOf('WATCH_VIDEO')===0){await runVideo(s,st);if(!s.done)await sleep(hm?(6500+Math.random()*1500):(6000+Math.random()*1000));}else{await runBeat(s,st);if(!s.done)await sleep(hm?(55000+Math.random()*9000):(20000+Math.random()*2000));}fails=0;}catch(e){fails++;post('quest_error',s.name+': '+describe(e));var em=String(e&&e.message||'');if((e&&e.status&&e.status>=400&&e.status<404)||em.indexOf('desktop client required')>=0||em.indexOf('did not credit video progress')>=0||fails>=3){s.failed=true;s.lastNote=describe(e);emit(s);return false;}await sleep(5000);}}return !s.failed&&s.done;}finally{if(typeof undo==='function')undo();}}" +
+        "(async function(){try{var cfg=window.__bcQuestCfg||{};var st=loadMods();var found=await collectQuests(st,st.req);if(cfg.autoEnroll){var avail=availableFromList(found.list);for(var j=0;j<avail.length&&!window.__bcQuestStop;j++){try{post('status','Accepting '+((avail[j].config&&avail[j].config.messages&&(avail[j].config.messages.questName||avail[j].config.messages.quest_name))||avail[j].id)+'...');var er=await st.api.post({url:'/quests/'+avail[j].id+'/enroll',body:{location:11,metadata_sealed:null,traffic_metadata_sealed:null}});if(!avail[j].userStatus)avail[j].userStatus={enrolledAt:(er&&er.body&&er.body.enrolled_at)||new Date().toISOString()};else if(!avail[j].userStatus.enrolledAt)avail[j].userStatus.enrolledAt=(er&&er.body&&er.body.enrolled_at)||new Date().toISOString();await sleep(1800+Math.random()*2200);}catch(e){var msg=describe(e);post('quest_error','Enroll failed: '+msg);if(e&&e.status===429)break;if(/captcha/i.test(msg))break;}}found.stats=statsOf(found.list);}var states=activeFromList(found.list).map(toState);if(!states.length){var d=found.stats;post('done','No enrolled Quests found (source='+found.source+', total='+d.total+', enrolled='+d.enrolled+', eligible='+d.eligible+', completed='+d.completed+', expired='+d.expired+', noTask='+d.noTask+'). Accept a Quest below, then tap Run Quests.');return;}post('status',(cfg.simultaneous?'Running '+states.length+' Quest(s) simultaneously':'Running '+states.length+' Quest(s)')+' ('+found.source+')...');var okCount=0,failCount=0;if(cfg.simultaneous){var runnerTasks=states.map(function(s){return runOne(s,st,cfg).then(function(ok){if(ok)okCount++;else if(s.failed)failCount++;},function(){failCount++;});});if(typeof Promise.allSettled==='function')await Promise.allSettled(runnerTasks);else await Promise.all(runnerTasks);}else{for(var i=0;i<states.length;i++){if(window.__bcQuestStop)break;try{var ok=await runOne(states[i],st,cfg);if(ok)okCount++;else if(states[i].failed)failCount++;}catch(_){failCount++;}if(i+1<states.length&&cfg.humanMode!==false&&!window.__bcQuestStop)await sleep(4000+Math.random()*5000);}}post('done',window.__bcQuestStop?'Stopped.':(failCount?'Finished: '+okCount+'/'+states.length+' completed, '+failCount+' failed.':'All queued Quests completed! Claim rewards in Discord.'));}catch(e){post('error',describe(e));}finally{window.__bcQuestRunning=false;}})();" +
         "})();true;";
 
+    let questWebLastStartAt = 0;
+    function questWebDisplaySec(t, nowMs) {
+        if (!t) return 0;
+        const target = Number(t.target) || 0;
+        const base = Math.max(0, Number(t.progress) || 0);
+        if (t.completed) return target > 0 ? target : base;
+        if (t.failed || target <= 0) return target > 0 ? Math.min(target, base) : base;
+        const dt = Math.max(0, (nowMs - (t.updatedAt || nowMs)) / 1000);
+        const isVideo = typeof t.type === "string" && t.type.indexOf("WATCH_VIDEO") === 0;
+        const maxLead = isVideo ? 7 : 30;
+        const cap = Math.min(Math.max(base, target - 1), base + maxLead);
+        return Math.max(base, Math.min(cap, Math.floor(base + dt)));
+    }
+    function questWebSummary(map) {
+        const list = Object.values(map || {});
+        if (!list.length) return tr("Starting Web Quest Runner...");
+        let done = 0, failed = 0;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].completed) done++;
+            else if (list[i].failed) failed++;
+        }
+        const active = list.length - done - failed;
+        const parts = [];
+        if (active > 0) parts.push(tr("Running {count} quest(s)", {count:active}));
+        if (done > 0) parts.push(tr("{count} done", {count:done}));
+        if (failed > 0) parts.push(tr("{count} failed", {count:failed}));
+        return parts.join(" · ");
+    }
+    const QUEST_WEB_DARK = {
+        header:{flexDirection:"row", alignItems:"center", flexWrap:"wrap", gap:8, paddingHorizontal:12, paddingVertical:10},
+        btnSecondary:{minHeight:40, justifyContent:"center", paddingHorizontal:14, paddingVertical:8, borderRadius:18, backgroundColor:"#4e5058"},
+        btnPrimary:{minHeight:40, justifyContent:"center", paddingHorizontal:14, paddingVertical:8, borderRadius:18, backgroundColor:"#5865f2"},
+        btnDanger:{minHeight:40, justifyContent:"center", paddingHorizontal:14, paddingVertical:8, borderRadius:18, backgroundColor:"#da373c"},
+        btnSecondaryText:{color:"#ffffff", fontWeight:"600", fontSize:13},
+        statusText:{color:"#b5bac1", fontSize:12, lineHeight:17},
+        taskCard:{backgroundColor:"#2b2d31", borderRadius:12, paddingHorizontal:12, paddingVertical:10, gap:4, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
+        taskTitle:{flex:1, color:"#f2f3f5", fontSize:12, fontWeight:"600"},
+        taskNote:{color:"#f23f43", fontSize:12},
+        badgeText:{color:"#ffffff", fontSize:11, fontWeight:"700"},
+        badgeRunning:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#5865f2"},
+        badgeDone:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#23a55a"},
+        badgeFailed:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#da373c"},
+        unavailable:{color:"#f23f43", fontSize:13, padding:12}
+    };
     function QuestWebRunner({onClose}) {
         useLanguage();
         const ui = reviewUI();
+        const qs = useThemed("questWeb", c => ({
+            header:QUEST_WEB_DARK.header,
+            btnSecondary:Object.assign({}, QUEST_WEB_DARK.btnSecondary, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e5058"}),
+            btnPrimary:Object.assign({}, QUEST_WEB_DARK.btnPrimary, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
+            btnDanger:Object.assign({}, QUEST_WEB_DARK.btnDanger, {backgroundColor:c.BACKGROUND_FEEDBACK_CRITICAL || "#da373c"}),
+            btnSecondaryText:{color:c.TEXT_STRONG || "#f2f3f5", fontWeight:"600", fontSize:13},
+            statusText:Object.assign({}, QUEST_WEB_DARK.statusText, {color:c.TEXT_MUTED || "#b5bac1"}),
+            taskCard:Object.assign({}, QUEST_WEB_DARK.taskCard, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BORDER_SUBTLE || c.BACKGROUND_MOD_SUBTLE || "rgba(255,255,255,0.06)"}),
+            taskTitle:Object.assign({}, QUEST_WEB_DARK.taskTitle, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            taskNote:Object.assign({}, QUEST_WEB_DARK.taskNote, {color:c.TEXT_DANGER || "#f23f43"}),
+            badgeText:QUEST_WEB_DARK.badgeText,
+            badgeRunning:Object.assign({}, QUEST_WEB_DARK.badgeRunning, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
+            badgeDone:QUEST_WEB_DARK.badgeDone,
+            badgeFailed:QUEST_WEB_DARK.badgeFailed,
+            unavailable:Object.assign({}, QUEST_WEB_DARK.unavailable, {color:c.TEXT_DANGER || "#f23f43"})
+        }), QUEST_WEB_DARK);
         const webRef = React.useRef(null);
+        const runLockRef = React.useRef(false);
+        const fetchTimerRef = React.useRef(null);
         const [running, setRunning] = React.useState(false);
+        const [tickNow, setTickNow] = React.useState(() => Date.now());
         const [statusText, setStatusText] = React.useState("Sign in to discord.com below, accept any Play, Stream, Activity, or Video Quest, then tap Run Quests.");
         const [webTasks, setWebTasks] = React.useState({});
+        React.useEffect(() => {
+            if (!running) return;
+            setTickNow(Date.now());
+            const id = setInterval(() => setTickNow(Date.now()), 1000);
+            return () => clearInterval(id);
+        }, [running]);
+        React.useEffect(() => () => { if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current); }, []);
+        const scheduleFetch = () => {
+            if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+            fetchTimerRef.current = setTimeout(() => { fetchTimerRef.current = null; questsFetch(true); }, 500);
+        };
         if (!RN) return null;
         const rawWebView = inspectedExport(7954, "WebView") || inspectedExport(7954, "default");
         const WebView = typeof rawWebView === "function" || (rawWebView && typeof rawWebView === "object" && rawWebView.$$typeof) ? rawWebView : null;
         const Press = RN.Pressable || RN.TouchableOpacity || RN.View;
         const Text = inspectedExport(5692, "Text") || RN.Text;
-        const webBtn = (label, bg, onPress) => el(Press, {onPress, style:{paddingHorizontal:12, paddingVertical:8, borderRadius:16, backgroundColor:bg}},
-            Text ? el(Text, {style:{color:"#ffffff", fontWeight:"600", fontSize:13}}, label) : null);
+        const webBtn = (label, styleObj, textStyle, onPress) => el(Press, {onPress, hitSlop:{top:4, bottom:4, left:2, right:2}, accessibilityRole:"button", style:styleObj},
+            Text ? el(Text, {style:textStyle}, label) : null);
         const onRunToggle = () => {
             if (!webRef.current || typeof webRef.current.injectJavaScript !== "function") return;
             if (running) {
+                runLockRef.current = false;
                 setRunning(false);
                 setStatusText(tr("Stopping Web Quest Runner..."));
                 webRef.current.injectJavaScript("window.__bcQuestStop=true;true;");
             } else {
+                const nowTs = Date.now();
+                if (runLockRef.current || (nowTs - questWebLastStartAt < 2500)) return;
+                questWebLastStartAt = nowTs;
+                runLockRef.current = true;
                 setRunning(true);
                 setWebTasks({});
+                dlog("I", "quests.web", "starting web runner (sim=" + (!!settings.questsWebSimultaneous) + ", auto=" + (!!settings.questsWebAutoEnroll) + ")");
                 setStatusText(tr("Starting Web Quest Runner..."));
                 const cfgScript = "window.__bcQuestCfg=" + JSON.stringify({simultaneous:!!settings.questsWebSimultaneous, autoEnroll:!!settings.questsWebAutoEnroll, humanMode:!!settings.questsHumanMode}) + ";";
                 webRef.current.injectJavaScript(cfgScript + QUEST_WEB_RUNNER_SCRIPT);
@@ -3523,35 +3623,67 @@
             try {
                 const msg = JSON.parse(event && event.nativeEvent && event.nativeEvent.data || "{}");
                 if (msg.type === "update" && msg.data) {
-                    const d = msg.data;
-                    const label = d.name + ": " + questFormatSec(d.progress) + " / " + questFormatSec(d.target);
-                    quest.webStatus = label;
-                    setStatusText(label);
-                    if (d.id) setWebTasks(prev => Object.assign({}, prev, {[d.id]:d}));
+                    const d = Object.assign({}, msg.data, {updatedAt:Date.now()});
+                    if (d.id) {
+                        setWebTasks(prev => {
+                            const next = Object.assign({}, prev, {[d.id]:d});
+                            const sum = questWebSummary(next);
+                            quest.webStatus = sum;
+                            setStatusText(sum);
+                            return next;
+                        });
+                    }
+                    setTickNow(Date.now());
+                    if (d.completed) scheduleFetch();
+                } else if (msg.type === "checkpoint") {
+                    dlog("I", "quests.web", String(msg.data || ""));
                 } else if (msg.type === "status" || msg.type === "done") {
                     const txt = String(msg.data || "");
                     quest.webStatus = txt;
                     setStatusText(txt);
-                    if (msg.type === "done") { setRunning(false); questsFetch(true); }
-                } else if (msg.type === "error") {
+                    if (msg.type === "done") {
+                        dlog("I", "quests.web", txt || "done");
+                        runLockRef.current = false;
+                        setRunning(false);
+                        scheduleFetch();
+                    }
+                } else if (msg.type === "quest_error") {
                     const txt = tr("Web Runner: {problem}", {problem:String(msg.data || "")});
+                    dlog("E", "quests.web", String(msg.data || "unknown"));
                     quest.webStatus = txt;
                     setStatusText(txt);
+                } else if (msg.type === "error") {
+                    const txt = tr("Web Runner: {problem}", {problem:String(msg.data || "")});
+                    dlog("E", "quests.web", String(msg.data || "unknown"));
+                    quest.webStatus = txt;
+                    setStatusText(txt);
+                    runLockRef.current = false;
                     setRunning(false);
                 }
             } catch (_) { void _; }
         };
         const taskList = Object.values(webTasks).slice(0, 4);
+        const onPrimaryText = {color:"#ffffff", fontWeight:"600", fontSize:13};
         return el(RN.View, {style:{flex:1}},
-            el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8, paddingHorizontal:12, paddingVertical:10}},
-                webBtn(tr("Back"), "#4e5058", onClose),
-                webBtn(tr(running ? "Stop" : "Run Quests"), running ? "#da373c" : "#5865f2", onRunToggle),
-                webBtn(tr("Reload"), "#4e5058", () => webRef.current && typeof webRef.current.reload === "function" && webRef.current.reload())),
-            el(RN.View, {style:{paddingHorizontal:12, paddingBottom:8, gap:6}},
-                Text ? el(Text, {style:{color:"#b5bac1", fontSize:12}}, statusText) : null,
-                taskList.length ? el(RN.View, {style:{gap:4}}, taskList.map(t => el(RN.View, {key:t.id, style:{gap:2}},
-                    el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:11, fontWeight:"600"}}, t.name + " · " + questFormatSec(t.progress) + " / " + questFormatSec(t.target)),
-                    el(BettercordProgress, {value:t.target > 0 ? Math.min(1, t.progress / t.target) : 0})))) : null),
+            el(RN.View, {style:qs.header},
+                webBtn(tr("Back"), qs.btnSecondary, qs.btnSecondaryText, onClose),
+                webBtn(tr(running ? "Stop" : "Run Quests"), running ? qs.btnDanger : qs.btnPrimary, onPrimaryText, onRunToggle),
+                webBtn(tr("Reload"), qs.btnSecondary, qs.btnSecondaryText, () => { runLockRef.current = false; setRunning(false); setWebTasks({}); setStatusText(tr("Reloading discord.com...")); if (webRef.current && typeof webRef.current.reload === "function") webRef.current.reload(); })),
+            el(RN.View, {style:{paddingHorizontal:12, paddingBottom:10, gap:8}},
+                Text ? el(Text, {style:qs.statusText}, statusText) : null,
+                taskList.length ? el(RN.View, {style:{gap:8}}, taskList.map(t => {
+                    const stState = t.completed ? "done" : (t.failed ? "failed" : "running");
+                    const badgeStyle = stState === "done" ? qs.badgeDone : (stState === "failed" ? qs.badgeFailed : qs.badgeRunning);
+                    const badgeLabel = stState === "done" ? tr("Done") : (stState === "failed" ? tr("Failed") : tr("Running"));
+                    const shown = questWebDisplaySec(t, tickNow);
+                    return el(RN.View, {key:t.id, style:qs.taskCard},
+                        el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:6}},
+                            el(RN.Text, {numberOfLines:2, style:qs.taskTitle}, t.name + " · " + questFormatSec(shown) + " / " + questFormatSec(t.target)),
+                            el(RN.View, {style:badgeStyle},
+                                el(RN.Text, {style:qs.badgeText}, badgeLabel))),
+                        t.failed && t.note ? el(RN.Text, {numberOfLines:2, style:qs.taskNote}, String(t.note)) : null,
+                        el(BettercordProgress, {value:t.target > 0 ? Math.min(1, shown / t.target) : 0}));
+                })) : null),
             WebView ? el(WebView, {
                 ref:webRef,
                 source:{uri:"https://discord.com/quest-home"},
@@ -3569,7 +3701,7 @@
                 onHttpError:ev => { const code = ev && ev.nativeEvent && ev.nativeEvent.statusCode; if (code && code >= 400) { setRunning(false); setStatusText(tr("Web Quest Runner HTTP {code} — tap Reload.", {code})); } },
                 onRenderProcessGone:() => { setRunning(false); setStatusText(tr("WebView restarted — tap Reload to continue.")); },
                 onError:() => { setRunning(false); setStatusText(tr("Could not load discord.com.")); }
-            }) : (Text ? el(Text, {style:{color:"#f23f43", padding:12}}, tr("Android WebView is unavailable on this device.")) : null));
+            }) : (Text ? el(Text, {style:qs.unavailable}, tr("Android WebView is unavailable on this device.")) : null));
     }
 
     // Settings page: Quest Studio v2 — live Quest queue, reward claim, priority, and task toggles.
@@ -3582,6 +3714,7 @@
         const [qTab, setQTab] = React.useState("quests");
         const [qFilter, setQFilter] = React.useState("all");
         const [enrollingBatch, setEnrollingBatch] = React.useState(false);
+        const [claimingBatch, setClaimingBatch] = React.useState(false);
         const [minDraft, setMinDraft] = React.useState(String(settings.questsHumanBreakMinSec || 20));
         const [maxDraft, setMaxDraft] = React.useState(String(settings.questsHumanBreakMaxSec || 60));
         React.useEffect(() => {
@@ -3705,11 +3838,18 @@
                     disabled:enrollingBatch, onPress:() => runBatchEnroll(unenrolled)}) : null,
                 (Row && claimable.length > 0) ? el(Row, {key:"q-claim-all", label:tr("Claim all ready rewards ({n})", {n:claimable.length}),
                     subLabel:tr("Attempts to claim rewards for all completed Quests.", {n:claimable.length}), icon:rowIcon(11367, "GiftIcon"),
-                    onPress:async () => {
+                    disabled:claimingBatch, onPress:async () => {
+                        if (claimingBatch) return;
+                        setClaimingBatch(true);
+                        const claim = inspectedExport(9954, "claimQuestReward");
+                        let claimed = 0;
                         for (let i = 0; i < claimable.length; i++) {
-                            questClaimRewardAction(claimable[i]);
+                            try { if (typeof claim === "function") { await Promise.resolve(claim(claimable[i].id, 0, QUEST_HOME_MOBILE)); claimed++; } } catch (_) { void _; }
                             if (i + 1 < claimable.length) await questSleep(900);
                         }
+                        setClaimingBatch(false);
+                        questsFetch(true);
+                        reviewToast(ui, tr("Claimed {done} of {total} rewards", {done:claimed, total:claimable.length}), bcIcon(claimed ? 7583 : 8000, claimed ? "CircleCheckIcon" : "WarningIcon"));
                     }}) : null,
                 (Row && skippedSet.size > 0) ? el(Row, {key:"q-unskip", label:tr("Restore skipped Quests ({n})", {n:skippedSet.size}),
                     subLabel:tr("Clears your skipped Quest list so they can run again."), icon:rowIcon(14144, "RefreshIcon"),

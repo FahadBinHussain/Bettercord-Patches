@@ -2619,7 +2619,7 @@
         return operation;
     }
     function hookFullAvatars(exports) {
-        const hookAll = target => { FULL_AVATAR_CALLS.forEach(name => { target = hookExport(target, name, fullAvatarHook(name.indexOf("Banner") >= 0)); }); return target; };
+        const hookAll = target => { if (!target) return target; FULL_AVATAR_CALLS.forEach(name => { if (typeof target[name] === "function") target = hookExport(target, name, fullAvatarHook(name.indexOf("Banner") >= 0)); }); return target; };
         exports = hookAll(exports);
         if (exports && exports.default && typeof exports.default === "object") {
             const inner = hookAll(exports.default);
@@ -3894,7 +3894,7 @@
     // A copy of an object with one own property replaced, keeping its prototype (message records are classes).
     function copyWith(object, key, value) {
         const copy = Object.create(Object.getPrototypeOf(object), Object.getOwnPropertyDescriptors(object));
-        Object.defineProperty(copy, key, {value, enumerable:true, configurable:true, writable:true});
+        safeDefineProperty(copy, key, {value, enumerable:true, configurable:true, writable:true});
         return copy;
     }
     // generate(row): the row, or a copy whose message reads as you wrote it.

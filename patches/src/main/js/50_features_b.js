@@ -1181,7 +1181,7 @@
                 const val = smoothAnimDur(de.base, mult);
                 try {
                     const desc = Object.getOwnPropertyDescriptor(de.target, de.key);
-                    if (desc && desc.configurable) Object.defineProperty(de.target, de.key, {value:val, writable:true, configurable:true, enumerable:desc.enumerable});
+                    if (desc && desc.configurable) safeDefineProperty(de.target, de.key, {value:val, writable:true, configurable:true, enumerable:desc.enumerable});
                     else if (desc && desc.writable) de.target[de.key] = val;
                 } catch (_) { void _; }
             }
@@ -1261,7 +1261,7 @@
     function hookSmoothBottomSheetModule(exports) {
         if (!features.smoothAnimations || !exports || typeof exports !== "object") return exports;
         for (const key of ["useBottomSheetTimingConfigs", "useBottomSheetSpringConfigs", "getKeyboardAnimationConfigs"]) {
-            if (typeof exports[key] !== "function") continue;
+            if (typeof exports[key] !== "function" || exports[key].__workletHash || exports[key].__initData) continue;
             exports = hookExport(exports, key, (orig, self, args) => {
                 const res = orig.apply(self, args);
                 const mult = smoothAnimMult();
@@ -1279,13 +1279,13 @@
         const clone = Object.assign({}, spec);
         try {
             if ("animation" in spec) {
-                Object.defineProperty(clone, "animation", {
+                safeDefineProperty(clone, "animation", {
                     enumerable:true,
                     configurable:true,
                     get:() => smoothAnimMult() === 0 ? "timing" : baseAnim
                 });
             }
-            Object.defineProperty(clone, "config", {
+            safeDefineProperty(clone, "config", {
                 enumerable:true,
                 configurable:true,
                 get:() => {
@@ -1336,7 +1336,7 @@
                 while (proto && !desc) { desc = Object.getOwnPropertyDescriptor(proto, "useReducedMotion"); proto = Object.getPrototypeOf(proto); }
                 if (desc && desc.configurable !== false) {
                     const origGet = desc.get, origVal = desc.value;
-                    Object.defineProperty(store, "useReducedMotion", {
+                    safeDefineProperty(store, "useReducedMotion", {
                         enumerable:true,
                         configurable:true,
                         get:() => {
@@ -3724,7 +3724,7 @@
         if (typeof patched.addFile === "function") patched = hookExport(patched, "addFile", imageEditorAddFileHook);
         if (typeof patched.addFiles === "function") patched = hookExport(patched, "addFiles", imageEditorAddFilesHook);
         if (patched !== def) {
-            try { Object.defineProperty(patched, "__bcImageEditorWrapped", {value:true}); } catch (_) { void _; }
+            try { safeDefineProperty(patched, "__bcImageEditorWrapped", {value:true}); } catch (_) { void _; }
             return replaceValue(exports, "default", patched);
         }
         return exports;
@@ -4348,6 +4348,30 @@
     }
 
     // 99. Better User Profile Card (betterProfile): #15872 + Snowflake + Local Nicknames/Timezones + #1414.
+    function shopAvatarDecorationHook(orig, self, args) {
+        const props = args && args[0];
+        if (!props || typeof props !== "object") return orig.apply(self, args);
+        const freeze = enabled("performanceBoost") && settings.perfFreezeMedia;
+        const injectAvatar = enabled("betterProfile") && props.avatarSource == null;
+        if (!injectAvatar && !(freeze && props.animate)) return orig.apply(self, args);
+        let next = props;
+        try {
+            if (injectAvatar) {
+                const me = currentUser();
+                const av = me && (inspectedExport(1414, "default") || (global.__r && global.__r(1414) && global.__r(1414).default));
+                if (me && av && typeof av.getUserAvatarSource === "function") {
+                    const src = av.getUserAvatarSource(me, !!(props.animate && !freeze), props.size || 80);
+                    if (src) { next = Object.assign({}, next, {avatarSource:src}); patchHit("betterProfile"); }
+                }
+            }
+            if (freeze && next.animate) {
+                if (next === props) next = Object.assign({}, next);
+                next.animate = false;
+                patchHit("performanceBoost");
+            }
+        } catch (_) { next = props; }
+        return orig.call(self, next);
+    }
     function betterProfileCard(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0];
         if (!enabled("betterProfile") || !React || !RN || !props) return tree;

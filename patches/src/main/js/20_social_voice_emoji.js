@@ -1378,13 +1378,13 @@
             if (own && typeof own.get === "function") {
                 const get = own.get;
                 try {
-                    Object.defineProperty(themeStore, prop, {configurable:true, enumerable:false,
+                    safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false,
                         get() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return get.call(this); }});
                 } catch (_) { void _; }
             } else if (own && typeof own.value === "function") {
                 const fn = own.value;
                 try {
-                    Object.defineProperty(themeStore, prop, {configurable:true, enumerable:false, writable:true,
+                    safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false, writable:true,
                         value() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return fn.apply(this, arguments); }});
                 } catch (_) { void _; }
             }
@@ -1656,12 +1656,13 @@
         const props = args[0];
         if (!enabled("nitroThemes") || !props) return orig.apply(self, args);
         const sel = props.themeSelector;
-        if (sel !== "nitro" && sel !== "upsell" && sel !== undefined && sel !== null &&
-            !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
+        const fixSel = sel === "upsell";
+        if (!fixSel && !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
             return orig.apply(self, args);
         }
         patchHit("nitroThemes");
-        const patched = Object.assign({}, props, {themeSelector:null});
+        const patched = Object.assign({}, props);
+        if (fixSel) patched.themeSelector = "nitro";
         if ("isNitroGated" in props) patched.isNitroGated = false;
         if ("locked" in props) patched.locked = false;
         if ("isLocked" in props) patched.isLocked = false;
@@ -3020,11 +3021,11 @@
         // Flux/store methods live on prototypes. Shadow them on the same instance:
         // cloning a live store would split dispatch state, subscriptions or private fields.
         if (!descriptor && Object.isExtensible(object)) {
-            Object.defineProperty(object, key, {value, writable:true, configurable:true, enumerable:true});
+            safeDefineProperty(object, key, {value, writable:true, configurable:true, enumerable:true});
             return object;
         }
         if (descriptor && descriptor.configurable) {
-            Object.defineProperty(object, key, { value, writable: true, configurable: true, enumerable: descriptor.enumerable });
+            safeDefineProperty(object, key, { value, writable: true, configurable: true, enumerable: descriptor.enumerable });
             return object;
         }
         if (descriptor && "value" in descriptor && descriptor.writable) { object[key] = value; return object; }
@@ -3141,7 +3142,7 @@
             const name = names[i];
             if (name === "prototype" || name === "arguments" || name === "caller") continue;
             const descriptor = Object.getOwnPropertyDescriptor(source, name);
-            if (descriptor) try { Object.defineProperty(target, name, descriptor); } catch (_) { void _; }
+            if (descriptor) try { safeDefineProperty(target, name, descriptor); } catch (_) { void _; }
         }
         return target;
     }
@@ -4189,7 +4190,7 @@
             const desc = Object.getOwnPropertyDescriptor(exports, key);
             if (!desc || !desc.configurable) continue;
             if (typeof desc.value === "number" && desc.value > 0) accountSwitcher.realMaxAccounts = desc.value;
-            Object.defineProperty(exports, key, {get:multiAccountLimit, enumerable:desc.enumerable, configurable:true});
+            safeDefineProperty(exports, key, {get:multiAccountLimit, enumerable:desc.enumerable, configurable:true});
         }
     }
     function accountSwitcherCurrentEntry() {
@@ -5225,7 +5226,7 @@
             if (!descriptor || !("value" in descriptor) || typeof descriptor.value !== "number" || !descriptor.configurable) continue;
             realLimits[slot] = descriptor.value;
             const value = descriptor.value;
-            Object.defineProperty(exports, key, {configurable:true, enumerable:descriptor.enumerable,
+            safeDefineProperty(exports, key, {configurable:true, enumerable:descriptor.enumerable,
                 get:() => features.splitMessages ? SPLIT_UNLIMITED : value, set:() => {}});
         }
         return exports;
@@ -8102,6 +8103,33 @@
             }
         }
         return exports;
+    }
+    const SWATCH_GUARD_TOKENS = new Set(["BACKGROUND_BASE_LOWER", "BORDER_STRONG", "ICON_STRONG"]);
+    function hookUseTokenSwatchGuard(exports) {
+        if (!exports || typeof exports.useToken !== "function") return exports;
+        return hookExport(exports, "useToken", (orig, self, args) => {
+            const res = orig.apply(self, args);
+            const slotArg = args && args.length >= 2 && typeof args[1] === "string" ? args[1] : "";
+            if (!slotArg || !(enabled("amoledPreset") || enabled("customThemes") || enabled("materialYou"))) return res;
+            if (!customThemes.origSem || !customThemes.origRaw) return res;
+            try {
+                const c575 = global.__r && global.__r(575);
+                const internal = c575 && c575.internal;
+                if (!internal || typeof internal.getSemanticColorName !== "function") return res;
+                const name = internal.getSemanticColorName(args[0]);
+                if (!name || !SWATCH_GUARD_TOKENS.has(name)) return res;
+                const origEntry = customThemes.origSem[name];
+                if (!origEntry) return res;
+                const slot = origEntry[slotArg] || (slotArg === "ash" ? origEntry.darker : slotArg === "onyx" ? origEntry.midnight : null);
+                const hex = slot && slot.raw && customThemes.origRaw[slot.raw];
+                if (typeof hex !== "string" || !/^#[0-9a-f]{6}/i.test(hex)) return res;
+                if (typeof slot.opacity === "number" && slot.opacity < 1 && hex.length === 7) {
+                    const a = Math.max(0, Math.min(255, Math.round(slot.opacity * 255))).toString(16).padStart(2, "0");
+                    return hex + a;
+                }
+                return hex;
+            } catch (_) { return res; }
+        });
     }
     // Discord's root providers (11577) build the theme context once and keep it in a memo keyed on theme, flags and
     // so on, never on our revision. Re-keying the value they hand down makes createStyles and useToken read fresh.

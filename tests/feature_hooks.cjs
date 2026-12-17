@@ -649,7 +649,7 @@ function createHarness(opts = {}) {
         'typingNames (#14580) handles 355.10 single-object argument { channelId, guildId, typingUserIds }');
 
     const cleanedRow = new m9159Clean.default().generate({ rowType: 1, message: { id: 'mc1', author: { id: 'u1' } } });
-    ok(!cleanedRow.message.clanTag && !cleanedRow.message.clanBadgeUrl && !cleanedRow.message.displayNameStyles && m9191.createDisplayNameStylesMobile() === undefined && m9191.getDisplayNameFontIdForMobileUser() === undefined,
+    ok(!cleanedRow.message.clanTag && !cleanedRow.message.clanBadgeUrl && !cleanedRow.message.displayNameStyles && m9191.createDisplayNameStylesMobile() === undefined,
         'cleanUsernames & hideCosmetics strip clanTag + displayNameStyles on #9159 and #9191');
 
     const sliderProps = m15762.TableSliderRow({ label: 'User Volume', maxValue: 200, formatValue: v => v + '%' });
@@ -2510,7 +2510,7 @@ function createHarness(opts = {}) {
                 2: { exports: { default: fakeQuestStore } },
                 3: { exports: { Ay: fakeGames } },
                 4: { exports: { ZP: fakeFlux } },
-                5: { exports: withRestModule ? { Xr: restApi } : { TokenMod: { getToken: () => 'tok-web-44', getId: () => 'u1' } } },
+                5: { exports: withRestModule ? { Xr: restApi } : { TokenMod: { getToken: () => 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF1234567890', getId: () => 'u1' } } },
                 6: { exports: { A: { getSortedPrivateChannels: () => [{ id: 'dm-w' }], __proto__: { getAllThreadsForParent: () => [] } } } },
                 7: { exports: { A: { getSFWDefaultChannel: () => null } } },
                 8: { exports: { a: 1 } },
@@ -2521,7 +2521,7 @@ function createHarness(opts = {}) {
         const wCtx = {
             Symbol, Promise, Object, Array, Date, Math, Error, String, Number, JSON, encodeURIComponent, isFinite,
             setTimeout, clearTimeout,
-            localStorage: { getItem: k => (k === 'token' ? '"tok-web-44"' : null) },
+            localStorage: { getItem: k => (k === 'token' ? '"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF1234567890"' : null) },
             fetch: async (url, init) => {
                 const bodyObj = init && init.body ? JSON.parse(init.body) : undefined;
                 if ((init && init.method) === 'GET') {

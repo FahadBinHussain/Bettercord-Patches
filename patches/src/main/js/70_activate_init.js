@@ -35,6 +35,7 @@
             case 1192: if ((features.customThemes || features.amoledPreset || features.materialYou || features.iconPacks || features.customWallpaper) && exports && exports.default) customThemes.themeStore = exports.default; return exports;
             case 5118: return (features.customThemes || features.amoledPreset || features.materialYou || features.iconPacks || features.customWallpaper) ? hookCreateThemedContext(exports) : exports;
             case 5119: return (features.customThemes || features.amoledPreset || features.materialYou || features.iconPacks || features.customWallpaper) ? hookComponent(exports, nestedThemeContextProvider, "ThemeContextProvider") : exports;
+            case 5665: return (features.customThemes || features.amoledPreset || features.materialYou) ? hookUseTokenSwatchGuard(exports) : exports;
             case 11868: {
                 // ChatViewWrapper {channelId, stickyHeader, children}: the theme background behind chat, and the translate bar (#82)
                 // in the sticky header slot above the messages, where Discord shows its own New messages bar.
@@ -188,11 +189,11 @@
                 };
                 plainAvatar.call1 = (orig, self, props) => !enabled("platformIndicators") || !settings.piHideMobile || !props || !props.isMobileOnline ?
                     orig.call(self, props) : orig.call(self, Object.assign({}, props, {isMobileOnline:false}));
-                return hookExport(exports, "default", plainAvatar);
+                return exports && typeof exports.default === "function" ? hookExport(exports, "default", plainAvatar) : exports;
             }
             case 7599:
                 if (!features.cleanLinks || !exports || !exports.Clipboard) return exports;
-                return hookExport(exports, "Clipboard", hookExport(exports.Clipboard, "setString", cleanLinksCopyHook));
+                return replaceValue(exports, "Clipboard", hookExport(exports.Clipboard, "setString", cleanLinksCopyHook));
             case 5776: case 5777:
                 return features.cleanLinks ? hookExport(exports, "default", cleanLinksOpenUrl) : exports;
             case 5812:
@@ -410,6 +411,9 @@
                     const res = orig.apply(self, args);
                     return enabled("alwaysDeveloperMode") ? true : res;
                 }));
+            case 9: return features.performanceBoost ? hookTTITracker(exports) : exports;
+            case 673: return features.performanceBoost ? hookExport(exports, "default", perfNoop) : exports;
+            case 9476: return (features.betterProfile || features.performanceBoost) ? hookExport(exports, "default", shopAvatarDecorationHook) : exports;
             case 6837: return (features.disableStickerAutopreview || features.performanceBoost) ? hookExport(exports, "shouldAnimateSticker", shouldAnimateStickerHook) : exports;
             case 1246:
                 if (!features.performanceBoost || !exports || !exports.default) return exports;

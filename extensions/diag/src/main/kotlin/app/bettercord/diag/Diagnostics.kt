@@ -305,7 +305,9 @@ object Diagnostics {
     }
 
     /** Everything about the phone, Discord and Bettercord that can matter: shared by crash reports and Bettercord's log export. */
-    private fun details(out: java.lang.StringBuilder) {
+    private fun optBool(opts: JSONObject?, key: String, def: Boolean): Boolean = if (opts == null || !opts.has(key)) def else opts.optBoolean(key, def)
+
+    private fun details(out: java.lang.StringBuilder, opts: JSONObject? = null) {
         val c = app ?: return
         section(out, "Discord and Bettercord")
         line(out, "Bettercord", bettercordRevision(c))
@@ -316,6 +318,7 @@ object Diagnostics {
         line(out, "Runs as", (if (Build.VERSION.SDK_INT >= 23 && !Process.is64Bit()) "32-bit" else "64-bit") + " (native libraries in " + c.applicationInfo.nativeLibraryDir + ")")
         line(out, "Crash screen", if (screenOn) "on" else "off")
         line(out, "Safe mode", if (safeMode) "on" else "off")
+        if (optBool(opts, "device", true)) {
         section(out, "Device")
         line(out, "Model", Build.MANUFACTURER + " " + Build.MODEL + " (" + Build.DEVICE + ", " + Build.PRODUCT + ")")
         line(out, "Brand", Build.BRAND)
@@ -348,6 +351,8 @@ object Diagnostics {
             val activity = current?.get()
             if (activity != null && Build.VERSION.SDK_INT >= 30) line(out, "Refresh rate", activity.display?.refreshRate)
         } catch (_: Throwable) { }
+        }
+        if (optBool(opts, "memory", true)) {
         section(out, "Memory and storage")
         try {
             val am = c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -375,10 +380,15 @@ object Diagnostics {
             line(out, "Data saver", when (net.restrictBackgroundStatus) { 3 -> "on"; 2 -> "on, Discord allowed"; else -> "off" })
             line(out, "Time zone", zone())
         } catch (_: Throwable) { }
-        section(out, "Bettercord settings")
-        out.append(bettercordSettings(c))
-        section(out, "Bettercord debug log")
-        out.append(logText(c))
+        }
+        if (optBool(opts, "settings", true)) {
+            section(out, "Bettercord settings")
+            out.append(bettercordSettings(c))
+        }
+        if (optBool(opts, "debugLog", true)) {
+            section(out, "Bettercord debug log")
+            out.append(logText(c))
+        }
     }
 
     private fun threads(out: java.lang.StringBuilder, crashed: Thread?) {
@@ -709,14 +719,46 @@ object Diagnostics {
     private fun processName(): String = if (Build.VERSION.SDK_INT >= 28) Application.getProcessName() else Process.myPid().toString()
 
     /** The whole troubleshooting report Bettercord settings exports: the phone, Discord, Bettercord's log and Discord's logcat. */
-    private fun troubleshootingReport(): String {
+    private fun hasAny(line: String, tokens: Array<String>): Boolean {
+        val j = line as java.lang.String
+        var i = 0
+        while (i < tokens.size) {
+            if (j.indexOf(tokens[i]) >= 0) return true
+            i++
+        }
+        return false
+    }
+
+    private fun filterLogcat(raw: String, bettercordOnly: Boolean, filterNoise: Boolean): String {
+        if (raw.length == 0 || (!bettercordOnly && !filterNoise)) return raw
+        val out = java.lang.StringBuilder(raw.length)
+        val noise = arrayOf("Kumiho-Kumiho:", "AdrenoVK-0", "CCodec", "VRI[", "PlayCore", "BufferQueueProducer", "SurfaceFlinger", "libEGL", "InsetsController", "ImeTracker", "setRequestedFrameRate")
+        val bcTags = arrayOf("bettercord", "Bettercord", "ReactNativeJS", "Hermes", "AndroidRuntime", "FATAL EXCEPTION", "BETTERCORD_", "quests.web")
+        val lines = (raw as java.lang.String).split("\n")
+        var i = 0
+        while (i < lines.size) {
+            val ln = lines[i]
+            if (filterNoise && hasAny(ln, noise)) { i++; continue }
+            if (bettercordOnly && !hasAny(ln, bcTags)) { i++; continue }
+            out.append(ln).append('\n')
+            i++
+        }
+        return out.toString()
+    }
+
+    private fun troubleshootingReport(arg: String? = null): String {
+        val opts = try { if (arg != null && arg.length > 0) JSONObject(arg) else null } catch (_: Throwable) { null }
         val out = java.lang.StringBuilder(128 * 1024)
         header(out, "Troubleshooting report")
-        details(out)
-        threads(out, null)
-        section(out, "Logcat (this process, last 5000 lines, repeated stack traces shortened)")
-        val log = squeeze(logcat(5000, true))
-        out.append(if (log.length > 0) log else "(unavailable)\n")
+        details(out, opts)
+        if (optBool(opts, "threads", true)) threads(out, null)
+        if (optBool(opts, "logcat", true)) {
+            val bcOnly = optBool(opts, "logcatBettercordOnly", false)
+            val stripNoise = optBool(opts, "logcatFilterNoise", true)
+            section(out, if (bcOnly) "Logcat (Bettercord-only, filtered)" else if (stripNoise) "Logcat (this process, noise-filtered)" else "Logcat (this process, last 5000 lines)")
+            val log = squeeze(filterLogcat(logcat(5000, true), bcOnly, stripNoise))
+            out.append(if (log.length > 0) log else "(no matching logcat lines)\n")
+        }
         return cap(out.toString(), MAX_REPORT)
     }
 
@@ -1040,7 +1082,7 @@ object Diagnostics {
         if (c == null) { promise.reject("BETTERCORD_DIAG", "Not ready"); return true }
         when (action) {
             "report" -> Thread(object : Runnable { override fun run() {
-                try { promise.resolve(troubleshootingReport()) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
+                try { promise.resolve(troubleshootingReport(argument)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             } }, "bettercord-report").start()
             "last" -> {
                 val file = File(folder(c), LAST)
@@ -1080,6 +1122,12 @@ object Diagnostics {
             "trim" -> Thread(object : Runnable { override fun run() {
                 try { promise.resolve(trimMemory(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             } }, "bettercord-trim").start()
+            "cacheStats" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(cacheStatsJson(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
+            } }, "bettercord-cache-stats").start()
+            "clearCache" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(clearDiskCache(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
+            } }, "bettercord-clear-cache").start()
             "upload" -> Thread(object : Runnable { override fun run() {
                 try { promise.resolve(uploadPublicImage(c, argument ?: "")) } catch (error: Throwable) { promise.reject("BETTERCORD_UPLOAD", error.message ?: error.toString()) }
             } }, "bettercord-rpc-upload").start()
@@ -1328,6 +1376,14 @@ object Diagnostics {
                 if (c is android.app.Application) {
                     c.onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
                 }
+                try {
+                    val fresco = Class.forName("com.facebook.drawee.backends.pipeline.Fresco")
+                    val pipeline = fresco.getMethod("getImagePipeline").invoke(null)
+                    if (pipeline != null) {
+                        pipeline.javaClass.getMethod("clearMemoryCaches").invoke(pipeline)
+                    }
+                } catch (_: Throwable) {
+                }
             } catch (_: Throwable) { }
             latch.countDown()
         } })
@@ -1364,6 +1420,66 @@ object Diagnostics {
         obj.put("freedBytes", freed)
         obj.put("cacheFreedBytes", cacheFreed)
         obj.put("trimmed", true)
+        return obj.toString()
+    }
+
+    private fun dirSize(f: File?): Long {
+        if (f == null || !f.exists()) return 0L
+        if (f.isFile) return f.length()
+        var total = 0L
+        val children = f.listFiles() ?: return 0L
+        var i = 0
+        while (i < children.size) {
+            total += dirSize(children[i])
+            i++
+        }
+        return total
+    }
+
+    private fun cacheStatsJson(c: Context): String {
+        val cacheBytes = dirSize(c.cacheDir)
+        val extBytes = dirSize(c.externalCacheDir)
+        val obj = JSONObject()
+        obj.put("cacheBytes", cacheBytes)
+        obj.put("externalCacheBytes", extBytes)
+        obj.put("totalBytes", cacheBytes + extBytes)
+        return obj.toString()
+    }
+
+    private fun cleanCacheDir(dir: File?) {
+        val files = dir?.listFiles() ?: return
+        var i = 0
+        while (i < files.size) {
+            val f = files[i]
+            val name = f.name
+            if (!(name as java.lang.String).startsWith("bettercord-")) {
+                if (f.isDirectory) {
+                    cleanCacheDir(f)
+                }
+                val deleted = try { f.delete() } catch (_: Throwable) { false }
+                if (deleted) { /* ok */ }
+            }
+            i++
+        }
+    }
+
+    private fun clearDiskCache(c: Context): String {
+        val before = dirSize(c.cacheDir) + dirSize(c.externalCacheDir)
+        try {
+            val fresco = Class.forName("com.facebook.drawee.backends.pipeline.Fresco")
+            val pipeline = fresco.getMethod("getImagePipeline").invoke(null)
+            if (pipeline != null) {
+                pipeline.javaClass.getMethod("clearCaches").invoke(pipeline)
+            }
+        } catch (_: Throwable) {
+        }
+        cleanCacheDir(c.cacheDir)
+        cleanCacheDir(c.externalCacheDir)
+        val after = dirSize(c.cacheDir) + dirSize(c.externalCacheDir)
+        val obj = JSONObject()
+        obj.put("beforeBytes", before)
+        obj.put("afterBytes", after)
+        obj.put("freedBytes", if (before > after) before - after else 0L)
         return obj.toString()
     }
 

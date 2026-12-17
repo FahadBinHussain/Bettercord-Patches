@@ -9,7 +9,7 @@
     // IDs past the end read as undefined, so a module added in a later bundle is simply left alone.
     const targetModules = new Uint8Array(32768);
     function selectModules(ids) { for (let i = 0; i < ids.length; i++) targetModules[ids[i]] = 1; }
-    selectModules([17, 19, 120, 1148, 2190, 7914, 10415, 12030, 10414, 16092, 16257, 17450, 17451, 17452, 17453, 17454, 17455]);
+    selectModules([17, 19, 120, 1148, 2190, 7914, 10415, 12030, 10414, 16092, 16257, 17453]);
     if (features.picker) targetModules[414] = 1;
     if (features.voice) selectModules([1286, 8183, 8186]);
     if (features.anonFiles) selectModules([8186, 8215]);
@@ -37,10 +37,10 @@
     if (features.translate) selectModules([572, 1388, 6449, 8282, 12271, 11868]);
     if (features.userNotif) selectModules([572, 1388, 4950, 4972, 5004, 5013, 5043, 6072, 10415, 15170, 15205]);
     if (features.accountSwitcher) selectModules([572, 1388, 4931, 6193, 7363, 13452, 13453, 13454, 13455, 13456, 17740, 18239, 18258]);
-    if (features.appIcons) selectModules([1388, 2175, 9717, 9881, 9882, 1395, 13968, 17221, 17222, 19359, 19739]);
+    if (features.appIcons) selectModules([1388, 2175, 9717, 9881, 9882, 1395, 17221, 17222, 19359, 19739]);
     if (features.nitroThemes) selectModules([572, 1388, 4931, 2175, 5125, 5307, 9881, 9882, 1395, 16680, 16952]);
-    if (features.customThemes) selectModules([577, 578, 579, 1192, 5118, 5119, 10649, 11868]);
-    if (features.materialYou) selectModules([577, 578, 579, 1192, 5118, 5119, 10649]);
+    if (features.customThemes) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649, 11868]);
+    if (features.materialYou) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649]);
     if (features.iconPacks) selectModules([81, 84, 328, 1192, 5787, 5118, 5119, 10649]);
     if (features.messageHighlight) selectModules([572, 1388, 6449, 8282]);
     if (features.serverInfo) selectModules([1388, 18147]);
@@ -103,7 +103,7 @@
     if (features.skipOnboarding) selectModules([7508]);
     if (features.alwaysDeveloperMode) selectModules([4926, 12271, 11467, 14926, 17227]);
     if (features.disableStickerAutopreview) selectModules([6449, 6837, 13013]);
-    if (features.performanceBoost) selectModules([1246, 1258, 1286, 4926, 6449, 6837, 7914, 7915, 6174, 12048, 13013, 16749, 19515, 19840]);
+    if (features.performanceBoost) selectModules([9, 673, 1246, 1258, 1286, 4926, 6449, 6837, 7914, 7915, 6174, 12048, 13013, 9476, 16749, 19515, 19840]);
     if (features.pinDMs) selectModules([4950, 7636, 11467, 14926]);
     if (features.creationDate) selectModules([15135, 18147]);
     if (features.copyEmbeds) selectModules([12271]);
@@ -147,7 +147,7 @@
     if (features.unreadJump) selectModules([1098, 4950, 4972, 6990]);
     if (features.quickReplies) selectModules([5286, 8303, 8238, 12271]);
     if (features.invitePreview) selectModules([1286, 12271]);
-    if (features.amoledPreset) selectModules([577, 578, 579, 1192, 5118, 5119, 10649]);
+    if (features.amoledPreset) selectModules([577, 578, 579, 1192, 5118, 5119, 5665, 10649]);
     if (features.quietHours) selectModules([10663, 10692]);
     if (features.shareAsQuote) selectModules([12271]);
     if (features.voiceVolumeBoost) selectModules([2133, 5938, 6054, 12030, 10457, 15012, 15625, 16936]);
@@ -180,7 +180,7 @@
     if (features.betterMessageMenu) selectModules([12271]);
     if (features.betterMediaViewer) selectModules([14197, 8757, 8868]);
     if (features.betterComposer) selectModules([13024, 13274, 5286, 8238, 8175, 5004, 10762]);
-    if (features.betterProfile) selectModules([15135, 1388, 1414, 14926]);
+    if (features.betterProfile) selectModules([15135, 1388, 1414, 9476, 14926]);
     if (features.betterVoicePanel) selectModules([19674, 15210, 5004, 4950, 6855]);
     if (features.betterChannelMenu) selectModules([11467]);
     if (features.betterServerMenu) selectModules([18147]);
@@ -198,7 +198,7 @@
     const deferred = new Map();
     // Every feature starts off: nothing changes in Discord until you turn it on. Options inside a feature keep
     // their own defaults, so turning a feature on does what it says straight away.
-    const settings = { debugLog: false, crashScreen: true, masterPause: false, betaFeatures: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
+    const settings = { debugLog: true, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
         noTyping: false, quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false,
         jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize:false, pastelAll:false, pastelContent:false, platformIndicators:false, piDmHeader:true, piUserList:true, piProfile:true, piHideMobile:true, reviewDB:false, reviewWarning:true, readAll:false, readAllMode:"guilds",
         quests:false, questsSafeMode:true, questsVideo:true, questsPlay:false, questsActivity:false, questsEnroll:true, questsEnrollScope:"eligible", questsAutoClaim:false, questsPriority:"expiring", questsNotifyDone:true, questsSkippedIds:"", questsWebSimultaneous:true, questsWebAutoEnroll:false, questsHumanMode:true, questsHumanBreakPreset:"short", questsHumanBreakMinSec:20, questsHumanBreakMaxSec:60, questsHumanBreakEvery:"normal", questsHumanPacing:"balanced",
@@ -215,7 +215,7 @@
         silentDeleteDms:false, cleanLinks:false, cleanLinksSend:true, cleanLinksCopy:true, cleanLinksOpen:true, hideUpsells:false, hideUpsellsPopups:true, hideUpsellsShop:true, hideUpsellsProfile:true, hideUpsellsKeepGetNitro:true, hideUpsellsCoachmarks:true, localBookmarks:false, partialCopy:false,
         callConfirm:false, callConfirmMode:"ask", silentMessages:false, messageTimestamps:false, messageTimestampsEdit:true, messageTimestamps24h:true,
         bypassGates:false, bypassGatesNsfw:true, bypassGatesSpoilers:true, textTransforms:false, textTransformsAuto:"none",
-        hideCosmetics:false, hideCosmeticsDecorations:true, hideCosmeticsEffects:true, hideCosmeticsNameplates:true, hideCosmeticsTags:true, hideCosmeticsDisplayNameFonts:false,
+        hideCosmetics:false, hideCosmeticsDecorations:true, hideCosmeticsEffects:true, hideCosmeticsNameplates:true, hideCosmeticsTags:true,
         saveMediaAssets:false, roleMembers:false,
         reduceAnimations:false, reduceAnimationsBurst:true, reduceAnimationsTyping:true, externalBrowser:false,
         pinnedFeatures:"", recentFeatures:"",
@@ -297,7 +297,7 @@
     let DEFAULT_SETTINGS = null;
     function defaultSettings() {
         return DEFAULT_SETTINGS || (DEFAULT_SETTINGS = Object.freeze({
-            debugLog: false, crashScreen: true, masterPause: false, betaFeatures: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
+            debugLog: true, reportDevice: true, reportMemory: true, reportSettings: true, reportDebugLog: true, reportThreads: true, reportLogcat: true, reportLogcatBettercordOnly: false, reportLogcatFilterNoise: true, crashScreen: true, masterPause: false, picker: false, voice: false, copyBios: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
             noTyping: false, quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false,
             jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize: false, pastelAll: false, pastelContent: false, platformIndicators: false, piDmHeader: true, piUserList: true, piProfile: true, piHideMobile: true, reviewDB: false, reviewWarning: true, readAll: false, readAllMode: "guilds",
             quests: false, questsSafeMode: true, questsVideo: true, questsPlay:false, questsActivity: false, questsEnroll: true, questsEnrollScope: "eligible", questsAutoClaim: false, questsPriority: "expiring", questsNotifyDone: true, questsSkippedIds: "", questsWebSimultaneous: true, questsWebAutoEnroll: false, questsHumanMode: true, questsHumanBreakPreset: "short", questsHumanBreakMinSec: 20, questsHumanBreakMaxSec: 60, questsHumanBreakEvery: "normal", questsHumanPacing: "balanced",
@@ -314,7 +314,7 @@
             silentDeleteDms: false, cleanLinks: false, cleanLinksSend: true, cleanLinksCopy: true, cleanLinksOpen: true, hideUpsells: false, hideUpsellsPopups: true, hideUpsellsShop: true, hideUpsellsProfile: true, hideUpsellsKeepGetNitro: true, hideUpsellsCoachmarks: true, localBookmarks: false, partialCopy: false,
             callConfirm: false, callConfirmMode: "ask", silentMessages: false, messageTimestamps: false, messageTimestampsEdit: true, messageTimestamps24h: true,
             bypassGates: false, bypassGatesNsfw: true, bypassGatesSpoilers: true, textTransforms: false, textTransformsAuto: "none",
-            hideCosmetics: false, hideCosmeticsDecorations: true, hideCosmeticsEffects: true, hideCosmeticsNameplates: true, hideCosmeticsTags: true, hideCosmeticsDisplayNameFonts: false,
+            hideCosmetics: false, hideCosmeticsDecorations: true, hideCosmeticsEffects: true, hideCosmeticsNameplates: true, hideCosmeticsTags: true,
             saveMediaAssets: false, roleMembers: false,
             reduceAnimations: false, reduceAnimationsBurst: true, reduceAnimationsTyping: true, externalBrowser: false,
             pinnedFeatures: "", recentFeatures: "",
@@ -625,6 +625,15 @@
         return descriptor && "value" in descriptor ? descriptor.value : undefined;
     };
     const owns = (obj, key) => obj != null && Object.prototype.hasOwnProperty.call(obj, key);
+    function safeDefineProperty(obj, key, desc) {
+        if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return false;
+        try {
+            const cur = Object.getOwnPropertyDescriptor(obj, key);
+            if (cur && cur.configurable === false) return false;
+            Object.defineProperty(obj, key, desc);
+            return true;
+        } catch (_) { return false; }
+    }
     const safeJsonParse = (text, fallback) => {
         if (typeof text !== "string" || !text) return fallback;
         try { return JSON.parse(text); } catch (_) { return fallback; }
@@ -905,7 +914,7 @@
             settings[key] = clean; dirty.add(key); save(); notify(key); return true;
         }
         // Troubleshooting (About): Debug logging, crash screen, and master pause belong to Bettercord itself, not to a feature.
-        if (key === "debugLog" || key === "crashScreen" || key === "masterPause") {
+        if (key === "debugLog" || key === "crashScreen" || key === "masterPause" || key.startsWith("report")) {
             if (typeof value !== "boolean") return false;
             if (settings[key] === value && status.storage !== "loading" && status.storage !== "waiting") return true;
             settings[key] = value; dirty.add(key); save(); notify(key);
@@ -914,7 +923,7 @@
                 if (features.customThemes || features.amoledPreset || features.materialYou) customThemesApply();
                 if (features.customAddons) customAddonsSyncLifecycle();
             } else if (key === "debugLog") { if (value) debugLogStart(); else debugLogStop(); }
-            else diagCall(value ? "screen:on" : "screen:off").catch(() => {});
+            else if (key === "crashScreen") diagCall(value ? "screen:on" : "screen:off").catch(() => {});
             return true;
         }
         if (!owns(settings, key) || !features[featureFor(key)]) return false;
@@ -1307,7 +1316,6 @@
                 if (loaded.lastRevision && loaded.lastRevision !== revision) {
                     safeModeState.active = false;
                     diagCall("safemode:clear").catch(() => {});
-                    if (loaded.debugLog === true) { loaded.debugLog = false; dirty.add("debugLog"); }
                     dlog("I", "settings", "updated from " + loaded.lastRevision + " to " + revision + "; cleared safe mode");
                 }
                 migrateSettings(loaded);
@@ -1884,65 +1892,10 @@
         const on = keys.filter(key => settings[key]).length;
         return keys.length ? tr("{on} of {total} features on. Turn them on or off in Features.", {on, total:keys.length}) : tr("No features were patched in.");
     }
-    function safeRequire(id) {
-        try { return typeof global.__r === "function" ? global.__r(id) : null; } catch (_) { return null; }
-    }
-    // #55 Project Phoenix bridge (opt-in via settings.betaFeatures, off by default on 357.17).
-    const phoenixBridge = {
-        launchStateMod: null,
-        phoenixActive: false,
-        fallbackActive: false,
-        lastProbe: null,
-        probe(force) {
-            if (!force && this.lastProbe && Date.now() - this.lastProbe.ts < 5000) return this.lastProbe;
-            try {
-                let nativeState = null;
-                const mod = this.launchStateMod || (this.launchStateMod = safeRequire(17453));
-                if (mod && typeof mod.getPhoenixLaunchNativeState === "function") {
-                    try { nativeState = mod.getPhoenixLaunchNativeState(); } catch (_) { void _; }
-                }
-                const cfg = inspectedExport(16092, "SETTING_RENDERER_CONFIG");
-                const list = SettingsList || (SettingsList = resolveSettingsList());
-                const builders = safeRequire(12030);
-                this.phoenixActive = !!(nativeState && (nativeState.shouldLaunchPhoenix || nativeState.isPhoenixInstalled));
-                this.fallbackActive = !(cfg && cfg.ACCOUNT && list && builders && typeof builders.createList === "function");
-                this.lastProbe = {
-                    ts: Date.now(),
-                    version: DISCORD_VERSION,
-                    revision,
-                    phoenixActive: this.phoenixActive,
-                    fallbackActive: this.fallbackActive,
-                    hasConfig: !!(cfg && cfg.ACCOUNT),
-                    hasSettingsList: !!list,
-                    hasCreateList: !!(builders && typeof builders.createList === "function"),
-                    hasLaunchState: !!nativeState,
-                    nativeState: nativeState || null
-                };
-                return this.lastProbe;
-            } catch (e) {
-                dlog("W", "phoenix", e);
-                return this.lastProbe;
-            }
-        }
-    };
-    function resolveSettingsList() {
-        let list = inspectedExport(16257, "SettingsList");
-        if (!list) {
-            const mod = safeRequire(16257);
-            if (mod) list = mod.SettingsList || mod.SearchableSettingsList || mod.default || null;
-        }
-        return list || null;
-    }
-    function resolveSettingsConfig(exports) {
-        if (!exports || typeof exports !== "object") return null;
-        if (exports.SETTING_RENDERER_CONFIG && exports.SETTING_RENDERER_CONFIG.ACCOUNT) return exports.SETTING_RENDERER_CONFIG;
-        if (exports.default && exports.default.ACCOUNT) return exports.default;
-        return exports.SETTING_RENDERER_CONFIG || null;
-    }
     function settingsPage(sections) {
         const node = { type: "list", sections };
         return function BettercordSettingsPage() {
-            const List = SettingsList || (SettingsList = resolveSettingsList());
+            const List = SettingsList || (SettingsList = inspectedExport(16257, "SettingsList"));
             return React && List ? el(List, { node }) : null;
         };
     }
@@ -2647,45 +2600,24 @@
     }
     function openSimpleSheet(key, title, options) {
         const ui = reviewUI();
-        if (!Array.isArray(options) || !options.length) return false;
+        if (typeof ui.simpleSheet !== "function" || !Array.isArray(options) || !options.length) return false;
         const sheetKey = key || "BettercordSimpleSheet";
-        const mapped = options.map(o => ({
-            label: o.label,
-            IconComponent: o.IconComponent,
-            isDestructive: !!o.isDestructive,
-            onPress: typeof o.onPress === "function" ? () => {
-                try { return o.onPress(); } catch (e) { dlog("W", "simpleSheet", e); }
-            } : () => {}
-        }));
-        if (typeof ui.simpleSheet === "function") {
-            try {
-                ui.simpleSheet({
-                    key: sheetKey,
-                    header: {
-                        title: String(title || ""),
-                        onClose: () => hideReviewSheet(ui, sheetKey)
-                    },
-                    options: mapped
-                });
-                return true;
-            } catch (e) { dlog("W", "simpleSheet", e); }
-        }
-        if (typeof ui.openAlert === "function" && React && RN && RN.View) {
-            try {
-                const Press = RN.Pressable || RN.TouchableOpacity || RN.View, Text = inspectedExport(5692, "Text") || RN.Text;
-                ui.openAlert(sheetKey, {
-                    title: String(title || ""),
-                    children: el(RN.View, {style:{gap:6, paddingTop:4}}, mapped.map((o, idx) =>
-                        el(Press, {key:idx, onPress:() => { try { hideReviewSheet(ui, sheetKey); } catch (_) { void _; } o.onPress(); },
-                            style:{flexDirection:"row", alignItems:"center", gap:12, paddingVertical:11, paddingHorizontal:12, borderRadius:14, backgroundColor:"#4e50582e"}},
-                            o.IconComponent ? el(o.IconComponent, {size:"sm", color:o.isDestructive ? "#f23f43" : undefined}) : null,
-                            el(Text, {style:{fontSize:15, fontWeight:"500", color:o.isDestructive ? "#f23f43" : "#f2f3f5"}}, String(o.label || ""))))),
-                    confirmText: tr("Close")
-                });
-                return true;
-            } catch (e) { dlog("W", "simpleSheet.fallback", e); }
-        }
-        return false;
+        ui.simpleSheet({
+            key: sheetKey,
+            header: {
+                title: String(title || ""),
+                onClose: () => hideReviewSheet(ui, sheetKey)
+            },
+            options: options.map(o => ({
+                label: o.label,
+                IconComponent: o.IconComponent,
+                isDestructive: !!o.isDestructive,
+                onPress: typeof o.onPress === "function" ? () => {
+                    try { return o.onPress(); } catch (e) { dlog("W", "simpleSheet", e); }
+                } : () => {}
+            }))
+        });
+        return true;
     }
     function openPresetsSheet() {
         const avail = new Set(availablePresetMeta().map(entry => entry[0]));
@@ -2715,30 +2647,34 @@
         featureListChanged();
     }
     const FEATURE_BAR_DARK = {bar:{flexDirection:"row", alignItems:"center", gap:8, paddingTop:10, paddingHorizontal:4},
-        pill:{flexDirection:"row", alignItems:"center", gap:6, height:32, paddingLeft:10, paddingRight:12, borderRadius:16, backgroundColor:"#4e50584d"},
-        done:{flexDirection:"row", alignItems:"center", gap:6, height:32, paddingLeft:10, paddingRight:12, borderRadius:16, backgroundColor:"#5865f2"},
-        actionRow:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8, paddingTop:8, paddingHorizontal:2, paddingBottom:2},
-        countPill:{flexDirection:"row", alignItems:"center", gap:5, height:28, paddingHorizontal:10, borderRadius:14, backgroundColor:"#23a55a26"},
-        chipRow:{flexDirection:"row", gap:8, paddingTop:6, paddingHorizontal:2, paddingBottom:4},
-        filterChip:{flexDirection:"row", alignItems:"center", gap:5, height:30, paddingHorizontal:11, borderRadius:15, backgroundColor:"#4e50584d"},
-        filterActive:{flexDirection:"row", alignItems:"center", gap:5, height:30, paddingHorizontal:11, borderRadius:15, backgroundColor:"#5865f2"},
+        pill:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingLeft:12, paddingRight:14, paddingVertical:6, borderRadius:18, backgroundColor:"#4e50584d"},
+        done:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingLeft:12, paddingRight:14, paddingVertical:6, borderRadius:18, backgroundColor:"#5865f2"},
+        actionRow:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8, paddingTop:8, paddingHorizontal:2, paddingBottom:2},
+        countPill:{flexDirection:"row", alignItems:"center", gap:5, minHeight:30, paddingHorizontal:10, paddingVertical:4, borderRadius:15, backgroundColor:"#23a55a26"},
+        countText:{color:"#45d483", fontSize:12, fontWeight:"700"},
+        chipRow:{flexDirection:"row", gap:8, paddingTop:6, paddingHorizontal:2, paddingBottom:4, alignItems:"center"},
+        filterChip:{flexDirection:"row", alignItems:"center", gap:5, minHeight:36, paddingHorizontal:12, paddingVertical:6, borderRadius:18, flexShrink:0, backgroundColor:"#4e50584d"},
+        filterActive:{flexDirection:"row", alignItems:"center", gap:5, minHeight:36, paddingHorizontal:12, paddingVertical:6, borderRadius:18, flexShrink:0, backgroundColor:"#5865f2"},
+        chipText:{color:"#f2f3f5", fontSize:12, fontWeight:"600"},
         eye:{width:36, height:36, borderRadius:18, alignItems:"center", justifyContent:"center", backgroundColor:"#5865f229"},
         eyeOff:{width:36, height:36, borderRadius:18, alignItems:"center", justifyContent:"center", borderWidth:1.5, borderColor:"#4e5058", backgroundColor:"transparent"},
         starOn:{width:36, height:36, borderRadius:18, alignItems:"center", justifyContent:"center", backgroundColor:"#faa61a29"},
         eyeIcon:{color:"#949cf7"}, eyeOffIcon:{color:"#80848e"}, starIcon:{color:"#faa61a"}};
     function useFeatureBarStyles() {
         return useThemed("featureBar", c => ({bar:FEATURE_BAR_DARK.bar,
-            pill:Object.assign({}, FEATURE_BAR_DARK.pill, {backgroundColor:c.BACKGROUND_MOD_SUBTLE}),
+            pill:Object.assign({}, FEATURE_BAR_DARK.pill, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"}),
             done:Object.assign({}, FEATURE_BAR_DARK.done, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
             actionRow:FEATURE_BAR_DARK.actionRow,
-            countPill:FEATURE_BAR_DARK.countPill,
+            countPill:Object.assign({}, FEATURE_BAR_DARK.countPill, {backgroundColor:c.BACKGROUND_FEEDBACK_POSITIVE || c.BACKGROUND_MOD_SUBTLE || "#23a55a26"}),
+            countText:Object.assign({}, FEATURE_BAR_DARK.countText, {color:c.TEXT_POSITIVE || "#23a55a"}),
             chipRow:FEATURE_BAR_DARK.chipRow,
-            filterChip:Object.assign({}, FEATURE_BAR_DARK.filterChip, {backgroundColor:c.BACKGROUND_MOD_SUBTLE}),
+            filterChip:Object.assign({}, FEATURE_BAR_DARK.filterChip, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"}),
             filterActive:Object.assign({}, FEATURE_BAR_DARK.filterActive, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
-            eye:Object.assign({}, FEATURE_BAR_DARK.eye, {backgroundColor:c.TOGGLEBUTTON_BACKGROUND_SELECTED || c.MENTION_BACKGROUND}),
-            eyeOff:Object.assign({}, FEATURE_BAR_DARK.eyeOff, {borderColor:c.BORDER_STRONG || c.BACKGROUND_MOD_STRONG}),
+            chipText:Object.assign({}, FEATURE_BAR_DARK.chipText, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            eye:Object.assign({}, FEATURE_BAR_DARK.eye, {backgroundColor:c.TOGGLEBUTTON_BACKGROUND_SELECTED || c.MENTION_BACKGROUND || "#5865f229"}),
+            eyeOff:Object.assign({}, FEATURE_BAR_DARK.eyeOff, {borderColor:c.BORDER_STRONG || c.BACKGROUND_MOD_STRONG || "#4e5058"}),
             starOn:FEATURE_BAR_DARK.starOn,
-            eyeIcon:{color:c.ICON_BRAND || c.TEXT_BRAND}, eyeOffIcon:{color:c.ICON_MUTED || c.TEXT_MUTED}, starIcon:FEATURE_BAR_DARK.starIcon}), FEATURE_BAR_DARK);
+            eyeIcon:{color:c.ICON_BRAND || c.TEXT_BRAND || "#949cf7"}, eyeOffIcon:{color:c.ICON_MUTED || c.TEXT_MUTED || "#80848e"}, starIcon:FEATURE_BAR_DARK.starIcon}), FEATURE_BAR_DARK);
     }
     // 2-row toolbar under the search bar: always-visible action row + horizontal filter strip.
     function FeatureFilterBar() {
@@ -2750,6 +2686,8 @@
         const edit = featureList.edit;
         const keys = Object.keys(FEATURE_ICONS).filter(key => features[key]);
         const onCount = keys.filter(key => settings[key]).length;
+        const defMap = defaultSettings();
+        const modCount = keys.filter(key => Boolean(settings[key]) !== Boolean(defMap[key])).length;
         const pinCount = pinnedFeatureKeys().length;
         const recentCount = recentFeatureKeys().length;
         const newCount = keys.filter(key => NEW_FEATURES.has(key)).length;
@@ -2757,10 +2695,10 @@
         const betterCount = keys.filter(key => /^better[A-Z]/.test(key)).length;
         const riskyCount = keys.filter(key => !!RISKY_FEATURES[key]).length;
         const allExpanded = FEATURE_GROUPS.every(([g]) => featureList.expanded.has(g));
-        const chip = (key, label, active, onPress, Icon) => el(Press, {key, onPress, accessibilityRole:"button", accessibilityState:{selected:active}, style:active ? s.filterActive : s.filterChip},
-            Icon ? el(Icon, {size:"xxs", color:active ? "#ffffff" : undefined}) : null,
-            Text ? el(Text, {variant:"text-xs/semibold", color:active ? "always-white" : "text-strong", style:active ? {color:"#ffffff"} : undefined}, label) :
-                el(RN.Text, {style:{color:active ? "#ffffff" : "#f2f3f5", fontSize:12, fontWeight:"600"}}, label));
+        const chip = (key, label, active, onPress, Icon) => el(Press, {key, onPress, hitSlop:{top:6, bottom:6, left:2, right:2}, accessibilityRole:"button", accessibilityState:{selected:active}, style:active ? s.filterActive : s.filterChip},
+            Icon ? el(Icon, {size:"xxs", color:active ? "#ffffff" : (s.chipText && s.chipText.color)}) : null,
+            Text ? el(Text, {variant:"text-xs/semibold", color:active ? "always-white" : "text-strong", style:active ? {color:"#ffffff", fontSize:12} : {fontSize:12}}, label) :
+                el(RN.Text, {style:active ? {color:"#ffffff", fontSize:12, fontWeight:"600"} : s.chipText}, label));
         const hasFilter = featureList.status !== "all" || featureList.category !== "all" || !!featureSearch.query.trim();
         const showCats = catsOpen || featureList.category !== "all";
         const activeCatMeta = featureList.category !== "all" ? FEATURE_GROUPS.find(g => g[0] === featureList.category) : null;
@@ -2768,6 +2706,7 @@
         const pills = [
             chip("st-all", tr("All ({n})", {n:keys.length}), featureList.status === "all" && featureList.category === "all", () => { featureList.category = "all"; setFeatureFilterStatus("all"); }),
             chip("st-on", tr("On ({n})", {n:onCount}), featureList.status === "on", () => setFeatureFilterStatus(featureList.status === "on" ? "all" : "on"), bcIcon(7549, "CheckmarkSmallIcon")),
+            modCount > 0 ? chip("st-mod", tr("Modified ({n})", {n:modCount}), featureList.status === "modified", () => setFeatureFilterStatus(featureList.status === "modified" ? "all" : "modified"), bcIcon(10514, "SettingsIcon")) : null,
             chip("act-cats", catBtnLbl, showCats, () => setCatsOpen(v => !v), bcIcon(9876, "ChevronSmallDownIcon")),
             betterCount > 0 ? chip("st-better", tr("Better X ({n})", {n:betterCount}), featureList.status === "better", () => setFeatureFilterStatus(featureList.status === "better" ? "all" : "better"), bcIcon(17524, "SparklesIcon")) : null,
             betaCount > 0 ? chip("st-beta", tr("Beta ({n})", {n:betaCount}), featureList.status === "beta", () => setFeatureFilterStatus(featureList.status === "beta" ? "all" : "beta"), bcIcon(17524, "SparklesIcon")) : null,
@@ -2787,7 +2726,7 @@
         return el(RN.View, {key:"filters"},
             el(RN.View, {key:"act-row", style:s.actionRow},
                 el(RN.View, {style:s.countPill},
-                    el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, tr("{on}/{total} active", {on:onCount, total:keys.length}))),
+                    el(RN.Text, {style:s.countText}, tr("{on}/{total} active", {on:onCount, total:keys.length}))),
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6, flexWrap:"wrap", justifyContent:"flex-end", flex:1}},
                     chip("act-jump", tr("Quick Jump"), false, () => openBettercordQuickJump(null), bcIcon(17524, "SparklesIcon")),
                     featureList.status === "all" && featureList.category === "all" && !featureSearch.query.trim() ?
@@ -2805,10 +2744,10 @@
         const EyeIcon = hidden ? bcIcon(7346, "EyeSlashIcon") : bcIcon(7348, "EyeIcon");
         const StarIcon = bcIcon(9827, "StarIcon");
         return el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
-            el(Press, {onPress:() => setFeaturePinned(props.feature, !pinned), style:pinned ? s.starOn : s.eyeOff, hitSlop:{top:4, bottom:4, left:4, right:4},
+            el(Press, {onPress:() => setFeaturePinned(props.feature, !pinned), style:pinned ? s.starOn : s.eyeOff, hitSlop:{top:6, bottom:6, left:6, right:6},
                 accessibilityRole:"switch", accessibilityState:{checked:pinned}, accessibilityLabel:tr(pinned ? "Unpin" : "Pin") + ": " + props.label},
                 el(StarIcon, {size:"sm", color:pinned ? s.starIcon.color : s.eyeOffIcon.color})),
-            el(Press, {onPress:() => setFeatureHidden(props.feature, !hidden), style:hidden ? s.eyeOff : s.eye, hitSlop:{top:4, bottom:4, left:4, right:4},
+            el(Press, {onPress:() => setFeatureHidden(props.feature, !hidden), style:hidden ? s.eyeOff : s.eye, hitSlop:{top:6, bottom:6, left:6, right:6},
                 accessibilityRole:"switch", accessibilityState:{checked:!hidden}, accessibilityLabel:tr(hidden ? "Show" : "Hide") + ": " + props.label},
                 popIn(hidden ? "eye:off" : "eye:on", el(EyeIcon, {size:"sm", color:hidden ? s.eyeOffIcon.color : s.eyeIcon.color}))));
     }
@@ -2824,7 +2763,7 @@
         return function BettercordFeaturesPage() {
             useFeatureSearch(); useSettings(); useLanguage();
             React.useEffect(() => () => { featureSearch.query = ""; featureSearch.cache = null; featureList.edit = false; featureList.open = false; featureList.status = "all"; featureList.category = "all"; }, []);
-            const List = SettingsList || (SettingsList = resolveSettingsList());
+            const List = SettingsList || (SettingsList = inspectedExport(16257, "SettingsList"));
             if (!React || !List) return null;
             if (!header) header = el(RN.View, {key:"bettercord-header"}, el(SafeModeBanner, {key:"safemode"}), el(ReloadBanner, {key:"reload"}), el(FeatureSearchBar, {key:"search"}), el(FeatureFilterBar, {key:"filters"}), el(FeatureListBar, {key:"bar"}));
             const query = featureSearch.query.trim(), ids = query ? featureMatches(query) : null, edit = featureList.edit;
@@ -2832,7 +2771,7 @@
             const st = featureList.status, cat = featureList.category;
             const useAccordion = !edit && !ids && st === "all" && cat === "all";
             const expSig = useAccordion ? Array.from(featureList.expanded).sort().join(",") : "*";
-            const onSig = st === "on" || st === "off" || (useAccordion && featureList.expanded.size > 0) ? Object.keys(FEATURE_ICONS).filter(k => settings[k]).join(",") : "";
+            const defMap = defaultSettings(), onSig = st === "on" || st === "off" || st === "modified" || (useAccordion && featureList.expanded.size > 0) ? Object.keys(FEATURE_ICONS).filter(k => settings[k]).join(",") : "";
             const signature = (edit ? "e" : "v") + "|" + (query ? "q" : "") + "|" + st + "|" + cat + "|" + expSig + "|" + hidden.join(",") + "|" + pinned.join(",") + "|" + (st === "recent" ? recent.join(",") : "") + "|" + (open ? 1 : 0) + "|" + onSig;
             if (built && built.signature === signature && built.ids === ids) return el(List, {node:built.node});
             const matchesFilter = id => {
@@ -2840,6 +2779,7 @@
                 if (ids && !ids.has(id)) return false;
                 if (st === "on" && !settings[k]) return false;
                 if (st === "off" && settings[k]) return false;
+                if (st === "modified" && Boolean(settings[k]) === Boolean(defMap[k])) return false;
                 if (st === "better" && !/^better[A-Z]/.test(k)) return false;
                 if (st === "beta" && !BETA_FEATURES.has(k)) return false;
                 if (st === "recent" && recent.indexOf(k) < 0) return false;
@@ -3188,6 +3128,31 @@
                     el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, scope)) : null),
             el(RN.View, {style:{flex:1}}, el(InnerPage, props.innerProps || {})));
     }
+    function resolveSettingsList() {
+        const exports = inspectedExport(16257);
+        const mod = exports && (exports.SettingsList || exports.SearchableSettingsList || exports.default);
+        if (mod) SettingsList = mod;
+        return SettingsList;
+    }
+    const phoenixBridge = {
+        launchStateMod: null,
+        phoenixActive: false,
+        fallbackActive: false,
+        probe() {
+            const mod = this.launchStateMod || inspectedExport(17453);
+            if (mod) this.launchStateMod = mod;
+            const st = mod && (mod.default || mod);
+            this.phoenixActive = !!(st && (st.isPhoenixActive || st.phoenixActive || (typeof st.isPhoenix === "function" && st.isPhoenix())));
+            this.fallbackActive = !this.phoenixActive;
+            return this;
+        },
+    };
+    function resolveSettingsConfig(exports) {
+        if (!exports) return null;
+        if (exports.SETTING_RENDERER_CONFIG && typeof exports.SETTING_RENDERER_CONFIG === "object") return exports.SETTING_RENDERER_CONFIG;
+        if (exports.default && typeof exports.default === "object" && exports.default.ACCOUNT) return exports.default;
+        return null;
+    }
     function nativeRegistry(registry) {
         if (!registry || !registry.ACCOUNT || registry.BETTERCORD_GENERAL) return registry;
         const next = Object.assign({}, registry);
@@ -3211,10 +3176,7 @@
         link("BETTERCORD_LINK_CHANGES", "What's new", "Changes in each release.", REPO + "/blob/main/CHANGELOG.md", 17524, "SparklesIcon");
         link("BETTERCORD_LINK_ISSUES", "Report a problem", "Opens a new issue on GitHub.", REPO + "/issues/new/choose", 17463, "BugIcon");
         link("BETTERCORD_LINK_SOURCE", "Source code", "Bettercord on GitHub. Free and open source (GPL-3.0).", REPO, 12543, "LinkExternalSmallIcon");
-        next.BETTERCORD_BETA_FEATURES = { type: "toggle", parent: "BETTERCORD_GENERAL", useTitle: () => { useLanguage(); return tr("Beta features (Project Phoenix)"); }, useDescription: () => tr("Opt-in diagnostic bridge and lazy Settings fallback for Project Phoenix UI experiments."), useValue: function () { useSettings("betaFeatures"); return settings.betaFeatures; }, onValueChange: value => { setSetting("betaFeatures", value); if (value) phoenixBridge.probe(); } };
-        next.BETTERCORD_BETA_FEATURES.IconComponent = bcIcon(17524, "SparklesIcon", icon);
-        phoenixBridge.probe();
-        route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS", "BETTERCORD_BETA_FEATURES"]), section("Links", links)], undefined,
+        route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS"]), section("Links", links)], undefined,
             bcIcon(5805, "CircleInformationIcon", icon));
         // The nodes above stay for Discord's settings search; the page itself is the designed About page.
         next.BETTERCORD_GENERAL.screen.getComponent = () => AboutSettings;
@@ -3607,7 +3569,14 @@
         entry.last = msg;
         entry.at = Date.now();
         if (entry.count === 1) {
-            dlog("E", "guard", tag + " threw: " + msg);
+            let stackHint = "";
+            try {
+                if (err && err.stack) {
+                    const frames = String(err.stack).split("\n").slice(1, 3).map(s => s.trim()).filter(Boolean).join(" | ");
+                    if (frames) stackHint = " @ " + frames.slice(0, 160);
+                }
+            } catch (_) { void _; }
+            dlog("E", "guard", tag + " threw: " + msg + stackHint);
             notify("diag");
         } else if (entry.count === HOOK_BREAKER_LIMIT && !entry.tripped) {
             entry.tripped = true;
@@ -4134,7 +4103,7 @@
         dlog("I", "bettercord", toClipboard ? "logs copied" : "logs exported");
         if (settings.debugLog) dlogSummary();
         debugLog.dirty = debugLog.dirty || settings.debugLog;
-        debugLogFlush().then(() => diagCall("report")).then(text => {
+        debugLogFlush().then(() => diagCall("report", JSON.stringify({device:settings.reportDevice!==false,memory:settings.reportMemory!==false,settings:settings.reportSettings!==false,debugLog:settings.reportDebugLog!==false,threads:settings.reportThreads!==false,logcat:settings.reportLogcat!==false,logcatBettercordOnly:!!settings.reportLogcatBettercordOnly,logcatFilterNoise:settings.reportLogcatFilterNoise!==false}))).then(text => {
             if (typeof text !== "string" || !text) throw new Error("empty report");
             const copy = () => {
                 (reviewUI().clipboard || RN.Clipboard).setString(text);
@@ -4185,14 +4154,24 @@
                 icon:rowIcon(5801, "CopyIcon"), disabled:!!busy, onPress:() => debugLogExport(true)}) : null,
             Row ? el(Row, {key:"clear", label:tr("Clear logs"), subLabel:tr("Removes the recorded logs and the last crash."),
                 icon:rowIcon(5808, "TrashIcon"), onPress:debugLogClear}) : null,
-            Row && settings.betaFeatures ? el(Row, {key:"phoenix-probe", label:tr("Project Phoenix Diagnostic"),
-                subLabel:(() => { const p = phoenixBridge.lastProbe || phoenixBridge.probe(); return p ? ((p.phoenixActive ? "Phoenix" : "Stock") + " \u00b7 cfg:" + (p.hasConfig ? "ok" : "fallback") + " \u00b7 list:" + (p.hasSettingsList ? "ok" : "miss") + " \u00b7 createList:" + (p.hasCreateList ? "ok" : "miss")) : tr("Tap to probe Phoenix launch state"); })(),
-                icon:rowIcon(17524, "SparklesIcon"),
-                onPress:() => { haptic("SELECTION"); const p = phoenixBridge.probe(); reviewToast(ui, p && p.phoenixActive ? tr("Phoenix active") : tr("Phoenix probe refreshed"), bcIcon(17524, "SparklesIcon")); }}) : null,
             Row && debugLog.runtimeErrors.size > 0 ? el(Row, {key:"guard-reset", label:tr("Reset Hook Guards"),
                 subLabel:tr("Clears tripped circuit breakers and re-enables guarded hooks."),
                 icon:rowIcon(13185, "ArrowsUpDownIcon"),
                 onPress:() => { haptic("IMPACT_LIGHT"); resetRuntimeErrors(); reviewToast(ui, tr("Hook guards reset"), bcIcon(7583, "CircleCheckIcon")); }}) : null);
+    }
+    function reportSectionsGroup(ui) {
+        const Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        if (!Switch) return null;
+        const tog = (k, label, sub) => el(Switch, {key:k, label:tr(label), subLabel:sub ? tr(sub) : undefined, value:!!settings[k], onValueChange:v => setSetting(k, v)});
+        return el(Group, {key:"report-sections", title:tr("Report sections & logcat filters")},
+            tog("reportDevice", "Device & Display", "Phone model, Android build, screen metrics."),
+            tog("reportMemory", "Memory & Storage", "RAM, heap, storage, battery & data saver."),
+            tog("reportSettings", "Bettercord Settings", "Active Bettercord toggles & options."),
+            tog("reportDebugLog", "Bettercord Debug Log", "Recorded Bettercord events & Web Runner errors."),
+            tog("reportThreads", "Threads", "Active JVM thread stack traces."),
+            tog("reportLogcat", "System Logcat", "Android process log output."),
+            tog("reportLogcatFilterNoise", "Strip Logcat driver spam", "Hides repetitive Kumiho, AdrenoVK, CCodec, VRI & PlayCore lines."),
+            tog("reportLogcatBettercordOnly", "Bettercord-only Logcat", "Keep only Bettercord, Hermes, ReactNativeJS & crash lines."));
     }
     const ABOUT_DARK = {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:20, alignItems:"center", gap:6},
         logo:{width:64, height:64, borderRadius:32, alignItems:"center", justifyContent:"center", backgroundColor:"#5865f2", marginBottom:6},
@@ -4224,11 +4203,8 @@
             el(RN.View, {key:"hero", style:s.hero},
                 el(RN.View, {style:{alignItems:"center", gap:6}, accessible:true},
                     popIn("logo", el(RN.View, {style:s.logo}, el(Sparkles, {size:"lg", color:"#ffffff"}))),
-                    el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
-                        text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
-                        /-beta/i.test(revision) ? el(RN.View, {style:{paddingHorizontal:8, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}},
-                            el(RN.Text, {style:{color:"#c59bff", fontSize:11, fontWeight:"700"}}, "BETA")) : null),
-                    text(tr("For Discord {version}", {version:DISCORD_VERSION}) + (settings.betaFeatures ? " \u00b7 Phoenix Bridge" : ""), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
+                    text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
+                    text(tr("For Discord {version}", {version:DISCORD_VERSION}), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
                 el(RN.View, {style:{alignSelf:"stretch", gap:8, marginTop:12}},
                     text(keys.length ? tr("{on} of {total} turned on", {on, total:keys.length}) : tr("No features were patched in."), "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:15, fontWeight:"600"}),
                     keys.length ? el(BettercordProgress, {key:"bar", value:on / keys.length}) : null)),
@@ -4239,6 +4215,7 @@
                         "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:16, fontWeight:"600"}),
                     text(aboutText(), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14}))),
             el(Group, {key:"tools", title:tr("Tools & Settings")},
+                keys.length > 0 ? navRow("search-all", tr("Search all features ({n})", {n:keys.length}), tr("Filter by keyword, category, or modified toggles."), "BETTERCORD_PLUGINS", 7465, "MagnifyingGlassIcon") : null,
                 navRow("lang", "Language", languageLabel(settings.language), "BETTERCORD_LANGUAGE", 14323, "LanguageIcon"),
                 navRow("backup", "Backup and restore", backup.last ? backupAgo() : tr("Save your settings or bring them back."), "BETTERCORD_BACKUP", 13185, "ArrowsUpDownIcon"),
                 Row ? el(Row, {key:"restart", label:tr("Restart Discord now"), subLabel:tr("Saves settings and cleanly reloads Bettercord."), icon:rowIcon(13185, "ArrowsUpDownIcon"), onPress:reopenDiscord}) : null),
@@ -4248,6 +4225,7 @@
                 linkRow("source", "Source code", "Bettercord on GitHub. Free and open source (GPL-3.0).", REPO, 12543, "LinkExternalSmallIcon"),
                 linkRow("support", "Support Bettercord", "Voluntary tips on Ko-fi (0% fee) — everything stays free.", "https://ko-fi.com/kpatch", 9827, "StarIcon")),
             troubleshootingGroup(ui),
+            reportSectionsGroup(ui),
             footnote("note", "Nothing is tracked, and everything works offline except the features that say they use a service.")];
         return settingsBody(ui, groups);
     }
@@ -4552,7 +4530,6 @@
     }
     function settingsSections(orig, self, args) {
         const config = args[0];
-        phoenixBridge.probe();
         if (!status.menu || !config || !Array.isArray(config.sections)) return orig.apply(self, args);
         const index = config.sections.findIndex(s => s && Array.isArray(s.settings) && s.settings.includes("ACCOUNT"));
         if (index < 0 || config.sections.some(s => s && Array.isArray(s.settings) && s.settings.includes("BETTERCORD_HUB"))) return orig.apply(self, args);
@@ -5420,7 +5397,7 @@
             let restored = 0, changed = deleted.size > 0 || edits.size > 0 || !text, saved = null;
             if (text) {
                 if (text.length > ARCHIVE_BYTES) throw new Error("Archive too large");
-                saved = JSON.parse(text);
+                try { saved = JSON.parse(text); } catch (_) { saved = null; changed = true; }
                 if (saved.version !== 1 || !Array.isArray(saved.messages) || saved.messages.length > MAX_DELETED) throw new Error("Invalid archive");
                 if (saved.accountId !== accountId) changed = true;
                 else saved.messages.forEach(entry => {
@@ -6757,7 +6734,7 @@
         // viewState for tag ... for updateLayout" the moment the pill appeared), so these Views always stay real.
         return el(RN.View,{style:READ_ALL_OUTER_STYLE,collapsable:false,onLayout:trace ? readAllRowLayout : undefined},
             el(RN.Pressable,{accessibilityRole:"button",accessibilityLabel:tr("Read all"),accessibilityHint:tr("Hold to choose"),
-                hitSlop:6,onPress:readAllPress,onLongPress:readAllChooser,delayLongPress:350,collapsable:false,onLayout:trace ? readAllPillLayout : undefined,
+                hitSlop:{top:9,bottom:9,left:6,right:6},onPress:readAllPress,onLongPress:readAllChooser,delayLongPress:350,collapsable:false,onLayout:trace ? readAllPillLayout : undefined,
                 style:({pressed}) => [READ_ALL_PILL_BASE,styles.pill,
                     pressed ? styles.pressed : null,pressed ? READ_ALL_PRESSED_SCALE : null]},
                 done ? popIn("done",el(bcIcon(7549,"CheckmarkSmallIcon"),{size:"xs",color:styles.text && styles.text.color})) :
@@ -7452,6 +7429,7 @@
             if (expires <= now + 60000 || (quest.skip.get(item.id) || 0) > now) continue;
             const task = questTask(item);
             if (!task && (settings.questsEnrollScope !== "all" || (item.userStatus && item.userStatus.enrolledAt))) continue;
+            if (task && settings.questsSafeMode !== false && (task.kind === "play" || (task.kind === "activity" && !task.mobile))) continue;
             expMap.set(item, Number.isFinite(expires) ? expires : Infinity);
             // A video Quest only plays on screen (questVideo), so in the background it must not hold the one running
             // slot: Play and Activity Quests, which desktop reports while unfocused, go ahead of it instead.
@@ -7543,7 +7521,7 @@
         const task = questTask(item);
         if (!task || (settings.questsSafeMode !== false && (task.kind === "play" || (task.kind === "activity" && !task.mobile)))) {
             if (item && item.id) quest.skip.set(item.id, Date.now() + 10 * 60 * 1000);
-            questStatus("Desktop spoof blocked by Safe Mode — open Web Quest Runner instead.", true);
+            questStatus("Desktop/Activity Quest skipped by Safe Mode — open Web Quest Runner to run it.", false);
             return;
         }
         const entry = {id:item.id, task, generation:quest.generation, name:questName(item)};
@@ -8035,56 +8013,155 @@
     const QUEST_WEB_RUNNER_SCRIPT = "(function(){" +
         "if(window.__bcQuestRunning){return;}" +
         "window.__bcQuestRunning=true;window.__bcQuestStop=false;" +
-        "var TASKS=['WATCH_VIDEO','PLAY_ON_DESKTOP','STREAM_ON_DESKTOP','PLAY_ACTIVITY','WATCH_VIDEO_ON_MOBILE'];" +
+        "var TASKS=['WATCH_VIDEO','PLAY_ON_DESKTOP','PLAY_ON_DESKTOP_V2','STREAM_ON_DESKTOP','STREAM_ON_DESKTOP_V2','PLAY_ACTIVITY','PLAY_ACTIVITY_V2','WATCH_VIDEO_ON_MOBILE'];" +
         "function post(type,data){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:type,data:data}));}catch(_){void _;}}" +
         "function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}" +
         "function describe(e){return e&&e.status?('HTTP '+e.status+(e.body&&e.body.message?' '+e.body.message:'')):(e&&e.message)||String(e);}" +
+        "function isPlay(t){return typeof t==='string'&&t.indexOf('PLAY_ON_DESKTOP')===0;}" +
+        "function isStream(t){return typeof t==='string'&&t.indexOf('STREAM_ON_DESKTOP')===0;}" +
+        "function isActivity(t){return typeof t==='string'&&t.indexOf('PLAY_ACTIVITY')===0;}" +
         "function getReq(){var orig=window.$;try{delete window.$;}catch(_){void _;}var req=window.webpackChunkdiscord_app&&window.webpackChunkdiscord_app.push([[Symbol()],{},function(r){return r;}]);try{if(window.webpackChunkdiscord_app)window.webpackChunkdiscord_app.pop();}catch(_){void _;}if(orig)window.$=orig;return req;}" +
         "function findAny(req,fn){var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;try{if(fn(ex))return ex;}catch(_){void _;}var keys=[];try{keys=Object.keys(ex);}catch(_){keys=[];}for(var k=0;k<keys.length;k++){try{var v=ex[keys[k]];if(v&&(typeof v==='object'||typeof v==='function')&&fn(v))return v;}catch(_){void _;}}}return null;}" +
-        "function isRest(m){return !!m&&(typeof m==='object'||typeof m==='function')&&typeof m.get==='function'&&typeof m.post==='function'&&(typeof m.del==='function'||typeof m.patch==='function'||typeof m.put==='function');}" +
-        "function readToken(req){try{var auth=findAny(req,function(m){return typeof m.getToken==='function'&&(typeof m.getId==='function'||typeof m.isAuthenticated==='function');});if(auth){var t=auth.getToken();if(t)return String(t);}}catch(_){void _;}try{var raw=window.localStorage&&window.localStorage.getItem('token');if(raw)return raw.replace(/^\"|\"$/g,'');}catch(_){void _;}return '';}" +
-        "function makeFetchApi(req){var tok=readToken(req);if(!tok||typeof window.fetch!=='function')return null;function call(method,opts){var u=opts&&opts.url||'';var full=u.indexOf('http')===0?u:('/api/v9'+u);var init={method:method,credentials:'include',headers:{'Authorization':tok,'Content-Type':'application/json'}};if(method!=='GET'&&opts&&opts.body!==undefined)init.body=JSON.stringify(opts.body);return window.fetch(full,init).then(function(r){return r.text().then(function(txt){var b=null;try{b=txt?JSON.parse(txt):null;}catch(_){b={message:txt};}if(!r.ok){var err=new Error('HTTP '+r.status);err.status=r.status;err.body=b;throw err;}return {status:r.status,body:b};});});}return {get:function(o){return call('GET',o);},post:function(o){return call('POST',o);},patch:function(o){return call('PATCH',o);},del:function(o){return call('DELETE',o);}};}" +
-        "function findApi(req){var exact=findAny(req,function(m){return isRest(m)&&(typeof m.getAPIBaseURL==='function'||typeof m.setToken==='function');});if(exact)return exact;var any=findAny(req,isRest);return any||makeFetchApi(req);}" +
-        "function loadMods(){var req=getReq();if(!req||!req.c||Object.keys(req.c).length<10)throw new Error('Discord web is still loading. Wait a moment and tap Run Quests again.');var quests=findAny(req,function(m){return typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function');});var channels=findAny(req,function(m){return typeof m.getSortedPrivateChannels==='function'||(m.__proto__&&typeof m.__proto__.getAllThreadsForParent==='function');});var guilds=findAny(req,function(m){return typeof m.getSFWDefaultChannel==='function'||(typeof m.getAllGuilds==='function'&&typeof m.getGuilds==='function');});var games=findAny(req,function(m){return typeof m.getRunningGames==='function'&&typeof m.getGameForPID==='function';});var streams=findAny(req,function(m){return typeof m.getStreamerActiveStreamMetadata==='function';});var flux=findAny(req,function(m){return typeof m.dispatch==='function'&&typeof m.subscribe==='function'&&typeof m.flushWaitQueue==='function';});var users=findAny(req,function(m){return typeof m.getCurrentUser==='function';});var api=findApi(req);if(!quests)throw new Error('Sign in to discord.com below first, then tap Run Quests.');if(!api||typeof api.post!=='function')throw new Error('Discord web REST API unavailable — reload discord.com below and retry.');return {quests:quests,channels:channels,guilds:guilds,games:games,streams:streams,flux:flux,users:users,api:api};}" +
-        "function tc(q){return q.config&&(q.config.taskConfigV2||q.config.taskConfig);}" +
-        "function questVals(store){if(!store)return [];var q=typeof store.quests==='function'?store.quests():store.quests;if(!q)return [];if(typeof q.values==='function')return Array.from(q.values());if(Array.isArray(q))return q;if(typeof q==='object')return Object.values(q);return [];}" +
-        "function activeList(store){return questVals(store).filter(function(q){var us=q&&q.userStatus;if(!us||!us.enrolledAt||us.completedAt)return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
-        "function availableList(store){return questVals(store).filter(function(q){var us=q&&q.userStatus;if(us&&(us.enrolledAt||us.completedAt))return false;if(new Date(q.config.expiresAt).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
-        "function toState(q){var t=tc(q).tasks;var type=TASKS.find(function(n){return t[n]!=null;});var tEntry=t[type]||{};var need=Number(tEntry.target)||0;var us=q.userStatus||{};var cur=(us.progress&&us.progress[type]&&us.progress[type].value)||us.streamProgressSeconds||0;var appId=(q.config&&q.config.application&&q.config.application.id)||(Array.isArray(tEntry.applications)&&tEntry.applications[0]&&tEntry.applications[0].id)||'';var appName=(q.config&&q.config.application&&q.config.application.name)||(q.config&&q.config.messages&&q.config.messages.gameTitle)||'Game';return {quest:q,type:type,need:need,cur:cur,done:cur>=need,appId:appId,appName:appName,exePath:'',zeroBeats:0,name:(q.config&&q.config.messages&&q.config.messages.questName)||q.id};}" +
-        "function emit(s){post('update',{id:s.quest.id,name:s.name,type:s.type,progress:Math.floor(s.cur),target:s.need,completed:s.done});}" +
-        "function readProgress(res,s){var b=res&&res.body;if(!b)return s.cur;var v=b.progress&&b.progress[s.type]&&b.progress[s.type].value;if(typeof v==='number'&&isFinite(v))return v;if(typeof b.stream_progress_seconds==='number'&&isFinite(b.stream_progress_seconds))return b.stream_progress_seconds;return s.cur;}" +
-        "function pickChannelKey(s,st){var ch=st.channels&&st.channels.getSortedPrivateChannels&&st.channels.getSortedPrivateChannels()[0];var id=ch&&ch.id;if(!id&&st.guilds&&st.guilds.getAllGuilds){var gs=Object.values(st.guilds.getAllGuilds());for(var i=0;i<gs.length;i++){if(gs[i]&&gs[i].VOCAL&&gs[i].VOCAL.length>0){id=gs[i].VOCAL[0].channel.id;break;}}}return id?('call:'+id+':1'):('call:'+s.quest.id+':1');}" +
-        "async function prepPlay(s,st){if(!s.appId||s.exePath)return null;var exe='game.exe';try{if(st.api&&typeof st.api.get==='function'){var r=await st.api.get({url:'/applications/public?application_ids='+encodeURIComponent(s.appId)});var app=Array.isArray(r&&r.body)?r.body[0]:null;var w32=app&&Array.isArray(app.executables)&&app.executables.find(function(x){return x&&x.os==='win32'&&x.name;});if(w32&&w32.name)exe=String(w32.name).replace(/^>/,'');s.appName=(app&&app.name)||s.appName;}}catch(_){void _;}s.exePath='C:\\\\Program Files\\\\'+s.appName.replace(/[\\\\/:*?\"<>|]/g,'')+'\\\\'+exe;var pid=Math.floor(1000+Math.random()*30000);var fake={id:s.appId,name:s.appName,pid:pid,pidPath:[pid],processName:s.appName,exeName:exe,exePath:s.exePath,cmdLine:s.exePath,hidden:false,isLauncher:false,start:Date.now()};if(!st.games)return null;var ogGet=st.games.getRunningGames,ogPid=st.games.getGameForPID;st.games.getRunningGames=function(){return [fake];};st.games.getGameForPID=function(p){return p===pid?fake:null;};try{st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[],added:[fake],games:[fake]});}catch(_){void _;}return function(){try{st.games.getRunningGames=ogGet;st.games.getGameForPID=ogPid;st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[fake],added:[],games:[]});}catch(_){void _;}};}" +
+        "function isI18nLike(m){return !!(m&&typeof m==='object'&&('locale' in m||'ast' in m||'currentLocale' in m||'messages' in m));}" +
+        "function isBadRestResult(res){return !!(res&&typeof res==='object'&&('locale' in res||'ast' in res)&&!('status' in res)&&!('statusCode' in res)&&!('body' in res));}" +
+        "function isRest(m){if(!m||(typeof m!=='object'&&typeof m!=='function')||isI18nLike(m))return false;return typeof m.get==='function'&&typeof m.post==='function'&&(typeof m.del==='function'||typeof m.patch==='function'||typeof m.put==='function');}" +
+        "function isStrongRest(m){return isRest(m)&&typeof m.get==='function'&&typeof m.post==='function'&&typeof m.put==='function'&&typeof m.patch==='function'&&typeof m.del==='function';}" +
+        "function isGoodToken(t){if(typeof t!=='string')return false;var s=t.replace(/^\"|\"$/g,'').trim();if(!s||s==='null'||s==='undefined'||/\\s/.test(s))return false;return (s.split('.').length===3&&s.length>=40)||s.length>=50;}" +
+        "function readToken(req){try{var auth=findAny(req,function(m){return typeof m.getToken==='function'&&(typeof m.setToken==='function'||typeof m.removeToken==='function'||typeof m.getTokenForAnalytics==='function'||typeof m.getId==='function');});if(auth){var t=auth.getToken();if(isGoodToken(t))return String(t).replace(/^\"|\"$/g,'').trim();}}catch(_){void _;}try{var raw=window.localStorage&&window.localStorage.getItem('token');if(isGoodToken(raw))return String(raw).replace(/^\"|\"$/g,'').trim();}catch(_){void _;}return '';}" +
+        "function makeFetchApi(req){var tok=readToken(req);if(!tok||typeof window.fetch!=='function')return null;function call(method,opts){var u=opts&&opts.url||'';var full=u.indexOf('http')===0?u:('/api/v9'+u);var sp='';try{sp=btoa(unescape(encodeURIComponent(JSON.stringify({os:'Windows',browser:'Chrome',release_channel:'stable',client_version:'1.0.9265',os_version:'10.0.22631',browser_user_agent:(typeof navigator!=='undefined'&&navigator.userAgent)||'',system_locale:(typeof navigator!=='undefined'&&navigator.language)||'en-US',has_client_mods:false}))));}catch(_){void _;}var hdrs={'Authorization':tok,'Content-Type':'application/json','X-Discord-Locale':(typeof navigator!=='undefined'&&navigator.language)||'en-US'};if(sp)hdrs['X-Super-Properties']=sp;var init={method:method,credentials:'include',headers:hdrs};if(method!=='GET'&&opts&&opts.body!==undefined)init.body=JSON.stringify(opts.body);return window.fetch(full,init).then(function(r){return r.text().then(function(txt){var b=null;try{b=txt?JSON.parse(txt):null;}catch(_){b={message:txt};}if(!r.ok){var err=new Error('HTTP '+r.status);err.status=r.status;err.body=b;throw err;}return {status:r.status,body:b};});});}return {get:function(o){return call('GET',o);},post:function(o){return call('POST',o);},patch:function(o){return call('PATCH',o);},del:function(o){return call('DELETE',o);}};}" +
+        "function findAll(req,fn){var out=[],seen=[];var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;try{if(fn(ex)&&seen.indexOf(ex)<0){seen.push(ex);out.push(ex);}}catch(_){void _;}var keys=[];try{keys=Object.keys(ex);}catch(_){keys=[];}for(var k=0;k<keys.length;k++){try{var v=ex[keys[k]];if(v&&(typeof v==='object'||typeof v==='function')&&fn(v)&&seen.indexOf(v)<0){seen.push(v);out.push(v);}}catch(_){void _;}}}return out;}" +
+        "function findApi(req){var exact=findAny(req,function(m){return isRest(m)&&(typeof m.getAPIBaseURL==='function'||typeof m.setToken==='function');});if(exact)return exact;var httpWrap=findAny(req,function(m){return m&&m.HTTP&&isRest(m.HTTP);});if(httpWrap)return httpWrap.HTTP;var strong=findAny(req,isStrongRest);if(strong)return strong;var any=findAny(req,isRest);return any||makeFetchApi(req);}" +
+        "async function postQuestApi(st,payload){var cands=[];if(st&&st.api&&typeof st.api.post==='function')cands.push(st.api);if(st&&st.req){var all=findAll(st.req,function(m){return isStrongRest(m)||isRest(m);});for(var i=0;i<all.length;i++){if(cands.indexOf(all[i])<0)cands.push(all[i]);}}var lastRes=null,lastErr=null;for(var c=0;c<cands.length;c++){var cand=cands[c];try{var r=await cand.post(payload);if(isBadRestResult(r)){lastRes=r;continue;}if(st&&cand!==st.api)st.api=cand;return {res:r,via:'api'};}catch(err){lastErr=err;var es=err&&(err.status!=null?err.status:err.statusCode);if(es===401||es===403)throw err;}}if(st&&st.fetchApi){return {res:await st.fetchApi.post(payload),via:'fetch'};}if(lastErr)throw lastErr;return {res:lastRes,via:'api'};}" +
+        "function unwrapItem(x){if(Array.isArray(x)&&x.length===2&&(typeof x[0]==='string'||typeof x[0]==='number')&&x[1]&&typeof x[1]==='object')return x[1];return x;}" +
+        "function toList(col,depth){depth=depth||0;if(!col||depth>3)return [];var arr=null;if(Array.isArray(col)){arr=col;}else if(typeof col.values==='function'){try{arr=Array.from(col.values());}catch(_){arr=null;}}if(!arr&&typeof col.entries==='function'){try{arr=Array.from(col.entries());}catch(_){arr=null;}}if(!arr&&typeof col.forEach==='function'){try{var tmp=[];col.forEach(function(v){tmp.push(v);});arr=tmp;}catch(_){arr=null;}}if(!arr&&typeof Symbol!=='undefined'&&col[Symbol.iterator]){try{arr=Array.from(col);}catch(_){arr=null;}}if(!arr&&typeof col==='object'){if(col.quests!=null&&typeof col.quests==='object'&&col.id==null)return toList(col.quests,depth+1);arr=Object.values(col);}if(!arr)return [];var out=[];for(var i=0;i<arr.length;i++){var u=unwrapItem(arr[i]);if(u&&typeof u==='object'){if(u.id==null&&u.quests!=null&&typeof u.quests==='object'){var sub=toList(u.quests,depth+1);for(var j=0;j<sub.length;j++)out.push(sub[j]);}else{out.push(u);}}}return out;}" +
+        "function normQuest(q){if(!q||typeof q!=='object')return null;var cfg=q.config;if(!cfg||typeof cfg!=='object')return null;var tcObj=cfg.taskConfigV2||cfg.task_config_v2||cfg.taskConfig||cfg.task_config;var us=q.userStatus||q.user_status||null;var normUs=us?Object.assign({},us,{enrolledAt:us.enrolledAt||us.enrolled_at||null,completedAt:us.completedAt||us.completed_at||null,streamProgressSeconds:us.streamProgressSeconds!=null?us.streamProgressSeconds:(us.stream_progress_seconds!=null?us.stream_progress_seconds:0)}):null;var normCfg=Object.assign({},cfg,{expiresAt:cfg.expiresAt||cfg.expires_at||null,taskConfigV2:tcObj||cfg.taskConfigV2||null,taskConfig:tcObj||cfg.taskConfig||null});return Object.assign({},q,{config:normCfg,userStatus:normUs});}" +
+        "function isQuestObj(q){return !!(q&&typeof q==='object'&&q.id!=null&&q.config&&typeof q.config==='object'&&(q.config.taskConfigV2||q.config.task_config_v2||q.config.taskConfig||q.config.task_config||q.config.messages||q.config.application));}" +
+        "function readStoreQuests(store){var out=[];if(!store)return out;var keys=['quests','getQuests','enrolledQuests','getEnrolledQuests','questDeliveryOverride'];for(var i=0;i<keys.length;i++){var k=keys[i],v=null;try{if(typeof store[k]==='function')v=store[k]();else v=store[k];}catch(_){v=null;}if(v==null)continue;if(isQuestObj(v)){out.push(v);continue;}var lst=toList(v,0);for(var j=0;j<lst.length;j++){if(isQuestObj(lst[j]))out.push(lst[j]);}}return out;}" +
+        "function tc(q){return q&&q.config&&(q.config.taskConfigV2||q.config.task_config_v2||q.config.taskConfig||q.config.task_config);}" +
+        "function statsOf(list){var s={total:list.length,enrolled:0,eligible:0,completed:0,expired:0,noTask:0};var now=Date.now();for(var i=0;i<list.length;i++){var q=list[i],us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(us&&us.enrolledAt)s.enrolled++;if(us&&us.completedAt){s.completed++;continue;}if(exp&&new Date(exp).getTime()<=now){s.expired++;continue;}var t=tc(q)&&tc(q).tasks;if(!t||!TASKS.some(function(n){return t[n]!=null;})){s.noTask++;continue;}if(us&&us.enrolledAt)s.eligible++;}return s;}" +
+        "function dedupeQuests(raw){var seen={},out=[];for(var i=0;i<raw.length;i++){var n=normQuest(raw[i]);if(!n||n.id==null)continue;var id=String(n.id);if(seen[id]){if(!seen[id].userStatus&&n.userStatus){seen[id]=n;}}else{seen[id]=n;out.push(n);}}return out.map(function(q){return seen[String(q.id)]||q;});}" +
+        "async function collectQuests(st,req){var source='QuestsStore';var raw=readStoreQuests(st.quests);var list=dedupeQuests(raw);var stats=statsOf(list);if(!stats.eligible){var scanned=[];var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;var cands=[ex];try{var ks=Object.keys(ex);for(var k=0;k<ks.length;k++)cands.push(ex[ks[k]]);}catch(_){void _;}for(var c=0;c<cands.length;c++){var m=cands[c];if(!m||(typeof m!=='object'&&typeof m!=='function'))continue;if(m===st.quests)continue;if(m.quests!=null||typeof m.getQuests==='function'||m.enrolledQuests!=null||typeof m.getEnrolledQuests==='function'||m.questDeliveryOverride!=null){var sq=readStoreQuests(m);if(sq.length){for(var x=0;x<sq.length;x++)scanned.push(sq[x]);}}}}if(scanned.length){var sList=dedupeQuests(list.concat(scanned));var sStats=statsOf(sList);if(sStats.eligible||!list.length){list=sList;stats=sStats;source='store-scan';}}}if(!stats.eligible){var api=st.api||makeFetchApi(req);if(api&&typeof api.get==='function'){try{var r=await api.get({url:'/quests/@me'});var body=r&&r.body;var apiRaw=Array.isArray(body)?body:(body&&Array.isArray(body.quests)?body.quests:(body&&body.quests?toList(body.quests,0):toList(body,0)));var filtered=[];for(var a=0;a<apiRaw.length;a++){if(isQuestObj(apiRaw[a]))filtered.push(apiRaw[a]);}if(filtered.length){list=dedupeQuests(list.concat(filtered));stats=statsOf(list);source='/quests/@me';}}catch(e){post('status','Quest API fallback failed: '+describe(e));}}}return {list:list,source:source,stats:stats};}" +
+        "function loadMods(){var req=getReq();if(!req||!req.c||Object.keys(req.c).length<10)throw new Error('Discord web is still loading. Wait a moment and tap Run Quests again.');var quests=findAny(req,function(m){return (typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function'))&&(m.quests!=null||typeof m.getQuests==='function'||m.enrolledQuests!=null||typeof m.getEnrolledQuests==='function'||(m.__proto__&&typeof m.__proto__.getQuests==='function'));})||findAny(req,function(m){return typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function');});var channels=findAny(req,function(m){return typeof m.getSortedPrivateChannels==='function'||(m.__proto__&&typeof m.__proto__.getAllThreadsForParent==='function');});var guilds=findAny(req,function(m){return typeof m.getSFWDefaultChannel==='function'||(typeof m.getAllGuilds==='function'&&typeof m.getGuilds==='function');});var games=findAny(req,function(m){return typeof m.getRunningGames==='function'&&typeof m.getGameForPID==='function';});var streams=findAny(req,function(m){return typeof m.getStreamerActiveStreamMetadata==='function';});var flux=findAny(req,function(m){return typeof m.dispatch==='function'&&typeof m.subscribe==='function'&&typeof m.flushWaitQueue==='function';});var users=findAny(req,function(m){return typeof m.getCurrentUser==='function';});var api=findApi(req);var fetchApi=makeFetchApi(req);if(!quests)throw new Error('Sign in to discord.com below first, then tap Run Quests.');if(!api||typeof api.post!=='function')throw new Error('Discord web REST API unavailable — reload discord.com below and retry.');return {req:req,quests:quests,channels:channels,guilds:guilds,games:games,streams:streams,flux:flux,users:users,api:api,fetchApi:fetchApi};}" +
+        "function activeFromList(list){return list.filter(function(q){var us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(!us||!us.enrolledAt||us.completedAt)return false;if(exp&&new Date(exp).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
+        "function availableFromList(list){return list.filter(function(q){var us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(us&&(us.enrolledAt||us.completedAt))return false;if(exp&&new Date(exp).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
+        "function toState(q){var cfg=tc(q);var t=(cfg&&cfg.tasks)||{};var type=TASKS.find(function(n){return t[n]!=null;})||'WATCH_VIDEO';var tEntry=t[type]||{};var need=Number(tEntry.target)||0;var us=(q&&q.userStatus)||{};var cur=(us.progress&&us.progress[type]&&us.progress[type].value)||us.streamProgressSeconds||0;var appId=(q&&q.config&&q.config.application&&q.config.application.id)||(Array.isArray(tEntry.applications)&&tEntry.applications[0]&&tEntry.applications[0].id)||'';var appName=(q&&q.config&&q.config.application&&q.config.application.name)||(q&&q.config&&q.config.messages&&(q.config.messages.gameTitle||q.config.messages.game_title))||'Game';var enr=us.enrolledAt?new Date(us.enrolledAt).getTime():Date.now();return {quest:q,type:type,need:need,cur:cur,baseCur:cur,enrolledAt:isFinite(enr)?enr:Date.now(),startedAt:Date.now(),lastTickAt:Date.now(),done:cur>=need,failed:false,appId:appId,appName:appName,exePath:'',zeroBeats:0,name:(q&&q.config&&q.config.messages&&(q.config.messages.questName||q.config.messages.quest_name))||(q&&q.id)||'Quest'};}" +
+        "function emit(s){post('update',{id:s.quest.id,name:s.name,type:s.type,progress:Math.floor(s.cur),target:s.need,completed:s.done,failed:!!s.failed,state:s.done?'done':(s.failed?'failed':'running'),note:s.lastNote||''});}" +
+        "function tryParseJson(t){if(typeof t!=='string'||!t)return null;try{return JSON.parse(t);}catch(_){return {text:t.slice(0,120)};}}" +
+        "function normRes(res){if(res==null)return {status:'?',body:null,rawType:String(res)};var st=res.status!=null?res.status:(res.statusCode!=null?res.statusCode:(res.ok===true?200:'?'));var b=res.body!==undefined?res.body:(typeof res.text==='string'?tryParseJson(res.text):(typeof res==='object'&&!('status' in res)&&!('statusCode' in res)?res:null));var ks='';if(st==='?'&&b==null&&typeof res==='object'){try{ks=Object.keys(res).slice(0,8).join(',');}catch(_){void _;}}return {status:st,body:b,rawType:typeof res,keys:ks};}" +
+        "function readProgress(res,s){var nr=normRes(res);var b=nr.body;if(!b||typeof b!=='object')return s.cur;var pr=b.progress;if(pr&&typeof pr==='object'){var v=pr[s.type]&&pr[s.type].value;if(typeof v==='number'&&isFinite(v))return v;var ks=Object.keys(pr);for(var i=0;i<ks.length;i++){var av=pr[ks[i]]&&pr[ks[i]].value;if(typeof av==='number'&&isFinite(av))return av;}}if(typeof b.stream_progress_seconds==='number'&&isFinite(b.stream_progress_seconds))return b.stream_progress_seconds;if(typeof b.video_progress==='number'&&isFinite(b.video_progress))return b.video_progress;return s.cur;}" +
+        "function pickChannelKey(s,st){var ch=st.channels&&st.channels.getSortedPrivateChannels&&st.channels.getSortedPrivateChannels()[0];var id=ch&&ch.id;if(!id&&st.guilds&&st.guilds.getAllGuilds){var gs=toList(st.guilds.getAllGuilds(),0);for(var i=0;i<gs.length;i++){if(gs[i]&&gs[i].VOCAL&&gs[i].VOCAL.length>0&&gs[i].VOCAL[0]&&gs[i].VOCAL[0].channel){id=gs[i].VOCAL[0].channel.id;break;}}}return id?('call:'+id+':1'):('call:'+s.quest.id+':1');}" +
+        "async function prepPlay(s,st){if(!s.appId||s.exePath)return null;var exe='game.exe';try{if(st.api&&typeof st.api.get==='function'){var r=await st.api.get({url:'/applications/public?application_ids='+encodeURIComponent(s.appId)});var app=Array.isArray(r&&r.body)?r.body[0]:null;var w32=app&&Array.isArray(app.executables)&&app.executables.find(function(x){return x&&x.os==='win32'&&x.name;});if(w32&&w32.name)exe=String(w32.name).replace(/^>/,'');s.appName=(app&&app.name)||s.appName;}}catch(_){void _;}var cleanExe=String(exe).replace(/\\\\/g,'/').toLowerCase();var safeName=String(s.appName||'Game');var cleanDir=safeName.toLowerCase().replace(/[\\\\/:*?\"<>|]/g,'').trim()||'game';var parts=cleanExe.split('/').filter(Boolean);s.exePath=parts.length>=2?parts.slice(-2).join('/'):(cleanDir+'/'+(parts[0]||'game.exe'));var fullWin='C:\\\\Program Files\\\\'+safeName.replace(/[\\\\/:*?\"<>|]/g,'')+'\\\\'+exe;var pid=Math.floor(1000+Math.random()*30000);var fake={id:s.appId,name:safeName,pid:pid,pidPath:[pid],processName:safeName,exeName:exe,exePath:fullWin,cmdLine:fullWin,hidden:false,isLauncher:false,start:Date.now()};if(!st.games)return null;var ogGet=st.games.getRunningGames,ogPid=st.games.getGameForPID;st.games.getRunningGames=function(){return [fake];};st.games.getGameForPID=function(p){return p===pid?fake:null;};try{st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[],added:[fake],games:[fake]});}catch(_){void _;}return function(){try{st.games.getRunningGames=ogGet;st.games.getGameForPID=ogPid;st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[fake],added:[],games:[]});}catch(_){void _;}};}" +
         "function prepStream(s,st){if(!st.streams||!s.appId)return null;var uid=(st.users&&st.users.getCurrentUser&&st.users.getCurrentUser()&&st.users.getCurrentUser().id)||'0';var ogMeta=st.streams.getStreamerActiveStreamMetadata;st.streams.getStreamerActiveStreamMetadata=function(){return {id:s.appId,pid:1001,sourceName:s.appName,userId:uid};};return function(){try{st.streams.getStreamerActiveStreamMetadata=ogMeta;}catch(_){void _;}};}" +
-        "async function runVideo(s,api){var next=Math.min(s.need,s.cur+1+Math.random());var res=await api.post({url:'/quests/'+s.quest.id+'/video-progress',body:{timestamp:next}});var p=readProgress(res,s);s.cur=Math.max(next,p);emit(s);if((res&&res.body&&res.body.completed_at!=null)||s.cur>=s.need){s.done=true;emit(s);await api.post({url:'/quests/'+s.quest.id+'/video-progress',body:{timestamp:s.need}});}}" +
-        "async function runBeat(s,st){var body={terminal:false};if(s.type==='PLAY_ON_DESKTOP'&&s.appId){body.application_id=s.appId;if(s.exePath)body.executable_path=s.exePath;}else{body.stream_key=pickChannelKey(s,st);}var prev=s.cur;var res=await st.api.post({url:'/quests/'+s.quest.id+'/heartbeat',body:body});var p=readProgress(res,s);s.cur=p;s.done=p>=s.need||(res&&res.body&&res.body.completed_at!=null);if(!s.done&&p<=prev){s.zeroBeats++;if(s.zeroBeats>=3&&(s.type==='PLAY_ON_DESKTOP'||s.type==='STREAM_ON_DESKTOP'))throw new Error('Discord rejected '+s.type+' from WebView (desktop client required).');}else{s.zeroBeats=0;}emit(s);if(s.done){body.terminal=true;await st.api.post({url:'/quests/'+s.quest.id+'/heartbeat',body:body});emit(s);}}" +
-        "async function runOne(s,st,cfg){var fails=0;var hm=cfg&&cfg.humanMode!==false;var undo=null;try{if(s.type==='PLAY_ON_DESKTOP')undo=await prepPlay(s,st);else if(s.type==='STREAM_ON_DESKTOP')undo=prepStream(s,st);emit(s);while(!s.done&&!window.__bcQuestStop){try{if(s.type.indexOf('WATCH_VIDEO')===0){await runVideo(s,st.api);if(!s.done)await sleep(hm?(4000+Math.random()*3500):(1000+Math.random()*500));}else{await runBeat(s,st);if(!s.done)await sleep(hm?(55000+Math.random()*9000):(20000+Math.random()*2000));}fails=0;}catch(e){fails++;post('error',s.name+': '+describe(e));if((e&&e.status&&e.status>=400&&e.status<404)||String(e&&e.message||'').indexOf('desktop client required')>=0||fails>=3){throw e;}await sleep(5000);}}}finally{if(typeof undo==='function')undo();}}" +
-        "(async function(){try{var cfg=window.__bcQuestCfg||{};var st=loadMods();if(cfg.autoEnroll){var avail=availableList(st.quests);for(var j=0;j<avail.length&&!window.__bcQuestStop;j++){try{post('status','Accepting '+((avail[j].config&&avail[j].config.messages&&avail[j].config.messages.questName)||avail[j].id)+'...');await st.api.post({url:'/quests/'+avail[j].id+'/enroll',body:{location:11}});await sleep(1800+Math.random()*2200);}catch(_){void _;}}}var states=activeList(st.quests).map(toState);if(!states.length){post('status','No enrolled Quests found. Accept a Quest below, then tap Run Quests.');return;}post('status',(cfg.simultaneous?'Running '+states.length+' Quest(s) simultaneously':'Running '+states.length+' Quest(s)')+' in isolated web session...');if(cfg.simultaneous){await Promise.all(states.map(function(s){return runOne(s,st,cfg);}));}else{for(var i=0;i<states.length;i++){if(window.__bcQuestStop)break;await runOne(states[i],st,cfg);if(i+1<states.length&&cfg.humanMode!==false&&!window.__bcQuestStop)await sleep(4000+Math.random()*5000);}}post('done',window.__bcQuestStop?'Stopped.':'All queued Quests completed! Claim rewards in Discord.');}catch(e){post('error',describe(e));}finally{window.__bcQuestRunning=false;}})();" +
+        "function bodySnippet(nr){try{if(nr&&nr.body!=null){var t=JSON.stringify(nr.body);return t&&t.length>140?t.slice(0,140)+'...':String(t);}return 'type='+((nr&&nr.rawType)||'?')+(nr&&nr.keys?' keys=['+nr.keys+']':'');}catch(_){return '';}}" +
+        "async function runVideo(s,st){var now=Date.now();var maxFuture=Math.floor((now-Math.min(s.enrolledAt,now))/1000)+10;var realDt=Math.max(1,Math.min(7,(now-(s.lastTickAt||s.startedAt))/1000));var step=Math.min(7,realDt);var target=s.cur+step;if(maxFuture>s.cur)target=Math.min(target,maxFuture);else target=s.cur+1;var next=Math.min(s.need,Math.round(target*100)/100);if(next<=s.cur&&s.cur<s.need)next=Math.min(s.need,Math.round((s.cur+1)*100)/100);var prev=s.cur;var payload={url:'/quests/'+s.quest.id+'/video-progress',body:{timestamp:next}};var pr=await postQuestApi(st,payload);var res=pr&&pr.res;var usedFallback=pr&&pr.via==='fetch';s.lastTickAt=Date.now();var nr=normRes(res);if(!s._loggedVideoShape&&(nr.status==='?'&&nr.body==null||isBadRestResult(res))){s._loggedVideoShape=true;var ak='';try{ak=st&&st.api?Object.keys(st.api).slice(0,10).join(','):'';}catch(_){void _;}post('status',s.name+': video-progress opaque (ts='+next+', via='+(usedFallback?'fetch':'api')+', apiKeys=['+ak+'], '+bodySnippet(nr)+')');}var p=readProgress(res,s);var completed=!!(nr.body&&nr.body.completed_at!=null);if(typeof p==='number'&&isFinite(p))s.cur=Math.min(s.need,Math.max(0,p));var viaStr=usedFallback?'fetch':'api';if(completed||s.cur>=s.need){s.cur=completed?s.need:s.cur;s.done=true;s.zeroBeats=0;s.lastNote='';post('checkpoint',s.name+': video-progress done ts='+next+' server='+Math.floor(s.cur)+'s/'+s.need+'s (via='+viaStr+')');emit(s);return;}if(s.cur<=prev){s.zeroBeats++;var stCode=nr.status;var snip=bodySnippet(nr);var note='ts='+next+' -> '+stCode+' '+snip+' ('+s.zeroBeats+'/4, server='+Math.floor(s.cur)+'s/'+s.need+'s)';s.lastNote=note;post('status',s.name+': video-progress '+note);if(s.zeroBeats>=4)throw new Error('Discord did not credit video progress (video-progress '+note+').');}else{s.zeroBeats=0;s.lastNote='';if(!s._loggedFirstVideo||(now-(s._lastCheckpointAt||0)>=25000)){s._loggedFirstVideo=true;s._lastCheckpointAt=now;post('checkpoint',s.name+': video-progress ts='+next+' -> server='+Math.floor(s.cur)+'s/'+s.need+'s (via='+viaStr+')');}}emit(s);}" +
+        "async function runBeat(s,st){var body={terminal:false};if(isPlay(s.type)&&s.appId){body.application_id=s.appId;if(s.exePath)body.executable_path=s.exePath;}else if(isActivity(s.type)&&s.appId){body.application_id=s.appId;}else{body.stream_key=pickChannelKey(s,st);}var prev=s.cur;var res=await st.api.post({url:'/quests/'+s.quest.id+'/heartbeat',body:body});var p=readProgress(res,s);var completed=!!(res&&res.body&&res.body.completed_at!=null);s.cur=Math.min(s.need,Math.max(0,p));s.done=s.cur>=s.need||completed;if(!s.done&&s.cur<=prev){s.zeroBeats++;post('status',s.name+': 0s credited by Discord (beat '+s.zeroBeats+'/3)');if(s.zeroBeats>=3&&(isPlay(s.type)||isStream(s.type)))throw new Error('Discord rejected '+s.type+' from WebView (desktop client required).');}else{s.zeroBeats=0;}emit(s);}" +
+        "async function runOne(s,st,cfg){var fails=0;var hm=cfg&&cfg.humanMode!==false;var undo=null;try{if(isPlay(s.type))undo=await prepPlay(s,st);else if(isStream(s.type))undo=prepStream(s,st);emit(s);if(s.type.indexOf('WATCH_VIDEO')===0&&!s.done){s.lastTickAt=Date.now();await sleep(hm?(6500+Math.random()*1500):6000);}while(!s.done&&!window.__bcQuestStop){try{if(s.type.indexOf('WATCH_VIDEO')===0){await runVideo(s,st);if(!s.done)await sleep(hm?(6500+Math.random()*1500):(6000+Math.random()*1000));}else{await runBeat(s,st);if(!s.done)await sleep(hm?(55000+Math.random()*9000):(20000+Math.random()*2000));}fails=0;}catch(e){fails++;post('quest_error',s.name+': '+describe(e));var em=String(e&&e.message||'');if((e&&e.status&&e.status>=400&&e.status<404)||em.indexOf('desktop client required')>=0||em.indexOf('did not credit video progress')>=0||fails>=3){s.failed=true;s.lastNote=describe(e);emit(s);return false;}await sleep(5000);}}return !s.failed&&s.done;}finally{if(typeof undo==='function')undo();}}" +
+        "(async function(){try{var cfg=window.__bcQuestCfg||{};var st=loadMods();var found=await collectQuests(st,st.req);if(cfg.autoEnroll){var avail=availableFromList(found.list);for(var j=0;j<avail.length&&!window.__bcQuestStop;j++){try{post('status','Accepting '+((avail[j].config&&avail[j].config.messages&&(avail[j].config.messages.questName||avail[j].config.messages.quest_name))||avail[j].id)+'...');var er=await st.api.post({url:'/quests/'+avail[j].id+'/enroll',body:{location:11,metadata_sealed:null,traffic_metadata_sealed:null}});if(!avail[j].userStatus)avail[j].userStatus={enrolledAt:(er&&er.body&&er.body.enrolled_at)||new Date().toISOString()};else if(!avail[j].userStatus.enrolledAt)avail[j].userStatus.enrolledAt=(er&&er.body&&er.body.enrolled_at)||new Date().toISOString();await sleep(1800+Math.random()*2200);}catch(e){var msg=describe(e);post('quest_error','Enroll failed: '+msg);if(e&&e.status===429)break;if(/captcha/i.test(msg))break;}}found.stats=statsOf(found.list);}var states=activeFromList(found.list).map(toState);if(!states.length){var d=found.stats;post('done','No enrolled Quests found (source='+found.source+', total='+d.total+', enrolled='+d.enrolled+', eligible='+d.eligible+', completed='+d.completed+', expired='+d.expired+', noTask='+d.noTask+'). Accept a Quest below, then tap Run Quests.');return;}post('status',(cfg.simultaneous?'Running '+states.length+' Quest(s) simultaneously':'Running '+states.length+' Quest(s)')+' ('+found.source+')...');var okCount=0,failCount=0;if(cfg.simultaneous){var runnerTasks=states.map(function(s){return runOne(s,st,cfg).then(function(ok){if(ok)okCount++;else if(s.failed)failCount++;},function(){failCount++;});});if(typeof Promise.allSettled==='function')await Promise.allSettled(runnerTasks);else await Promise.all(runnerTasks);}else{for(var i=0;i<states.length;i++){if(window.__bcQuestStop)break;try{var ok=await runOne(states[i],st,cfg);if(ok)okCount++;else if(states[i].failed)failCount++;}catch(_){failCount++;}if(i+1<states.length&&cfg.humanMode!==false&&!window.__bcQuestStop)await sleep(4000+Math.random()*5000);}}post('done',window.__bcQuestStop?'Stopped.':(failCount?'Finished: '+okCount+'/'+states.length+' completed, '+failCount+' failed.':'All queued Quests completed! Claim rewards in Discord.'));}catch(e){post('error',describe(e));}finally{window.__bcQuestRunning=false;}})();" +
         "})();true;";
 
+    let questWebLastStartAt = 0;
+    function questWebDisplaySec(t, nowMs) {
+        if (!t) return 0;
+        const target = Number(t.target) || 0;
+        const base = Math.max(0, Number(t.progress) || 0);
+        if (t.completed) return target > 0 ? target : base;
+        if (t.failed || target <= 0) return target > 0 ? Math.min(target, base) : base;
+        const dt = Math.max(0, (nowMs - (t.updatedAt || nowMs)) / 1000);
+        const isVideo = typeof t.type === "string" && t.type.indexOf("WATCH_VIDEO") === 0;
+        const maxLead = isVideo ? 7 : 30;
+        const cap = Math.min(Math.max(base, target - 1), base + maxLead);
+        return Math.max(base, Math.min(cap, Math.floor(base + dt)));
+    }
+    function questWebSummary(map) {
+        const list = Object.values(map || {});
+        if (!list.length) return tr("Starting Web Quest Runner...");
+        let done = 0, failed = 0;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].completed) done++;
+            else if (list[i].failed) failed++;
+        }
+        const active = list.length - done - failed;
+        const parts = [];
+        if (active > 0) parts.push(tr("Running {count} quest(s)", {count:active}));
+        if (done > 0) parts.push(tr("{count} done", {count:done}));
+        if (failed > 0) parts.push(tr("{count} failed", {count:failed}));
+        return parts.join(" · ");
+    }
+    const QUEST_WEB_DARK = {
+        header:{flexDirection:"row", alignItems:"center", flexWrap:"wrap", gap:8, paddingHorizontal:12, paddingVertical:10},
+        btnSecondary:{minHeight:40, justifyContent:"center", paddingHorizontal:14, paddingVertical:8, borderRadius:18, backgroundColor:"#4e5058"},
+        btnPrimary:{minHeight:40, justifyContent:"center", paddingHorizontal:14, paddingVertical:8, borderRadius:18, backgroundColor:"#5865f2"},
+        btnDanger:{minHeight:40, justifyContent:"center", paddingHorizontal:14, paddingVertical:8, borderRadius:18, backgroundColor:"#da373c"},
+        btnSecondaryText:{color:"#ffffff", fontWeight:"600", fontSize:13},
+        statusText:{color:"#b5bac1", fontSize:12, lineHeight:17},
+        taskCard:{backgroundColor:"#2b2d31", borderRadius:12, paddingHorizontal:12, paddingVertical:10, gap:4, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
+        taskTitle:{flex:1, color:"#f2f3f5", fontSize:12, fontWeight:"600"},
+        taskNote:{color:"#f23f43", fontSize:12},
+        badgeText:{color:"#ffffff", fontSize:11, fontWeight:"700"},
+        badgeRunning:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#5865f2"},
+        badgeDone:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#23a55a"},
+        badgeFailed:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#da373c"},
+        unavailable:{color:"#f23f43", fontSize:13, padding:12}
+    };
     function QuestWebRunner({onClose}) {
         useLanguage();
         const ui = reviewUI();
+        const qs = useThemed("questWeb", c => ({
+            header:QUEST_WEB_DARK.header,
+            btnSecondary:Object.assign({}, QUEST_WEB_DARK.btnSecondary, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e5058"}),
+            btnPrimary:Object.assign({}, QUEST_WEB_DARK.btnPrimary, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
+            btnDanger:Object.assign({}, QUEST_WEB_DARK.btnDanger, {backgroundColor:c.BACKGROUND_FEEDBACK_CRITICAL || "#da373c"}),
+            btnSecondaryText:{color:c.TEXT_STRONG || "#f2f3f5", fontWeight:"600", fontSize:13},
+            statusText:Object.assign({}, QUEST_WEB_DARK.statusText, {color:c.TEXT_MUTED || "#b5bac1"}),
+            taskCard:Object.assign({}, QUEST_WEB_DARK.taskCard, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BORDER_SUBTLE || c.BACKGROUND_MOD_SUBTLE || "rgba(255,255,255,0.06)"}),
+            taskTitle:Object.assign({}, QUEST_WEB_DARK.taskTitle, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            taskNote:Object.assign({}, QUEST_WEB_DARK.taskNote, {color:c.TEXT_DANGER || "#f23f43"}),
+            badgeText:QUEST_WEB_DARK.badgeText,
+            badgeRunning:Object.assign({}, QUEST_WEB_DARK.badgeRunning, {backgroundColor:c.BACKGROUND_BRAND || "#5865f2"}),
+            badgeDone:QUEST_WEB_DARK.badgeDone,
+            badgeFailed:QUEST_WEB_DARK.badgeFailed,
+            unavailable:Object.assign({}, QUEST_WEB_DARK.unavailable, {color:c.TEXT_DANGER || "#f23f43"})
+        }), QUEST_WEB_DARK);
         const webRef = React.useRef(null);
+        const runLockRef = React.useRef(false);
+        const fetchTimerRef = React.useRef(null);
         const [running, setRunning] = React.useState(false);
+        const [tickNow, setTickNow] = React.useState(() => Date.now());
         const [statusText, setStatusText] = React.useState("Sign in to discord.com below, accept any Play, Stream, Activity, or Video Quest, then tap Run Quests.");
         const [webTasks, setWebTasks] = React.useState({});
+        React.useEffect(() => {
+            if (!running) return;
+            setTickNow(Date.now());
+            const id = setInterval(() => setTickNow(Date.now()), 1000);
+            return () => clearInterval(id);
+        }, [running]);
+        React.useEffect(() => () => { if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current); }, []);
+        const scheduleFetch = () => {
+            if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+            fetchTimerRef.current = setTimeout(() => { fetchTimerRef.current = null; questsFetch(true); }, 500);
+        };
         if (!RN) return null;
         const rawWebView = inspectedExport(7954, "WebView") || inspectedExport(7954, "default");
         const WebView = typeof rawWebView === "function" || (rawWebView && typeof rawWebView === "object" && rawWebView.$$typeof) ? rawWebView : null;
         const Press = RN.Pressable || RN.TouchableOpacity || RN.View;
         const Text = inspectedExport(5692, "Text") || RN.Text;
-        const webBtn = (label, bg, onPress) => el(Press, {onPress, style:{paddingHorizontal:12, paddingVertical:8, borderRadius:16, backgroundColor:bg}},
-            Text ? el(Text, {style:{color:"#ffffff", fontWeight:"600", fontSize:13}}, label) : null);
+        const webBtn = (label, styleObj, textStyle, onPress) => el(Press, {onPress, hitSlop:{top:4, bottom:4, left:2, right:2}, accessibilityRole:"button", style:styleObj},
+            Text ? el(Text, {style:textStyle}, label) : null);
         const onRunToggle = () => {
             if (!webRef.current || typeof webRef.current.injectJavaScript !== "function") return;
             if (running) {
+                runLockRef.current = false;
                 setRunning(false);
                 setStatusText(tr("Stopping Web Quest Runner..."));
                 webRef.current.injectJavaScript("window.__bcQuestStop=true;true;");
             } else {
+                const nowTs = Date.now();
+                if (runLockRef.current || (nowTs - questWebLastStartAt < 2500)) return;
+                questWebLastStartAt = nowTs;
+                runLockRef.current = true;
                 setRunning(true);
                 setWebTasks({});
+                dlog("I", "quests.web", "starting web runner (sim=" + (!!settings.questsWebSimultaneous) + ", auto=" + (!!settings.questsWebAutoEnroll) + ")");
                 setStatusText(tr("Starting Web Quest Runner..."));
                 const cfgScript = "window.__bcQuestCfg=" + JSON.stringify({simultaneous:!!settings.questsWebSimultaneous, autoEnroll:!!settings.questsWebAutoEnroll, humanMode:!!settings.questsHumanMode}) + ";";
                 webRef.current.injectJavaScript(cfgScript + QUEST_WEB_RUNNER_SCRIPT);
@@ -8094,35 +8171,67 @@
             try {
                 const msg = JSON.parse(event && event.nativeEvent && event.nativeEvent.data || "{}");
                 if (msg.type === "update" && msg.data) {
-                    const d = msg.data;
-                    const label = d.name + ": " + questFormatSec(d.progress) + " / " + questFormatSec(d.target);
-                    quest.webStatus = label;
-                    setStatusText(label);
-                    if (d.id) setWebTasks(prev => Object.assign({}, prev, {[d.id]:d}));
+                    const d = Object.assign({}, msg.data, {updatedAt:Date.now()});
+                    if (d.id) {
+                        setWebTasks(prev => {
+                            const next = Object.assign({}, prev, {[d.id]:d});
+                            const sum = questWebSummary(next);
+                            quest.webStatus = sum;
+                            setStatusText(sum);
+                            return next;
+                        });
+                    }
+                    setTickNow(Date.now());
+                    if (d.completed) scheduleFetch();
+                } else if (msg.type === "checkpoint") {
+                    dlog("I", "quests.web", String(msg.data || ""));
                 } else if (msg.type === "status" || msg.type === "done") {
                     const txt = String(msg.data || "");
                     quest.webStatus = txt;
                     setStatusText(txt);
-                    if (msg.type === "done") { setRunning(false); questsFetch(true); }
-                } else if (msg.type === "error") {
+                    if (msg.type === "done") {
+                        dlog("I", "quests.web", txt || "done");
+                        runLockRef.current = false;
+                        setRunning(false);
+                        scheduleFetch();
+                    }
+                } else if (msg.type === "quest_error") {
                     const txt = tr("Web Runner: {problem}", {problem:String(msg.data || "")});
+                    dlog("E", "quests.web", String(msg.data || "unknown"));
                     quest.webStatus = txt;
                     setStatusText(txt);
+                } else if (msg.type === "error") {
+                    const txt = tr("Web Runner: {problem}", {problem:String(msg.data || "")});
+                    dlog("E", "quests.web", String(msg.data || "unknown"));
+                    quest.webStatus = txt;
+                    setStatusText(txt);
+                    runLockRef.current = false;
                     setRunning(false);
                 }
             } catch (_) { void _; }
         };
         const taskList = Object.values(webTasks).slice(0, 4);
+        const onPrimaryText = {color:"#ffffff", fontWeight:"600", fontSize:13};
         return el(RN.View, {style:{flex:1}},
-            el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8, paddingHorizontal:12, paddingVertical:10}},
-                webBtn(tr("Back"), "#4e5058", onClose),
-                webBtn(tr(running ? "Stop" : "Run Quests"), running ? "#da373c" : "#5865f2", onRunToggle),
-                webBtn(tr("Reload"), "#4e5058", () => webRef.current && typeof webRef.current.reload === "function" && webRef.current.reload())),
-            el(RN.View, {style:{paddingHorizontal:12, paddingBottom:8, gap:6}},
-                Text ? el(Text, {style:{color:"#b5bac1", fontSize:12}}, statusText) : null,
-                taskList.length ? el(RN.View, {style:{gap:4}}, taskList.map(t => el(RN.View, {key:t.id, style:{gap:2}},
-                    el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:11, fontWeight:"600"}}, t.name + " · " + questFormatSec(t.progress) + " / " + questFormatSec(t.target)),
-                    el(BettercordProgress, {value:t.target > 0 ? Math.min(1, t.progress / t.target) : 0})))) : null),
+            el(RN.View, {style:qs.header},
+                webBtn(tr("Back"), qs.btnSecondary, qs.btnSecondaryText, onClose),
+                webBtn(tr(running ? "Stop" : "Run Quests"), running ? qs.btnDanger : qs.btnPrimary, onPrimaryText, onRunToggle),
+                webBtn(tr("Reload"), qs.btnSecondary, qs.btnSecondaryText, () => { runLockRef.current = false; setRunning(false); setWebTasks({}); setStatusText(tr("Reloading discord.com...")); if (webRef.current && typeof webRef.current.reload === "function") webRef.current.reload(); })),
+            el(RN.View, {style:{paddingHorizontal:12, paddingBottom:10, gap:8}},
+                Text ? el(Text, {style:qs.statusText}, statusText) : null,
+                taskList.length ? el(RN.View, {style:{gap:8}}, taskList.map(t => {
+                    const stState = t.completed ? "done" : (t.failed ? "failed" : "running");
+                    const badgeStyle = stState === "done" ? qs.badgeDone : (stState === "failed" ? qs.badgeFailed : qs.badgeRunning);
+                    const badgeLabel = stState === "done" ? tr("Done") : (stState === "failed" ? tr("Failed") : tr("Running"));
+                    const shown = questWebDisplaySec(t, tickNow);
+                    return el(RN.View, {key:t.id, style:qs.taskCard},
+                        el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:6}},
+                            el(RN.Text, {numberOfLines:2, style:qs.taskTitle}, t.name + " · " + questFormatSec(shown) + " / " + questFormatSec(t.target)),
+                            el(RN.View, {style:badgeStyle},
+                                el(RN.Text, {style:qs.badgeText}, badgeLabel))),
+                        t.failed && t.note ? el(RN.Text, {numberOfLines:2, style:qs.taskNote}, String(t.note)) : null,
+                        el(BettercordProgress, {value:t.target > 0 ? Math.min(1, shown / t.target) : 0}));
+                })) : null),
             WebView ? el(WebView, {
                 ref:webRef,
                 source:{uri:"https://discord.com/quest-home"},
@@ -8140,7 +8249,7 @@
                 onHttpError:ev => { const code = ev && ev.nativeEvent && ev.nativeEvent.statusCode; if (code && code >= 400) { setRunning(false); setStatusText(tr("Web Quest Runner HTTP {code} — tap Reload.", {code})); } },
                 onRenderProcessGone:() => { setRunning(false); setStatusText(tr("WebView restarted — tap Reload to continue.")); },
                 onError:() => { setRunning(false); setStatusText(tr("Could not load discord.com.")); }
-            }) : (Text ? el(Text, {style:{color:"#f23f43", padding:12}}, tr("Android WebView is unavailable on this device.")) : null));
+            }) : (Text ? el(Text, {style:qs.unavailable}, tr("Android WebView is unavailable on this device.")) : null));
     }
 
     // Settings page: Quest Studio v2 — live Quest queue, reward claim, priority, and task toggles.
@@ -8153,6 +8262,7 @@
         const [qTab, setQTab] = React.useState("quests");
         const [qFilter, setQFilter] = React.useState("all");
         const [enrollingBatch, setEnrollingBatch] = React.useState(false);
+        const [claimingBatch, setClaimingBatch] = React.useState(false);
         const [minDraft, setMinDraft] = React.useState(String(settings.questsHumanBreakMinSec || 20));
         const [maxDraft, setMaxDraft] = React.useState(String(settings.questsHumanBreakMaxSec || 60));
         React.useEffect(() => {
@@ -8276,11 +8386,18 @@
                     disabled:enrollingBatch, onPress:() => runBatchEnroll(unenrolled)}) : null,
                 (Row && claimable.length > 0) ? el(Row, {key:"q-claim-all", label:tr("Claim all ready rewards ({n})", {n:claimable.length}),
                     subLabel:tr("Attempts to claim rewards for all completed Quests.", {n:claimable.length}), icon:rowIcon(11367, "GiftIcon"),
-                    onPress:async () => {
+                    disabled:claimingBatch, onPress:async () => {
+                        if (claimingBatch) return;
+                        setClaimingBatch(true);
+                        const claim = inspectedExport(9954, "claimQuestReward");
+                        let claimed = 0;
                         for (let i = 0; i < claimable.length; i++) {
-                            questClaimRewardAction(claimable[i]);
+                            try { if (typeof claim === "function") { await Promise.resolve(claim(claimable[i].id, 0, QUEST_HOME_MOBILE)); claimed++; } } catch (_) { void _; }
                             if (i + 1 < claimable.length) await questSleep(900);
                         }
+                        setClaimingBatch(false);
+                        questsFetch(true);
+                        reviewToast(ui, tr("Claimed {done} of {total} rewards", {done:claimed, total:claimable.length}), bcIcon(claimed ? 7583 : 8000, claimed ? "CircleCheckIcon" : "WarningIcon"));
                     }}) : null,
                 (Row && skippedSet.size > 0) ? el(Row, {key:"q-unskip", label:tr("Restore skipped Quests ({n})", {n:skippedSet.size}),
                     subLabel:tr("Clears your skipped Quest list so they can run again."), icon:rowIcon(14144, "RefreshIcon"),
@@ -13117,13 +13234,13 @@
             if (own && typeof own.get === "function") {
                 const get = own.get;
                 try {
-                    Object.defineProperty(themeStore, prop, {configurable:true, enumerable:false,
+                    safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false,
                         get() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return get.call(this); }});
                 } catch (_) { void _; }
             } else if (own && typeof own.value === "function") {
                 const fn = own.value;
                 try {
-                    Object.defineProperty(themeStore, prop, {configurable:true, enumerable:false, writable:true,
+                    safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false, writable:true,
                         value() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return fn.apply(this, arguments); }});
                 } catch (_) { void _; }
             }
@@ -13395,12 +13512,13 @@
         const props = args[0];
         if (!enabled("nitroThemes") || !props) return orig.apply(self, args);
         const sel = props.themeSelector;
-        if (sel !== "nitro" && sel !== "upsell" && sel !== undefined && sel !== null &&
-            !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
+        const fixSel = sel === "upsell";
+        if (!fixSel && !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
             return orig.apply(self, args);
         }
         patchHit("nitroThemes");
-        const patched = Object.assign({}, props, {themeSelector:null});
+        const patched = Object.assign({}, props);
+        if (fixSel) patched.themeSelector = "nitro";
         if ("isNitroGated" in props) patched.isNitroGated = false;
         if ("locked" in props) patched.locked = false;
         if ("isLocked" in props) patched.isLocked = false;
@@ -14759,11 +14877,11 @@
         // Flux/store methods live on prototypes. Shadow them on the same instance:
         // cloning a live store would split dispatch state, subscriptions or private fields.
         if (!descriptor && Object.isExtensible(object)) {
-            Object.defineProperty(object, key, {value, writable:true, configurable:true, enumerable:true});
+            safeDefineProperty(object, key, {value, writable:true, configurable:true, enumerable:true});
             return object;
         }
         if (descriptor && descriptor.configurable) {
-            Object.defineProperty(object, key, { value, writable: true, configurable: true, enumerable: descriptor.enumerable });
+            safeDefineProperty(object, key, { value, writable: true, configurable: true, enumerable: descriptor.enumerable });
             return object;
         }
         if (descriptor && "value" in descriptor && descriptor.writable) { object[key] = value; return object; }
@@ -14880,7 +14998,7 @@
             const name = names[i];
             if (name === "prototype" || name === "arguments" || name === "caller") continue;
             const descriptor = Object.getOwnPropertyDescriptor(source, name);
-            if (descriptor) try { Object.defineProperty(target, name, descriptor); } catch (_) { void _; }
+            if (descriptor) try { safeDefineProperty(target, name, descriptor); } catch (_) { void _; }
         }
         return target;
     }
@@ -15928,7 +16046,7 @@
             const desc = Object.getOwnPropertyDescriptor(exports, key);
             if (!desc || !desc.configurable) continue;
             if (typeof desc.value === "number" && desc.value > 0) accountSwitcher.realMaxAccounts = desc.value;
-            Object.defineProperty(exports, key, {get:multiAccountLimit, enumerable:desc.enumerable, configurable:true});
+            safeDefineProperty(exports, key, {get:multiAccountLimit, enumerable:desc.enumerable, configurable:true});
         }
     }
     function accountSwitcherCurrentEntry() {
@@ -16964,7 +17082,7 @@
             if (!descriptor || !("value" in descriptor) || typeof descriptor.value !== "number" || !descriptor.configurable) continue;
             realLimits[slot] = descriptor.value;
             const value = descriptor.value;
-            Object.defineProperty(exports, key, {configurable:true, enumerable:descriptor.enumerable,
+            safeDefineProperty(exports, key, {configurable:true, enumerable:descriptor.enumerable,
                 get:() => features.splitMessages ? SPLIT_UNLIMITED : value, set:() => {}});
         }
         return exports;
@@ -19841,6 +19959,33 @@
             }
         }
         return exports;
+    }
+    const SWATCH_GUARD_TOKENS = new Set(["BACKGROUND_BASE_LOWER", "BORDER_STRONG", "ICON_STRONG"]);
+    function hookUseTokenSwatchGuard(exports) {
+        if (!exports || typeof exports.useToken !== "function") return exports;
+        return hookExport(exports, "useToken", (orig, self, args) => {
+            const res = orig.apply(self, args);
+            const slotArg = args && args.length >= 2 && typeof args[1] === "string" ? args[1] : "";
+            if (!slotArg || !(enabled("amoledPreset") || enabled("customThemes") || enabled("materialYou"))) return res;
+            if (!customThemes.origSem || !customThemes.origRaw) return res;
+            try {
+                const c575 = global.__r && global.__r(575);
+                const internal = c575 && c575.internal;
+                if (!internal || typeof internal.getSemanticColorName !== "function") return res;
+                const name = internal.getSemanticColorName(args[0]);
+                if (!name || !SWATCH_GUARD_TOKENS.has(name)) return res;
+                const origEntry = customThemes.origSem[name];
+                if (!origEntry) return res;
+                const slot = origEntry[slotArg] || (slotArg === "ash" ? origEntry.darker : slotArg === "onyx" ? origEntry.midnight : null);
+                const hex = slot && slot.raw && customThemes.origRaw[slot.raw];
+                if (typeof hex !== "string" || !/^#[0-9a-f]{6}/i.test(hex)) return res;
+                if (typeof slot.opacity === "number" && slot.opacity < 1 && hex.length === 7) {
+                    const a = Math.max(0, Math.min(255, Math.round(slot.opacity * 255))).toString(16).padStart(2, "0");
+                    return hex + a;
+                }
+                return hex;
+            } catch (_) { return res; }
+        });
     }
     // Discord's root providers (11577) build the theme context once and keep it in a memo keyed on theme, flags and
     // so on, never on our revision. Re-keying the value they hand down makes createStyles and useToken read fresh.
@@ -22856,7 +23001,7 @@
         return operation;
     }
     function hookFullAvatars(exports) {
-        const hookAll = target => { FULL_AVATAR_CALLS.forEach(name => { target = hookExport(target, name, fullAvatarHook(name.indexOf("Banner") >= 0)); }); return target; };
+        const hookAll = target => { if (!target) return target; FULL_AVATAR_CALLS.forEach(name => { if (typeof target[name] === "function") target = hookExport(target, name, fullAvatarHook(name.indexOf("Banner") >= 0)); }); return target; };
         exports = hookAll(exports);
         if (exports && exports.default && typeof exports.default === "object") {
             const inner = hookAll(exports.default);
@@ -24131,7 +24276,7 @@
     // A copy of an object with one own property replaced, keeping its prototype (message records are classes).
     function copyWith(object, key, value) {
         const copy = Object.create(Object.getPrototypeOf(object), Object.getOwnPropertyDescriptors(object));
-        Object.defineProperty(copy, key, {value, enumerable:true, configurable:true, writable:true});
+        safeDefineProperty(copy, key, {value, enumerable:true, configurable:true, writable:true});
         return copy;
     }
     // generate(row): the row, or a copy whose message reads as you wrote it.
@@ -26196,7 +26341,7 @@
     // =========================================================================
 
     // 23. Performance & Speed Booster (performanceBoost)
-    const perfState = {lastTrim:null, busy:false, bgTimer:undefined, appSub:null};
+    const perfState = {lastTrim:null, busy:false, cacheBusy:false, cacheStats:null, bgTimer:undefined, appSub:null};
     function perfNoop(orig, self, args) {
         if (enabled("performanceBoost") && settings.perfStopTrackers) { patchHit("performanceBoost"); return; }
         return orig.apply(self, args);
@@ -26242,6 +26387,14 @@
         const res = orig.apply(self, args);
         if (enabled("performanceBoost") && settings.perfFreezeMedia) { patchHit("performanceBoost"); return false; }
         return res;
+    }
+    function hookTTITracker(exports) {
+        if (!exports || !exports.default) return exports;
+        let t = exports.default;
+        for (const m of ["recordRender", "recordMessageRender", "processNativeLogs", "serializeTTITracker", "serializeAppStartupMetrics"]) {
+            if (typeof t[m] === "function") t = hookExport(t, m, perfNoop);
+        }
+        return t !== exports.default ? replaceValue(exports, "default", t) : exports;
     }
     function perfRunTrim(silent) {
         if (perfState.busy) return Promise.resolve(null);
@@ -26299,10 +26452,32 @@
             }
         } catch (e) { dlog("W", "perf", e); }
     }
+    function perfRefreshCacheStats() {
+        diagCall("cacheStats").then(raw => {
+            try { perfState.cacheStats = JSON.parse(raw); notify("performanceBoost"); } catch (_) { void _; }
+        }, () => {});
+    }
+    function perfRunClearCache() {
+        if (perfState.cacheBusy) return;
+        perfState.cacheBusy = true; notify("performanceBoost"); patchHit("performanceBoost");
+        diagCall("clearCache").then(raw => {
+            perfState.cacheBusy = false;
+            let info = null; try { info = JSON.parse(raw); } catch (_) { info = null; }
+            if (info) perfState.cacheStats = {totalBytes:info.afterBytes || 0};
+            notify("performanceBoost");
+            haptic("IMPACT_LIGHT");
+            const freed = info && info.freedBytes || 0;
+            reviewToast(reviewUI(), freed > 0 ? tr("Cleared {size} of disk cache", {size:dlogBytes(freed)}) : tr("Disk & image caches cleared"), bcIcon(5808, "TrashIcon"));
+        }, () => {
+            perfState.cacheBusy = false; notify("performanceBoost");
+            reviewToast(reviewUI(), "Cache clear unavailable", bcIcon(8000, "WarningIcon"));
+        });
+    }
     function PerformanceSettings() {
         useSettings("performanceBoost");
         useSettings("reload");
         useLanguage();
+        React.useEffect(() => { perfRefreshCacheStats(); }, []);
         const ui = reviewUI();
         if (!React || !RN) return null;
         const on = enabled("performanceBoost"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow, Row = ui.TableRow;
@@ -26327,6 +26502,9 @@
             el(Group, {key:"tools", title:tr("Live Memory Tools")},
                 Row ? el(Row, {key:"trim", label:perfState.busy ? tr("Trimming\u2026") : tr("Free Memory & Clear Image Cache"), subLabel:trimSub,
                     icon:rowIcon(5808, "TrashIcon"), disabled:perfState.busy, onPress:() => perfRunTrim(false)}) : null,
+                Row ? el(Row, {key:"diskcache", label:perfState.cacheBusy ? tr("Clearing disk cache\u2026") : tr("Clear Disk & Fresco Image Cache"),
+                    subLabel:perfState.cacheStats ? tr("Cached media & temp files: {size}", {size:dlogBytes(perfState.cacheStats.totalBytes || 0)}) : tr("Purges Fresco image disk cache and stale temp files without logging out."),
+                    icon:rowIcon(13588, "ImagesIcon"), disabled:perfState.cacheBusy, onPress:perfRunClearCache}) : null,
                 Row ? el(Row, {key:"restart", label:tr("Restart Discord cleanly"), subLabel:tr("Cold-reloads Hermes and Android views to reclaim fragmented memory."),
                     icon:rowIcon(13185, "ArrowsUpDownIcon"), onPress:reopenDiscord}) : null),
             footnote("note", "Debug logging is off by default for maximum speed. All memory numbers come directly from Hermes and Android Runtime.")
@@ -29894,7 +30072,7 @@
         if (!obj || typeof obj !== "object" || obj.maximum !== 200) return obj;
         const origMax = obj.maximum;
         const next = Object.assign({}, obj);
-        Object.defineProperty(next, "maximum", {
+        safeDefineProperty(next, "maximum", {
             enumerable: true,
             configurable: true,
             get: () => {
@@ -31198,7 +31376,7 @@
                 const val = smoothAnimDur(de.base, mult);
                 try {
                     const desc = Object.getOwnPropertyDescriptor(de.target, de.key);
-                    if (desc && desc.configurable) Object.defineProperty(de.target, de.key, {value:val, writable:true, configurable:true, enumerable:desc.enumerable});
+                    if (desc && desc.configurable) safeDefineProperty(de.target, de.key, {value:val, writable:true, configurable:true, enumerable:desc.enumerable});
                     else if (desc && desc.writable) de.target[de.key] = val;
                 } catch (_) { void _; }
             }
@@ -31278,7 +31456,7 @@
     function hookSmoothBottomSheetModule(exports) {
         if (!features.smoothAnimations || !exports || typeof exports !== "object") return exports;
         for (const key of ["useBottomSheetTimingConfigs", "useBottomSheetSpringConfigs", "getKeyboardAnimationConfigs"]) {
-            if (typeof exports[key] !== "function") continue;
+            if (typeof exports[key] !== "function" || exports[key].__workletHash || exports[key].__initData) continue;
             exports = hookExport(exports, key, (orig, self, args) => {
                 const res = orig.apply(self, args);
                 const mult = smoothAnimMult();
@@ -31296,13 +31474,13 @@
         const clone = Object.assign({}, spec);
         try {
             if ("animation" in spec) {
-                Object.defineProperty(clone, "animation", {
+                safeDefineProperty(clone, "animation", {
                     enumerable:true,
                     configurable:true,
                     get:() => smoothAnimMult() === 0 ? "timing" : baseAnim
                 });
             }
-            Object.defineProperty(clone, "config", {
+            safeDefineProperty(clone, "config", {
                 enumerable:true,
                 configurable:true,
                 get:() => {
@@ -31353,7 +31531,7 @@
                 while (proto && !desc) { desc = Object.getOwnPropertyDescriptor(proto, "useReducedMotion"); proto = Object.getPrototypeOf(proto); }
                 if (desc && desc.configurable !== false) {
                     const origGet = desc.get, origVal = desc.value;
-                    Object.defineProperty(store, "useReducedMotion", {
+                    safeDefineProperty(store, "useReducedMotion", {
                         enumerable:true,
                         configurable:true,
                         get:() => {
@@ -33741,7 +33919,7 @@
         if (typeof patched.addFile === "function") patched = hookExport(patched, "addFile", imageEditorAddFileHook);
         if (typeof patched.addFiles === "function") patched = hookExport(patched, "addFiles", imageEditorAddFilesHook);
         if (patched !== def) {
-            try { Object.defineProperty(patched, "__bcImageEditorWrapped", {value:true}); } catch (_) { void _; }
+            try { safeDefineProperty(patched, "__bcImageEditorWrapped", {value:true}); } catch (_) { void _; }
             return replaceValue(exports, "default", patched);
         }
         return exports;
@@ -34365,6 +34543,30 @@
     }
 
     // 99. Better User Profile Card (betterProfile): #15872 + Snowflake + Local Nicknames/Timezones + #1414.
+    function shopAvatarDecorationHook(orig, self, args) {
+        const props = args && args[0];
+        if (!props || typeof props !== "object") return orig.apply(self, args);
+        const freeze = enabled("performanceBoost") && settings.perfFreezeMedia;
+        const injectAvatar = enabled("betterProfile") && props.avatarSource == null;
+        if (!injectAvatar && !(freeze && props.animate)) return orig.apply(self, args);
+        let next = props;
+        try {
+            if (injectAvatar) {
+                const me = currentUser();
+                const av = me && (inspectedExport(1414, "default") || (global.__r && global.__r(1414) && global.__r(1414).default));
+                if (me && av && typeof av.getUserAvatarSource === "function") {
+                    const src = av.getUserAvatarSource(me, !!(props.animate && !freeze), props.size || 80);
+                    if (src) { next = Object.assign({}, next, {avatarSource:src}); patchHit("betterProfile"); }
+                }
+            }
+            if (freeze && next.animate) {
+                if (next === props) next = Object.assign({}, next);
+                next.animate = false;
+                patchHit("performanceBoost");
+            }
+        } catch (_) { next = props; }
+        return orig.call(self, next);
+    }
     function betterProfileCard(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0];
         if (!enabled("betterProfile") || !React || !RN || !props) return tree;
@@ -34830,15 +35032,48 @@
         const [toolsOpen, setToolsOpen] = React.useState(false);
         const [sysOpen, setSysOpen] = React.useState(false);
         const ui = reviewUI();
+        const HUB_DARK = {
+            hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:16, gap:12},
+            studioCard:{minWidth:140, flexGrow:1, width:"48%", minHeight:56, backgroundColor:"#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
+            studioCardAccent:{borderColor:"#5865f2"},
+            studioTitle:{color:"#f2f3f5", fontSize:13, fontWeight:"700", flex:1},
+            studioSub:{color:"#949ba4", fontSize:12, fontWeight:"500"},
+            studioSubAccent:{color:"#45d483", fontSize:12, fontWeight:"600"},
+            accentIcon:{color:"#c9cdfb"},
+            textStrong:{color:"#f2f3f5", fontSize:12, fontWeight:"600"},
+            textMuted:{color:"#949ba4", fontSize:12},
+            heroTitle:{color:"#f2f3f5", fontSize:18, fontWeight:"700"},
+            chip:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#4e50584d"},
+            chipErr:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#f23f4329"},
+            chipOk:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#23a55a26"},
+            chipWarn:{flexDirection:"row", alignItems:"center", gap:6, minHeight:36, paddingHorizontal:12, paddingVertical:8, borderRadius:18, backgroundColor:"#f0b23226"},
+            chipOkText:{color:"#45d483", fontSize:12, fontWeight:"600"},
+            chipWarnText:{color:"#f0b232", fontSize:12, fontWeight:"600"},
+            chipErrText:{color:"#f57376", fontSize:12, fontWeight:"600"},
+            betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"},
+            betaText:{color:"#c59bff", fontSize:11, fontWeight:"700"}
+        };
         const s = useThemed("hub", c => ({
-            hero:{backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderRadius:16, padding:16, gap:10},
-            studioCard:{width:"48.5%", backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
-            chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"},
-            chipErr:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:c.BACKGROUND_FEEDBACK_CRITICAL || "#f23f4329"},
-            chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"},
-            chipWarn:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f0b23226"},
-            betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}
-        }), {hero:{backgroundColor:"#2b2d31", borderRadius:16, padding:16, gap:10}, studioCard:{width:"48.5%", backgroundColor:"#2b2d31", borderRadius:14, padding:12, gap:6, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"}, chip:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#4e50584d"}, chipErr:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f23f4329"}, chipOk:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#23a55a26"}, chipWarn:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:12, paddingVertical:8, borderRadius:14, backgroundColor:"#f0b23226"}, betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}});
+            hero:Object.assign({}, HUB_DARK.hero, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31"}),
+            studioCard:Object.assign({}, HUB_DARK.studioCard, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BORDER_SUBTLE || c.BACKGROUND_MOD_SUBTLE || "rgba(255,255,255,0.06)"}),
+            studioCardAccent:{borderColor:c.BACKGROUND_BRAND || "#5865f2"},
+            studioTitle:Object.assign({}, HUB_DARK.studioTitle, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            studioSub:Object.assign({}, HUB_DARK.studioSub, {color:c.TEXT_MUTED || "#949ba4"}),
+            studioSubAccent:Object.assign({}, HUB_DARK.studioSubAccent, {color:c.TEXT_POSITIVE || "#23a55a"}),
+            accentIcon:{color:c.ICON_BRAND || c.TEXT_BRAND || "#c9cdfb"},
+            textStrong:Object.assign({}, HUB_DARK.textStrong, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            textMuted:Object.assign({}, HUB_DARK.textMuted, {color:c.TEXT_MUTED || "#949ba4"}),
+            heroTitle:Object.assign({}, HUB_DARK.heroTitle, {color:c.TEXT_STRONG || "#f2f3f5"}),
+            chip:Object.assign({}, HUB_DARK.chip, {backgroundColor:c.BACKGROUND_MOD_SUBTLE || "#4e50584d"}),
+            chipErr:Object.assign({}, HUB_DARK.chipErr, {backgroundColor:c.BACKGROUND_FEEDBACK_CRITICAL || "#f23f4329"}),
+            chipOk:Object.assign({}, HUB_DARK.chipOk, {backgroundColor:c.BACKGROUND_FEEDBACK_POSITIVE || "#23a55a26"}),
+            chipWarn:Object.assign({}, HUB_DARK.chipWarn, {backgroundColor:c.BACKGROUND_FEEDBACK_WARNING || "#f0b23226"}),
+            chipOkText:Object.assign({}, HUB_DARK.chipOkText, {color:c.TEXT_POSITIVE || "#23a55a"}),
+            chipWarnText:Object.assign({}, HUB_DARK.chipWarnText, {color:c.TEXT_WARNING || "#f0b232"}),
+            chipErrText:Object.assign({}, HUB_DARK.chipErrText, {color:c.TEXT_DANGER || "#f23f43"}),
+            betaPill:Object.assign({}, HUB_DARK.betaPill, {backgroundColor:c.MENTION_BACKGROUND || c.BACKGROUND_MOD_SUBTLE || "#c59bff26"}),
+            betaText:Object.assign({}, HUB_DARK.betaText, {color:c.TEXT_BRAND || "#c59bff"})
+        }), HUB_DARK);
         if (stackNavigation === undefined) stackNavigation = inspectedExport(1502, "useStackNavigation") || null;
         const nav = stackNavigation ? stackNavigation() : null;
         if (!React || !RN) return null;
@@ -34855,9 +35090,9 @@
         const availPresets = availablePresetMeta();
         const activeCount = keys.filter(k => settings[k]).length;
         const pinned = pinnedFeatureKeys();
-        const quickChip = (key, label, iconId, iconName, onPress, styleOverride, colorOverride) => el(Press, {key, style:styleOverride || s.chip, onPress, accessibilityRole:"button"},
+        const quickChip = (key, label, iconId, iconName, onPress, styleOverride, colorOverride) => el(Press, {key, hitSlop:{top:6, bottom:6, left:2, right:2}, style:styleOverride || s.chip, onPress, accessibilityRole:"button"},
             el(bcIcon(iconId, iconName), colorOverride ? {size:"xs", color:colorOverride} : {size:"xs"}),
-            Text && !colorOverride ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr(label)) : el(RN.Text, {style:{color:colorOverride || "#f2f3f5", fontSize:12, fontWeight:"600"}}, tr(label)));
+            Text && !colorOverride ? el(Text, {variant:"text-xs/semibold", color:"text-strong", style:{fontSize:12}}, tr(label)) : el(RN.Text, {style:colorOverride ? {color:colorOverride, fontSize:12, fontWeight:"600"} : s.textStrong}, tr(label)));
         const openOrToggleFeature = k => () => {
             if (WRAPPED_FEATURE_PAGES.has(k)) { go(featureRouteId(k))(); return; }
             haptic("SELECTION");
@@ -34903,35 +35138,35 @@
             el(SafeModeBanner, {key:"safemode"}),
             el(ReloadBanner, {key:"reload"}),
             el(RN.View, {key:"hero", style:s.hero},
-                el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
-                    el(RN.View, {style:{gap:2, flex:1}},
+                el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8}},
+                    el(RN.View, {style:{gap:2, flexGrow:1, minWidth:160}},
                         el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6, flexWrap:"wrap"}},
-                            Text ? el(Text, {variant:"heading-md/bold", color:"text-strong"}, inAppBrandLabel() + " " + revision) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:18, fontWeight:"700"}}, inAppBrandLabel() + " " + revision),
+                            Text ? el(Text, {variant:"heading-md/bold", color:"text-strong"}, inAppBrandLabel() + " " + revision) : el(RN.Text, {style:s.heroTitle}, inAppBrandLabel() + " " + revision),
                             /-beta/i.test(revision) ? el(RN.View, {style:s.betaPill},
-                                el(RN.Text, {style:{color:"#c59bff", fontSize:10, fontWeight:"700"}}, "BETA")) : null),
-                        Text ? el(Text, {variant:"text-xs/medium", color:"text-muted"}, heroSub) :
-                            el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, heroSub)),
-                    el(RN.View, {style:{flexDirection:"row", gap:6}},
-                        keys.length > 0 ? el(Press, {onPress:() => openBettercordQuickJump(nav), accessibilityRole:"button", style:s.chip},
+                                el(RN.Text, {style:s.betaText}, "BETA")) : null),
+                        Text ? el(Text, {variant:"text-xs/medium", color:"text-muted", style:{fontSize:12}}, heroSub) :
+                            el(RN.Text, {style:s.textMuted}, heroSub)),
+                    el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:6}},
+                        keys.length > 0 ? el(Press, {onPress:() => openBettercordQuickJump(nav), hitSlop:{top:6, bottom:6, left:2, right:2}, accessibilityRole:"button", style:s.chip},
                             el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"xs"}),
-                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr("Jump")) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, tr("Jump"))) : null,
-                        availPresets.length > 0 ? el(Press, {onPress:openPresetsSheet, accessibilityRole:"button", style:s.chip},
+                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong", style:{fontSize:12}}, tr("Jump")) : el(RN.Text, {style:s.textStrong}, tr("Jump"))) : null,
+                        availPresets.length > 0 ? el(Press, {onPress:openPresetsSheet, hitSlop:{top:6, bottom:6, left:2, right:2}, accessibilityRole:"button", style:s.chip},
                             el(bcIcon(17524, "SparklesIcon"), {size:"xs"}),
-                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong"}, tr("Presets")) : el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, tr("Presets"))) : null)),
+                            Text ? el(Text, {variant:"text-xs/semibold", color:"text-strong", style:{fontSize:12}}, tr("Presets")) : el(RN.Text, {style:s.textStrong}, tr("Presets"))) : null)),
                 keys.length ? el(BettercordProgress, {key:"bar", value:settings.masterPause ? 0 : activeCount / keys.length}) : null,
                 keys.length ? el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:8, paddingTop:2}},
                     quickChip("qa-search", tr("All Patches"), 19242, "PuzzlePieceIcon", () => { featureList.category = "all"; featureList.status = "all"; go("BETTERCORD_PLUGINS")(); }),
-                    activeCount > 0 ? quickChip("qa-active", tr("Active ({n})", {n:activeCount}), 7549, "CheckmarkSmallIcon", () => { featureList.category = "all"; featureList.status = "on"; go("BETTERCORD_PLUGINS")(); }, s.chipOk, "#45d483") : null,
+                    activeCount > 0 ? quickChip("qa-active", tr("Active ({n})", {n:activeCount}), 7549, "CheckmarkSmallIcon", () => { featureList.category = "all"; featureList.status = "on"; go("BETTERCORD_PLUGINS")(); }, s.chipOk, s.chipOkText.color) : null,
                     betterKeys.length > 0 ? quickChip("qa-better", tr("Better X"), 17524, "SparklesIcon", () => { featureList.category = "all"; featureList.status = "better"; go("BETTERCORD_PLUGINS")(); }) : null,
-                    (() => { try { const qc = (features.questRewardsBadge && enabled("questRewardsBadge")) ? questClaimableList().length : 0; return qc > 0 ? quickChip("qa-qclaim", tr("Claim {n} Quests", {n:qc}), 11367, "GiftIcon", go("BETTERCORD_QUESTS"), s.chipOk, "#45d483") : null; } catch (_) { return null; } })(),
-                    pendingReload.needed ? quickChip("qa-reload", tr("Restart needed"), 13185, "ArrowsUpDownIcon", reopenDiscord, s.chipWarn, "#f0b232") : null,
-                    quickChip("qa-pause", settings.masterPause ? tr("Resume patches") : tr("Pause all"), 12181, "TimerIcon", () => { haptic("SELECTION"); setSetting("masterPause", !settings.masterPause); }, settings.masterPause ? s.chipErr : s.chip, settings.masterPause ? "#f57376" : undefined)) : null),
-            studioCards.length ? el(RN.View, {key:"studio-grid", style:{flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", rowGap:8, marginBottom:4}}, studioCards.map(c =>
-                el(Press, {key:c.key, onPress:go(c.route), accessibilityRole:"button", style:[s.studioCard, c.accent ? {borderColor:"#5865f2"} : null]},
+                    (() => { try { const qc = (features.questRewardsBadge && enabled("questRewardsBadge")) ? questClaimableList().length : 0; return qc > 0 ? quickChip("qa-qclaim", tr("Claim {n} Quests", {n:qc}), 11367, "GiftIcon", go("BETTERCORD_QUESTS"), s.chipOk, s.chipOkText.color) : null; } catch (_) { return null; } })(),
+                    pendingReload.needed ? quickChip("qa-reload", tr("Restart needed"), 13185, "ArrowsUpDownIcon", reopenDiscord, s.chipWarn, s.chipWarnText.color) : null,
+                    quickChip("qa-pause", settings.masterPause ? tr("Resume patches") : tr("Pause all"), 12181, "TimerIcon", () => { haptic("SELECTION"); setSetting("masterPause", !settings.masterPause); }, settings.masterPause ? s.chipErr : s.chip, settings.masterPause ? s.chipErrText.color : undefined)) : null),
+            studioCards.length ? el(RN.View, {key:"studio-grid", style:{flexDirection:"row", flexWrap:"wrap", justifyContent:"space-between", gap:8, marginBottom:4}}, studioCards.map(c =>
+                el(Press, {key:c.key, onPress:go(c.route), accessibilityRole:"button", style:[s.studioCard, c.accent ? s.studioCardAccent : null]},
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
-                        el(bcIcon(c.iconId, c.iconName), {size:"sm", color:c.accent ? "#c9cdfb" : undefined}),
-                        el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:13, fontWeight:"700", flex:1}}, c.title)),
-                    el(RN.Text, {numberOfLines:1, style:{color:c.accent ? "#45d483" : "#949ba4", fontSize:11, fontWeight:"600"}}, c.sub)))) : null,
+                        el(bcIcon(c.iconId, c.iconName), {size:"sm", color:c.accent ? s.accentIcon.color : undefined}),
+                        el(RN.Text, {numberOfLines:2, style:s.studioTitle}, c.title)),
+                    el(RN.Text, {numberOfLines:2, style:c.accent ? s.studioSubAccent : s.studioSub}, c.sub)))) : null,
             pinned.length && Row ? el(Group, {key:"pinned", title:tr("Pinned Favorites")},
                 pinned.map(pk => {
                     const rowMeta = featureSearch.rows.find(e => e.key === pk);
@@ -38788,42 +39023,61 @@
         ].filter(Boolean);
         return openSimpleSheet("BettercordAiToolsSheet", tr("AI Companion Tools"), opts);
     }
+    const AI_CHIP_DARK = {
+        chip:{flexDirection:"row", alignItems:"center", gap:5, minHeight:34, paddingHorizontal:11, paddingVertical:6, borderRadius:17, backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"},
+        chipPrimary:{flexDirection:"row", alignItems:"center", gap:5, minHeight:34, paddingHorizontal:12, paddingVertical:6, borderRadius:17, backgroundColor:"#2b2d31", borderWidth:1, borderColor:"#5865f2"},
+        chipBusy:{flexDirection:"row", alignItems:"center", gap:5, minHeight:34, paddingHorizontal:12, paddingVertical:6, borderRadius:17, backgroundColor:"rgba(242,63,67,0.22)", borderWidth:1, borderColor:"#f23f43"},
+        chipProof:{flexDirection:"row", alignItems:"center", gap:4, minHeight:34, paddingHorizontal:11, paddingVertical:6, borderRadius:17, backgroundColor:"rgba(35,165,90,0.16)", borderWidth:1, borderColor:"#23a55a"},
+        chipUndo:{flexDirection:"row", alignItems:"center", gap:4, minHeight:34, paddingHorizontal:11, paddingVertical:6, borderRadius:17, backgroundColor:"rgba(242,169,59,0.16)", borderWidth:1, borderColor:"rgba(242,169,59,0.5)"},
+        text:{color:"#dbdee1", fontSize:12, fontWeight:"600"},
+        textAccent:{color:"#c9cdfb", fontSize:12, fontWeight:"700"},
+        textBusy:{color:"#f23f43", fontSize:12, fontWeight:"700"},
+        textProof:{color:"#45d483", fontSize:12, fontWeight:"700"},
+        textUndo:{color:"#f2a93b", fontSize:12, fontWeight:"700"}
+    };
     function AiReplyQuickChip() {
         useSettings("aiReply", "betterComposer");
         useLanguage();
+        const ac = useThemed("aiQuickChip", c => ({
+            chip:Object.assign({}, AI_CHIP_DARK.chip, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BORDER_SUBTLE || c.BACKGROUND_MOD_STRONG || "rgba(255,255,255,0.12)"}),
+            chipPrimary:Object.assign({}, AI_CHIP_DARK.chipPrimary, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31", borderColor:c.BACKGROUND_BRAND || "#5865f2"}),
+            chipBusy:Object.assign({}, AI_CHIP_DARK.chipBusy, {borderColor:c.TEXT_DANGER || "#f23f43"}),
+            chipProof:Object.assign({}, AI_CHIP_DARK.chipProof, {borderColor:c.TEXT_POSITIVE || "#23a55a"}),
+            chipUndo:AI_CHIP_DARK.chipUndo,
+            text:Object.assign({}, AI_CHIP_DARK.text, {color:c.TEXT_DEFAULT || "#dbdee1"}),
+            textAccent:Object.assign({}, AI_CHIP_DARK.textAccent, {color:c.TEXT_BRAND || "#c9cdfb"}),
+            textBusy:Object.assign({}, AI_CHIP_DARK.textBusy, {color:c.TEXT_DANGER || "#f23f43"}),
+            textProof:Object.assign({}, AI_CHIP_DARK.textProof, {color:c.TEXT_POSITIVE || "#45d483"}),
+            textUndo:Object.assign({}, AI_CHIP_DARK.textUndo, {color:c.TEXT_WARNING || "#f2a93b"})
+        }), AI_CHIP_DARK);
         if (!React || !RN || !enabled("aiReply")) return null;
         const chId = betterComposerCurrentChannel();
         if (!chId || aiReplyIsChannelMuted(chId)) return null;
         const allowDraft = aiReplyChannelAllowed(chId);
         const draftLen = betterComposerReadDraft(chId).trim().length;
-        return el(RN.View, {key:"bc-ai-chip-row", style:{flexDirection:"row", flexWrap:"wrap", alignItems:"center", gap:6, paddingHorizontal:10, paddingTop:4, paddingBottom:2}},
-            allowDraft ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplyState.busy ? aiReplyCancel() : aiReplyDraftToBox(chId, null),
-                style:{flexDirection:"row", alignItems:"center", gap:5, paddingHorizontal:11, paddingVertical:4, borderRadius:12,
-                    backgroundColor:aiReplyState.busy ? "rgba(242,63,67,0.22)" : "#2b2d31", borderWidth:1, borderColor:aiReplyState.busy ? "#f23f43" : "#5865f2"}},
-                el(bcIcon(17524, "SparklesIcon"), {size:"xs", color:aiReplyState.busy ? "#f23f43" : "#c9cdfb"}),
-                el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, aiReplyState.busy ? tr("Cancel AI") : tr("AI Draft Reply"))) : null,
-            allowDraft && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplySuggest3(chId, null),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:9, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(88,101,242,0.5)"}},
-                el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"700"}}, tr("3 Ideas"))) : null,
-            draftLen >= 6 && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplyPolishDraft(chId, "grammar"),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:9, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"rgba(35,165,90,0.16)", borderWidth:1, borderColor:"#23a55a"}},
-                el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, tr("Proofread"))) : null,
-            el(RN.Pressable, {accessibilityRole:"button", onPress:() => openAiToolsSheet(chId, null),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:10, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}},
-                el(bcIcon(17258, "WrenchIcon"), {size:"xs", color:"#dbdee1"}),
-                el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tr("AI Tools"))),
-            el(RN.Pressable, {accessibilityRole:"button", onPress:() => openAiPromptSheet(chId),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:10, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}},
-                el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"xs", color:"#dbdee1"}),
-                el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tr("Ask AI"))),
-            aiReplyState.undoChannelId === chId ? el(RN.Pressable, {accessibilityRole:"button", onPress:() => aiReplyUndoDraft(chId),
-                style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:9, paddingVertical:4, borderRadius:12,
-                    backgroundColor:"rgba(242,169,59,0.16)", borderWidth:1, borderColor:"rgba(242,169,59,0.5)"}},
-                el(RN.Text, {style:{color:"#f2a93b", fontSize:11, fontWeight:"700"}}, tr("Undo AI"))) : null);
+        const hit = {top:6, bottom:6, left:2, right:2};
+        return el(RN.View, {key:"bc-ai-chip-row", style:{flexDirection:"row", flexWrap:"wrap", alignItems:"center", gap:6, paddingHorizontal:10, paddingTop:6, paddingBottom:4}},
+            allowDraft ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplyState.busy ? aiReplyCancel() : aiReplyDraftToBox(chId, null),
+                style:aiReplyState.busy ? ac.chipBusy : ac.chipPrimary},
+                el(bcIcon(17524, "SparklesIcon"), {size:"xs", color:aiReplyState.busy ? ac.textBusy.color : ac.textAccent.color}),
+                el(RN.Text, {style:aiReplyState.busy ? ac.textBusy : ac.textAccent}, aiReplyState.busy ? tr("Cancel AI") : tr("AI Draft Reply"))) : null,
+            allowDraft && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplySuggest3(chId, null),
+                style:ac.chipPrimary},
+                el(RN.Text, {style:ac.textAccent}, tr("3 Ideas"))) : null,
+            draftLen >= 6 && !aiReplyState.busy ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplyPolishDraft(chId, "grammar"),
+                style:ac.chipProof},
+                el(RN.Text, {style:ac.textProof}, tr("Proofread"))) : null,
+            el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => openAiToolsSheet(chId, null),
+                style:ac.chip},
+                el(bcIcon(17258, "WrenchIcon"), {size:"xs", color:ac.text.color}),
+                el(RN.Text, {style:ac.text}, tr("AI Tools"))),
+            el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => openAiPromptSheet(chId),
+                style:ac.chip},
+                el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"xs", color:ac.text.color}),
+                el(RN.Text, {style:ac.text}, tr("Ask AI"))),
+            aiReplyState.undoChannelId === chId ? el(RN.Pressable, {accessibilityRole:"button", hitSlop:hit, onPress:() => aiReplyUndoDraft(chId),
+                style:ac.chipUndo},
+                el(RN.Text, {style:ac.textUndo}, tr("Undo AI"))) : null);
     }
     function aiReplyComposerBarHook(orig, self, args) {
         const tree = orig.apply(self, args);
@@ -39221,6 +39475,7 @@
             case 1192: if ((features.customThemes || features.amoledPreset || features.materialYou || features.iconPacks || features.customWallpaper) && exports && exports.default) customThemes.themeStore = exports.default; return exports;
             case 5118: return (features.customThemes || features.amoledPreset || features.materialYou || features.iconPacks || features.customWallpaper) ? hookCreateThemedContext(exports) : exports;
             case 5119: return (features.customThemes || features.amoledPreset || features.materialYou || features.iconPacks || features.customWallpaper) ? hookComponent(exports, nestedThemeContextProvider, "ThemeContextProvider") : exports;
+            case 5665: return (features.customThemes || features.amoledPreset || features.materialYou) ? hookUseTokenSwatchGuard(exports) : exports;
             case 11868: {
                 // ChatViewWrapper {channelId, stickyHeader, children}: the theme background behind chat, and the translate bar (#82)
                 // in the sticky header slot above the messages, where Discord shows its own New messages bar.
@@ -39374,11 +39629,11 @@
                 };
                 plainAvatar.call1 = (orig, self, props) => !enabled("platformIndicators") || !settings.piHideMobile || !props || !props.isMobileOnline ?
                     orig.call(self, props) : orig.call(self, Object.assign({}, props, {isMobileOnline:false}));
-                return hookExport(exports, "default", plainAvatar);
+                return exports && typeof exports.default === "function" ? hookExport(exports, "default", plainAvatar) : exports;
             }
             case 7599:
                 if (!features.cleanLinks || !exports || !exports.Clipboard) return exports;
-                return hookExport(exports, "Clipboard", hookExport(exports.Clipboard, "setString", cleanLinksCopyHook));
+                return replaceValue(exports, "Clipboard", hookExport(exports.Clipboard, "setString", cleanLinksCopyHook));
             case 5776: case 5777:
                 return features.cleanLinks ? hookExport(exports, "default", cleanLinksOpenUrl) : exports;
             case 5812:
@@ -39596,6 +39851,9 @@
                     const res = orig.apply(self, args);
                     return enabled("alwaysDeveloperMode") ? true : res;
                 }));
+            case 9: return features.performanceBoost ? hookTTITracker(exports) : exports;
+            case 673: return features.performanceBoost ? hookExport(exports, "default", perfNoop) : exports;
+            case 9476: return (features.betterProfile || features.performanceBoost) ? hookExport(exports, "default", shopAvatarDecorationHook) : exports;
             case 6837: return (features.disableStickerAutopreview || features.performanceBoost) ? hookExport(exports, "shouldAnimateSticker", shouldAnimateStickerHook) : exports;
             case 1246:
                 if (!features.performanceBoost || !exports || !exports.default) return exports;
