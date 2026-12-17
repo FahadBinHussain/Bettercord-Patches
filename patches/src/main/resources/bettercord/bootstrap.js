@@ -189,7 +189,7 @@
     if (features.aiReply) selectModules([1148, 1388, 4950, 4972, 5004, 5013, 5043, 5286, 6449, 8175, 8238, 12271, 13024]);
     // Core Shop & Nitro stability & billing resilience (#40) for re-signed / community builds.
     selectModules([9161, 17569, 17609, 6368, 5758, 9327, 9162, 11305, 16662, 6381, 6383]);
-    const revision = "0.0.14-beta.1";
+    const revision = "0.0.14-beta.2";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "357.17";
     // Module 120 owns setUpDefaltReactNativeEnvironment in this exact asset.
