@@ -1,6 +1,8 @@
 ## [0.0.14-beta.3](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.2...v0.0.14-beta.3) (2026-12-18)
 
-> **Pre-release testing note:** Most changes in this beta have **not** been thoroughly tested on-device yet. So far, clean boot, themes, and the Quest Web Runner (single quest) were confirmed on one device. `#57`, `#50`, `#32`, Quest Web Runner across all quest types, and live Project Phoenix probing are **not** yet 100% confirmed across every device or case.
+### ⚠️ Testing Status
+
+* **Discord - Pre-release Caveat:** Most changes in this beta have **not** been thoroughly tested on-device yet. Clean boot, themes, and Quest Web Runner (single quest) were confirmed on one device; `#57`, `#50`, `#32`, Quest Web Runner across all quest types, and live Project Phoenix probing are **not** yet 100% confirmed across every device or case.
 
 ### 🐛 Bug Fixes
 
