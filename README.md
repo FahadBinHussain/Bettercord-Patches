@@ -4,12 +4,13 @@
 
 # Bettercord
 
-**188 offline-first Morphe patches, QoL tools, studios, and privacy guards for Discord on Android.**
+**188 offline-first patches, QoL tools, studios, and privacy guards for Discord on Android.**
 
 <p>
   <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/tag/v0.0.13"><img src="https://img.shields.io/badge/Stable-v0.0.13-6366f1?style=flat" alt="Stable v0.0.13" /></a>
   <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/tag/v0.0.14-beta.2"><img src="https://img.shields.io/badge/Pre--release-v0.0.14--beta.2-f59e0b?style=flat" alt="Pre-release v0.0.14-beta.2" /></a>
   <a href="https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest"><img src="https://img.shields.io/badge/Discord-357.17%20Stable-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord 357.17 Stable" /></a>
+  <a href="PATCHES.md"><img src="https://img.shields.io/badge/Morphe%20Patches-188-10b981?style=flat" alt="188 Morphe Patches" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-475569?style=flat" alt="License GPL-3.0" /></a>
   <a href="https://github.com/sponsors/Kevz-ozz"><img src="https://img.shields.io/badge/Sponsor-Kevz--ozz-ea4aaa?style=flat&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" /></a>
   <a href="https://ko-fi.com/kpatch"><img src="https://img.shields.io/badge/Ko--fi-kpatch-ff5e5b?style=flat&logo=kofi&logoColor=white" alt="Support on Ko-fi" /></a>
@@ -57,7 +58,7 @@
 | **Chat, Media & Voice** | Keep deleted messages, persistent drafts, word filter, unread/mentions inbox, quick replies, invite preview, quiet hours, Translate (`/tr`), voice volume boost (up to 500%), keep screen awake & Android 14–17 screenshare fixes. |
 | **Privacy & Safety** | Offline-first (only ReviewDB, Translate, Fix link previews & Tenor GIFs touch external APIs when enabled). Includes Crash-Loop Safe Mode, per-hook circuit breakers, JSON backups & Troubleshooting report. |
 
-Full patch index: **[`PATCHES.md`](PATCHES.md)** (all 188 patches with descriptions and risk tiers).
+[**Browse All 188 Patches (`PATCHES.md`)**](PATCHES.md) — complete auto-generated table of all 188 patches with descriptions and risk tiers.
 
 ## Reference & Troubleshooting
 
@@ -98,7 +99,7 @@ Every feature starts **disabled** until you turn it on inside Discord. Patches a
 
 - **Public key:** [`morphe-signing.pub`](morphe-signing.pub) · **Fingerprint:** `012b d0c1 2686 9d44`
 - **Keystore note:** Patched APKs are signed with your own Morphe keystore. Installing over `com.discord` requires uninstalling stock Discord first unless **Custom branding** is enabled.
-- **Automated checks:** `signature_audit.py` (HBC98 contract check), `runtime_audit.cjs --built` (AST, Rules of Hooks & Node UI render), and `verify_apk.py` (Morphe CLI patch + DEX linkage + `MorpheSig1` check).
+- **Automated checks:** `signature_audit.py` (HBC98 contract check), `runtime_audit.cjs --built` (AST, Rules of Hooks & Node UI render), and `verify_apk.py` (patches the unmodified Discord `357.17` `.apkm` with Morphe CLI (all 188 patches), DEX linkage & `MorpheSig1` check).
 - **Manual-only:** Live voice calls, real DM sends, screenshare capture prompts, and Quest/Badge heartbeats.
 
 </details>
