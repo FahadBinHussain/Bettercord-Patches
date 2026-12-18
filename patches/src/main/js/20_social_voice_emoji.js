@@ -1486,7 +1486,7 @@
     // Whether the account can use gradients by itself (Nitro). A raw gateway user has premium_type, not premiumType.
     function nitroThemeHasNitro(user) {
         if (!user) return false;
-        const record = user.premiumType === undefined && user.premium_type !== undefined ? Object.assign({}, user, {premiumType:user.premium_type}) : user;
+        const record = user.premiumType === undefined && user.premium_type !== undefined ? cloneRecord(user, {premiumType:user.premium_type}) : user;
         try {
             if (typeof premiumOriginal.canUseClientThemes === "function") return !!capability("canUseClientThemes", record);
             const gate = inspectedExport(9881, "canUseClientThemes");
