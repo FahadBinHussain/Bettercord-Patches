@@ -48,7 +48,7 @@
         if (/^@silent(\s|$)/i.test(message.content)) return orig.apply(self, args);
         patchHit("silentMessages");
         const next = Array.from(args);
-        next[1] = Object.assign({}, message, {content:"@silent " + message.content});
+        next[1] = cloneRecord(message, {content:"@silent " + message.content});
         return orig.apply(self, next);
     }
 
@@ -113,7 +113,7 @@
         if (!message) return message;
         if (!message.shouldObscureSpoiler && !message.hasSpoilerEmbeds && message.forceRevealSpoilers === true) return message;
         patchHit("bypassGates");
-        return Object.assign({}, message, {shouldObscureSpoiler:false, forceRevealSpoilers:true, hasSpoilerEmbeds:false});
+        return cloneRecord(message, {shouldObscureSpoiler:false, forceRevealSpoilers:true, hasSpoilerEmbeds:false});
     }
     function BypassGatesSettings() {
         useSettings("bypassGates");
@@ -157,7 +157,7 @@
         if (transformed === message.content) return orig.apply(self, args);
         patchHit("textTransforms");
         const next = Array.from(args);
-        next[1] = Object.assign({}, message, {content:transformed});
+        next[1] = cloneRecord(message, {content:transformed});
         return orig.apply(self, next);
     }
     function textTransformsSheet(orig, self, args) {
@@ -206,7 +206,7 @@
     function hideFlairStripEnabled(isNameplate) {
         if (enabled("cleanUsernames") && settings.cleanUsernamesFlair) return true;
         if (!enabled("hideCosmetics")) return false;
-        return isNameplate ? (settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects) : (settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects);
+        return isNameplate ? (settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects) : !!settings.hideCosmeticsDisplayNameFonts;
     }
     function hideCosmeticsReturnNull(settingKey, extraCheck) {
         return function (orig, self, args) {
@@ -236,30 +236,35 @@
         };
     }
     function stripRowCosmetics(message, opts) {
-        if (!message) return null;
-        let changed = false;
-        const patch = {};
-        if (opts.decorations && message.avatarDecorationURL) {
-            patch.avatarDecorationURL = undefined;
-            changed = true;
+        if (!message || typeof message !== "object" || !opts || typeof opts !== "object") return null;
+        try {
+            let changed = false;
+            const patch = {};
+            if (opts.decorations && message.avatarDecorationURL) {
+                patch.avatarDecorationURL = undefined;
+                changed = true;
+            }
+            if (opts.tags && (message.clanTag || message.clanBadgeUrl || message.clanTagGuildId)) {
+                patch.clanTag = undefined;
+                patch.clanBadgeUrl = undefined;
+                patch.clanTagGuildId = undefined;
+                changed = true;
+            }
+            if (opts.styles && message.displayNameStyles) {
+                patch.displayNameStyles = undefined;
+                changed = true;
+            }
+            return changed ? cloneRecord(message, patch) : null;
+        } catch (e) {
+            if (typeof cleanUsernamesLogErr === "function") cleanUsernamesLogErr("stripRow", e);
+            return null;
         }
-        if (opts.tags && (message.clanTag || message.clanBadgeUrl || message.clanTagGuildId)) {
-            patch.clanTag = undefined;
-            patch.clanBadgeUrl = undefined;
-            patch.clanTagGuildId = undefined;
-            changed = true;
-        }
-        if (opts.styles && message.displayNameStyles) {
-            patch.displayNameStyles = undefined;
-            changed = true;
-        }
-        return changed ? Object.assign({}, message, patch) : null;
     }
     function hideCosmeticsMessageRow(message) {
         const next = stripRowCosmetics(message, {
             decorations: settings.hideCosmeticsDecorations,
             tags: settings.hideCosmeticsTags,
-            styles: settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects
+            styles: !!settings.hideCosmeticsDisplayNameFonts
         });
         if (!next) return message;
         patchHit("hideCosmetics");
@@ -288,7 +293,7 @@
         const ui = reviewUI(), clip = ui.clipboard || RN.Clipboard;
         if (!url) { reviewToast(ui, "No image available", bcIcon(7342, "CircleXIcon")); return; }
         patchHit("saveMediaAssets");
-        try { if (clip && clip.setString) clip.setString(url); } catch (_) { void _; }
+        try { if (clip && clip.setString) clip.setString(url); } catch (e) { dlog("W", "saveMedia", "clipboard: " + dlogText(e)); }
         haptic("IMPACT_LIGHT");
         reviewToast(ui, label, bcIcon(7583, "CircleCheckIcon"));
     }
@@ -1664,7 +1669,7 @@
         const walked = revealMaskedLinksWalk(message.content, state);
         if (state.hits > 0 && walked !== message.content) {
             patchHit("revealMaskedLinks");
-            return Object.assign({}, message, {content:walked});
+            return cloneRecord(message, {content:walked});
         }
         const raw = source && typeof source.content === "string" ? source.content : "";
         if (raw.indexOf("](") < 0) return message;
@@ -1680,7 +1685,7 @@
         patchHit("revealMaskedLinks");
         const suffix = " (\u2197 " + hints.join(", ") + ")";
         const content = message.content.concat([{type:"text", content:suffix}]);
-        return Object.assign({}, message, {content});
+        return cloneRecord(message, {content});
     }
 
     // 28. Confirm Before Reacting (confirmReactions): guards ReactionActionCreators.addReaction (#8318).
@@ -1849,7 +1854,7 @@
                 const url = "https://discord.gg/" + code;
                 setLastUrl(url);
                 const clip = ui.clipboard || RN.Clipboard;
-                try { if (clip && clip.setString) clip.setString(url); } catch (_) { void _; }
+                try { if (clip && clip.setString) clip.setString(url); } catch (e) { dlog("W", "saveMedia", "clipboard: " + dlogText(e)); }
                 haptic("IMPACT_LIGHT");
                 reviewToast(ui, "Friend invite link copied", bcIcon(7583, "CircleCheckIcon"));
             }, () => {
@@ -2049,7 +2054,7 @@
         if (!shown || shown.indexOf("(@" + handle + ")") >= 0) return message;
         if (!settings.showMeYourNameSame && shown.toLowerCase() === handle.toLowerCase()) return message;
         patchHit("showMeYourName");
-        return Object.assign({}, message, {username:shown + " (@" + handle + ")"});
+        return cloneRecord(message, {username:shown + " (@" + handle + ")"});
     }
     function ShowMeYourNameSettings() {
         useSettings("showMeYourName");
@@ -2465,7 +2470,7 @@
     // profile buttons (#14350), party size, elapsed/countdown timers, custom Stream URL & App ID, saved profiles,
     // and live Activity Sharing visibility checks (#4831 ShowCurrentGame & StatusSetting).
     const CUSTOM_RPC_APP_ID = "1054951789318909972";
-    const customRPCState = {disp:null, subscribed:false, startedAt:Date.now(), active:false, timer:null, assets:new Map(), inflight:new Set(), errors:new Map()};
+    const customRPCState = {disp:null, subscribed:false, startedAt:Date.now(), active:false, clearedOnIdle:false, timer:null, assets:new Map(), inflight:new Set(), errors:new Map()};
     const CUSTOM_RPC_PRESETS = [
         ["gaming", "Gaming", 0, "Bettercord Mobile", "Exploring custom patches", "In Discord"],
         ["listening", "Listening", 2, "Lo-Fi Beats", "Chill study mix", "On Android"],
@@ -2789,9 +2794,14 @@
         if (!d || typeof d.dispatch !== "function") return;
         try {
             if (!enabled("customRPC") || !customRPCConditionOk() || customRPCHasRealActivity()) {
-                if (customRPCState.active) {
+                if (customRPCState.active || !customRPCState.clearedOnIdle) {
                     customRPCState.active = false;
+                    customRPCState.clearedOnIdle = true;
                     d.dispatch({type:"LOCAL_ACTIVITY_UPDATE", socketId:"bettercord-rpc", pid:99123, activity:null});
+                    if (!enabled("badges")) {
+                        try { d.dispatch({type:"LOCAL_ACTIVITY_UPDATE", socketId:"bettercord-badges", pid:99123, activity:null}); } catch (_) { void _; }
+                    }
+                    dlog("I", "customRPC", "cleared idle activity");
                 }
                 return;
             }
@@ -2848,6 +2858,7 @@
             const pMax = Math.floor(Number(settings.customRPCPartyMax) || 0);
             if (pCur > 0 && pMax >= pCur) activity.party = {id:"bettercord-party", size:[pCur, pMax]};
             customRPCState.active = true;
+            customRPCState.clearedOnIdle = false;
             d.dispatch({type:"LOCAL_ACTIVITY_UPDATE", socketId:"bettercord-rpc", pid:99123, activity});
             patchHit("customRPC");
         } catch (e) { dlog("W", "customRPC", e); }
@@ -3112,12 +3123,12 @@
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                         el(RN.View, {style:{width:8, height:8, borderRadius:4, backgroundColor:!condOk ? "#f23f43" : rpcType === 1 ? "#9146ff" : on ? "#23a55a" : "#747f8d"}}),
-                        el(RN.Text, {style:{color:"#b5bac1", fontSize:11, fontWeight:"700", textTransform:"uppercase"}}, customRPCTypeTitle(rpcType))),
+                        el(RN.Text, {style:{color:"#b5bac1", fontSize:12, fontWeight:"700", textTransform:"uppercase"}}, customRPCTypeTitle(rpcType))),
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                         condRuleOn || !condOk ? el(RN.View, {style:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:condOk ? "rgba(35,165,90,0.22)" : "rgba(242,63,67,0.2)"}},
-                            el(RN.Text, {style:{color:condOk ? "#45d483" : "#f57376", fontSize:10, fontWeight:"700"}}, condOk ? tr("Rule active") : tr("Paused by rule"))) : null,
+                            el(RN.Text, {style:{color:condOk ? "#45d483" : "#f57376", fontSize:12, fontWeight:"700"}}, condOk ? tr("Rule active") : tr("Paused by rule"))) : null,
                         hasUnsaved ? el(RN.View, {style:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#f0b23229"}},
-                            el(RN.Text, {style:{color:"#f0b232", fontSize:10, fontWeight:"700"}}, tr("Unsaved edits"))) : null)),
+                            el(RN.Text, {style:{color:"#f0b232", fontSize:12, fontWeight:"700"}}, tr("Unsaved edits"))) : null)),
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:12}},
                     el(RN.View, {style:{width:64, height:64, position:"relative", alignItems:"center", justifyContent:"center"}},
                         lPreviewUri
@@ -3129,7 +3140,7 @@
                         el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:15, fontWeight:"700"}}, effName),
                         effDetails ? el(RN.Text, {numberOfLines:1, style:{color:"#dbdee1", fontSize:13}}, effDetails) : null,
                         (effState || partyText) ? el(RN.Text, {numberOfLines:1, style:{color:"#b5bac1", fontSize:12}}, effState + partyText) : null,
-                        timerPreview ? el(RN.Text, {numberOfLines:1, style:{color:rpcType === 1 ? "#c9cdfb" : "#23a55a", fontSize:11, fontWeight:"600"}}, timerPreview) : null)),
+                        timerPreview ? el(RN.Text, {numberOfLines:1, style:{color:rpcType === 1 ? "#c9cdfb" : "#23a55a", fontSize:12, fontWeight:"600"}}, timerPreview) : null)),
                 effBtns.length ? el(RN.View, {style:{flexDirection:"row", gap:8}},
                     effBtns.map((lbl, idx) => el(RN.View, {key:"pbtn-" + idx, style:{flex:1, paddingVertical:6, paddingHorizontal:10, borderRadius:8, backgroundColor:"#2b2d31", alignItems:"center"}},
                         el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, lbl)))) : null),
@@ -3162,9 +3173,9 @@
                             el(RN.Pressable || RN.TouchableOpacity || RN.View, {key:tok, accessibilityRole:"button",
                                 onPress:() => { haptic("SELECTION"); setDetailsDraft(prev => prev ? (prev + " " + tok) : tok); },
                                 style:{paddingHorizontal:9, paddingVertical:4, borderRadius:10, backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.1)"}},
-                                el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"600"}}, tok)))),
+                                el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"600"}}, tok)))),
                     Number(settings.customRPCType) === 1 ? renderInput("rpc-stream", streamUrlDraft, setStreamUrlDraft, tr("Twitch or YouTube URL (optional)"), 512) : null,
-                    badStreamUrl ? el(RN.Text, {style:{fontSize:11, color:"#f0b232"}}, tr("Streaming badges require a twitch.tv or youtube.com URL; defaulting to twitch.tv if left invalid.")) : null) : null) : null,
+                    badStreamUrl ? el(RN.Text, {style:{fontSize:12, color:"#f0b232"}}, tr("Streaming badges require a twitch.tv or youtube.com URL; defaulting to twitch.tv if left invalid.")) : null) : null) : null,
             rpcTab === "media" ? el(Group, {key:"images", title:tr("Images (Gallery picker, https:// URL, or mp: key)")},
                 Row ? el(Row, {key:"rpc-pick-l", label:tr("Pick Large image from device"),
                     subLabel:tr("Choose any PNG, JPG, WebP, or GIF from your gallery."), icon:rowIcon(7211, "ImageIcon"),
@@ -3247,10 +3258,10 @@
                 (ui.TextInput || RN.TextInput) ? el(RN.View, {key:"btn-in", style:{paddingHorizontal:14, paddingVertical:10, gap:8}},
                     renderInput("rpc-b1l", b1LabelDraft, setB1LabelDraft, tr("Button 1 label (max 32 chars)"), 32),
                     renderInput("rpc-b1u", b1UrlDraft, setB1UrlDraft, tr("Button 1 https:// link"), 512),
-                    btn1BadUrl ? el(RN.Text, {style:{fontSize:11, color:"#f23f43"}}, tr("Button 1 needs an https:// link to appear on your profile.")) : null,
+                    btn1BadUrl ? el(RN.Text, {style:{fontSize:12, color:"#f23f43"}}, tr("Button 1 needs an https:// link to appear on your profile.")) : null,
                     renderInput("rpc-b2l", b2LabelDraft, setB2LabelDraft, tr("Button 2 label (optional)"), 32),
                     renderInput("rpc-b2u", b2UrlDraft, setB2UrlDraft, tr("Button 2 https:// link (optional)"), 512),
-                    btn2BadUrl ? el(RN.Text, {style:{fontSize:11, color:"#f23f43"}}, tr("Button 2 needs an https:// link to appear on your profile.")) : null) : null) : null,
+                    btn2BadUrl ? el(RN.Text, {style:{fontSize:12, color:"#f23f43"}}, tr("Button 2 needs an https:// link to appear on your profile.")) : null) : null) : null,
             rpcTab === "buttons" ? el(Group, {key:"party", title:tr("Party size & custom Application ID")},
                 (ui.TextInput || RN.TextInput) ? el(RN.View, {key:"pty-in", style:{paddingHorizontal:14, paddingVertical:10, gap:8}},
                     renderInput("rpc-pcur", partyCurDraft, setPartyCurDraft, tr("Party current size (e.g. 1, leave blank for none)"), 4),
@@ -3406,7 +3417,7 @@
         if (expanded === message.content) return orig.apply(self, args);
         patchHit("textMacros");
         const next = Array.from(args);
-        next[1] = Object.assign({}, message, {content:expanded});
+        next[1] = cloneRecord(message, {content:expanded});
         return orig.apply(self, next);
     }
     function TextMacrosSettings() {
@@ -3968,12 +3979,12 @@
         patchHit("translateOutgoing");
         return translateOutgoingFetch(body, lang).then(translated => {
             const next = Array.from(args);
-            next[1] = Object.assign({}, message, {content:translated});
+            next[1] = cloneRecord(message, {content:translated});
             return orig.apply(self, next);
         }, () => {
             reviewToast(reviewUI(), "Translation offline — sent original", bcIcon(8000, "WarningIcon"));
             const next = Array.from(args);
-            next[1] = Object.assign({}, message, {content:body});
+            next[1] = cloneRecord(message, {content:body});
             return orig.apply(self, next);
         });
     }
@@ -4098,7 +4109,7 @@
         const badge = settings.noteIndicatorsPreview ? " [\uD83D\uDCDD " + (note.length > 18 ? note.slice(0, 17) + "\u2026" : note) + "]" : " [\uD83D\uDCDD]";
         if (message.username.indexOf("[\uD83D\uDCDD") >= 0) return message;
         patchHit("noteIndicators");
-        return Object.assign({}, message, {username:message.username + badge});
+        return cloneRecord(message, {username:message.username + badge});
     }
     function noteIndicatorsSheet(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0], message = props && props.message;
@@ -4379,7 +4390,7 @@
         const fg = over ? "#ff7376" : warn ? "#f0b232" : "#b5bac1";
         patchHit("charCounter");
         return el(RN.View, {pointerEvents:"none", style:{position:"absolute", right:enabled("expandBar") ? 38 : 10, bottom:4, paddingHorizontal:6, paddingVertical:1, borderRadius:8, backgroundColor:bg}},
-            el(RN.Text, {numberOfLines:1, style:{color:fg, fontSize:10, fontWeight:"700"}}, len + " / " + limit));
+            el(RN.Text, {numberOfLines:1, style:{color:fg, fontSize:12, fontWeight:"700"}}, len + " / " + limit));
     }
     function charCounterPill(orig, self, args) {
         const tree = orig.apply(self, args);
@@ -4701,17 +4712,17 @@
                     el(RN.View, {style:{width:10, height:10, borderRadius:5, backgroundColor:acc[0]}}),
                     el(RN.Text, {style:{color:pal.header, fontWeight:"700", fontSize:14}}, pal.name)),
                 el(RN.View, {style:{paddingHorizontal:8, paddingVertical:3, borderRadius:999, backgroundColor:acc[0]}},
-                    el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:11}}, props.on ? tr("Active") : tr("Preview")))),
+                    el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:12}}, props.on ? tr("Active") : tr("Preview")))),
             el(RN.View, {style:{padding:12, gap:8}},
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
                     el(RN.View, {style:{width:26, height:26, borderRadius:13, backgroundColor:acc[0], alignItems:"center", justifyContent:"center"}},
-                        el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:11}}, "A")),
+                        el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:12}}, "A")),
                     el(RN.View, {style:{flex:1}},
                         el(RN.Text, {style:{color:pal.header, fontWeight:"600", fontSize:13}}, "Alex"),
                         el(RN.Text, {style:{color:pal.text, fontSize:12}}, tr("Zero external URLs, instant offline theme.")))),
                 el(RN.View, {style:{backgroundColor:pal.input, borderRadius:10, paddingHorizontal:10, paddingVertical:7, flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                     el(RN.Text, {style:{color:pal.muted, fontSize:12}}, tr("Message #general")),
-                    el(RN.Text, {style:{color:acc[2], fontWeight:"700", fontSize:11}}, pal.bg))));
+                    el(RN.Text, {style:{color:acc[2], fontWeight:"700", fontSize:12}}, pal.bg))));
     }
     function AmoledPresetSettings() {
         useSettings("amoledPreset");

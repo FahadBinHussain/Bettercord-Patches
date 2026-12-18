@@ -514,13 +514,17 @@ object BackgroundMedia {
                 if (coreView != null && core != null) callVoid(coreView, "a", core)
                 else if (wrapper != null) call(player, "reattachSurface", wrapper)
                 else attachExoSurface(player, surface)
+                logPip(android.util.Log.INFO, "enter branch=" + (if (coreView != null) "coreView" else if (wrapper != null) "wrapper" else "playerView") + " core=" + (core != null) + " surface=" + surface.javaClass.name + " videoSurface=" + (call(surface, "getVideoSurfaceView") ?: surface).javaClass.name + " player=" + player.javaClass.name)
             } else {
                 pipExitedAt = SystemClock.uptimeMillis()
                 restorePipSurface()
                 // Expanding the window resumes Discord; closing it stops Discord instead (see onStop).
                 main.postDelayed(Runnable { if (pipOverlay == null && pipActivity?.get()?.isInPictureInPictureMode != true) clearPip() }, 1500)
             }
-        } catch (_: Throwable) { restorePipSurface(); clearPip() }
+        } catch (t: Throwable) {
+            logPip(android.util.Log.WARN, "onPipModeChanged failed: " + t.javaClass.simpleName + ": " + t.message)
+            restorePipSurface(); clearPip()
+        }
         return true
     }
 
@@ -649,6 +653,10 @@ object BackgroundMedia {
                 }
             } catch (_: Throwable) { }
         }
+    }
+
+    private fun logPip(level: Int, msg: String) {
+        try { android.util.Log.println(level, "Bettercord.PiP", msg) } catch (_: Throwable) { }
     }
 
     private fun clearPip() {

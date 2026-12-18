@@ -189,7 +189,7 @@
     if (features.aiReply) selectModules([1148, 1388, 4950, 4972, 5004, 5013, 5043, 5286, 6449, 8175, 8238, 12271, 13024]);
     // Core Shop & Nitro stability & billing resilience (#40) for re-signed / community builds.
     selectModules([9161, 17569, 17609, 6368, 5758, 9327, 9162, 11305, 16662, 6381, 6383]);
-    const revision = "0.0.14-beta.2";
+    const revision = "0.0.14-beta.3";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "357.17";
     // Module 120 owns setUpDefaltReactNativeEnvironment in this exact asset.
@@ -1266,11 +1266,58 @@
                 const prev = eu.getGlobalHandler();
                 eu.setGlobalHandler((err, isFatal) => {
                     if (isFatal && Date.now() - bootStartedAt < 20000) {
+                        try {
+                            const st = err && err.stack ? String(err.stack).split("\n").slice(0, 6).join(" | ") : "";
+                            const summary = String((err && err.message) || err) + (st ? " | " + st : "");
+                            saveLastBoundary(summary.slice(0, 1200));
+                            dlog("E", "boot.fatal", summary);
+                        } catch (_) { void _; }
                         try { diagCall("safemode:bootcrash").catch(() => {}); } catch (_) { void _; }
                     }
                     if (typeof prev === "function") prev(err, isFatal);
                 });
             }
+        } catch (_) { void _; }
+        try { later(installLazyBoundaryLogger, 2500, false); } catch (_) { void _; }
+    }
+    let lazyBoundaryInstalled = false, inBoundaryLog = false;
+    function installLazyBoundaryLogger() {
+        if (lazyBoundaryInstalled) return;
+        lazyBoundaryInstalled = true;
+        try {
+            const origErr = console && typeof console.error === "function" ? console.error : null;
+            if (!origErr) return;
+            console.error = function () {
+                if (inBoundaryLog) return origErr.apply(this, arguments);
+                inBoundaryLog = true;
+                try {
+                    const parts = [];
+                    let interesting = false;
+                    const limit = Math.min(arguments.length, 6);
+                    for (let i = 0; i < limit; i++) {
+                        const a = arguments[i];
+                        if (a && typeof a === "object" && (a.stack || a instanceof Error)) {
+                            interesting = true;
+                            const msg = String(a.message || a);
+                            const st = a.stack ? String(a.stack).split("\n").slice(0, 12).join(" | ") : "";
+                            parts.push(msg + (st ? " | " + st : ""));
+                        } else if (typeof a === "string" && a.length) {
+                            if (/undefined is not a function|The above error occurred|ErrorBoundary|component stack|TypeError:|ReferenceError:|RangeError:|React/i.test(a)) {
+                                interesting = true;
+                            }
+                            parts.push(a.slice(0, 400));
+                        }
+                    }
+                    if (interesting && parts.length) {
+                        const out = parts.join(" || ").slice(0, 1200);
+                        saveLastBoundary(out);
+                        dlog("E", "react.boundary", out);
+                        later(() => { try { debugLogFlush(); } catch (_) { void _; } }, 50, false);
+                    }
+                } catch (_) { void _; }
+                finally { inBoundaryLog = false; }
+                return origErr.apply(this, arguments);
+            };
         } catch (_) { void _; }
     }
     function initFiles(module) {
@@ -1521,7 +1568,7 @@
     }
     // One style object for every badge, not two per photo tile per render.
     const BADGE_STYLE = { position: "absolute", top: 3, left: 3, borderRadius: 4, backgroundColor: "#17181ccc", paddingHorizontal: 4, paddingVertical: 2 };
-    const BADGE_TEXT = { color: "white", fontSize: 10, fontWeight: "700", includeFontPadding: false };
+    const BADGE_TEXT = { color: "white", fontSize:12, fontWeight: "700", includeFontPadding: false };
     const PICKER_WRAP = { position: "relative" };
     function SizeBadge(props) {
         useSettings("picker");
@@ -1896,25 +1943,99 @@
     function safeRequire(id) {
         try { return typeof global.__r === "function" ? global.__r(id) : null; } catch (_) { return null; }
     }
+    // Read-only Metro cache lookup: returns exports ONLY if module is already initialized (never calls __r/require).
+    function initializedModule(id) {
+        try {
+            const mods = typeof global.__c === "function" ? global.__c() : null;
+            const m = mods && mods[id];
+            if (!m || !m.isInitialized || !m.publicModule) return null;
+            const desc = Object.getOwnPropertyDescriptor(m.publicModule, "exports");
+            if (desc && desc.get) return null;
+            return m.publicModule.exports || null;
+        } catch (_) { return null; }
+    }
     // #55 Project Phoenix bridge (opt-in via settings.betaFeatures, off by default on 357.17).
+    // Strictly read-only: NEVER calls global.__r, require, safeRequire, or inspectedExport.
     const phoenixBridge = {
         launchStateMod: null,
         phoenixActive: false,
         fallbackActive: false,
         lastProbe: null,
+        _probing: false,
         probe(force) {
+            if (this._probing) return this.lastProbe;
             if (!force && this.lastProbe && Date.now() - this.lastProbe.ts < 5000) return this.lastProbe;
+            this._probing = true;
+            recordBreadcrumb("lastModuleProbe", force ? "phoenix:force" : "phoenix:cache");
             try {
                 let nativeState = null;
-                const mod = this.launchStateMod || (this.launchStateMod = safeRequire(17453));
+                const mod = this.launchStateMod || (this.launchStateMod = initializedModule(17453));
                 if (mod && typeof mod.getPhoenixLaunchNativeState === "function") {
                     try { nativeState = mod.getPhoenixLaunchNativeState(); } catch (_) { void _; }
                 }
-                const cfg = inspectedExport(16092, "SETTING_RENDERER_CONFIG");
-                const list = SettingsList || (SettingsList = resolveSettingsList());
-                const builders = safeRequire(12030);
+                const cfgMod = initializedModule(16092);
+                const cfg = cfgMod && cfgMod.SETTING_RENDERER_CONFIG || null;
+                const listMod = !SettingsList ? initializedModule(16257) : null;
+                const list = SettingsList || (listMod && (listMod.SettingsList || listMod.SearchableSettingsList || listMod.default)) || null;
+                if (!SettingsList && list) SettingsList = list;
+                const builders = initializedModule(12030);
                 this.phoenixActive = !!(nativeState && (nativeState.shouldLaunchPhoenix || nativeState.isPhoenixInstalled));
                 this.fallbackActive = !(cfg && cfg.ACCOUNT && list && builders && typeof builders.createList === "function");
+                const launchStateKeys = mod && typeof mod === "object" ? Object.keys(mod).slice(0, 30) : [];
+                let nativePhoenixMod = null;
+                try {
+                    if (RN && RN.NativeModules && RN.NativeModules.NativePhoenixLaunchModule) {
+                        nativePhoenixMod = RN.NativeModules.NativePhoenixLaunchModule;
+                    } else if (RN && RN.TurboModuleRegistry && typeof RN.TurboModuleRegistry.get === "function") {
+                        nativePhoenixMod = RN.TurboModuleRegistry.get("NativePhoenixLaunchModule");
+                    }
+                } catch (_) { void _; }
+                let nativeConstants = null;
+                try {
+                    if (nativePhoenixMod && typeof nativePhoenixMod.getConstants === "function") {
+                        const rawC = nativePhoenixMod.getConstants();
+                        if (rawC && typeof rawC === "object") {
+                            nativeConstants = {};
+                            const ck = Object.keys(rawC).slice(0, 20);
+                            for (let i = 0; i < ck.length; i++) {
+                                const k = ck[i], v = rawC[k];
+                                if (typeof v === "boolean" || typeof v === "number" || typeof v === "string") {
+                                    nativeConstants[k] = typeof v === "string" ? v.slice(0, 80) : v;
+                                }
+                            }
+                        }
+                    }
+                } catch (_) { void _; }
+                let isLibdiscoreInit = null;
+                const phoenixModules = [];
+                if (force) {
+                    try {
+                        if (typeof global.isLibdiscoreInitialized === "boolean") isLibdiscoreInit = global.isLibdiscoreInitialized;
+                        const mods = typeof global.__c === "function" ? global.__c() : null;
+                        if (mods && typeof mods === "object") {
+                            const keys = Object.keys(mods);
+                            for (let i = 0; i < keys.length && phoenixModules.length < 25; i++) {
+                                const id = keys[i], m = mods[id];
+                                if (!m || !m.isInitialized || !m.publicModule) continue;
+                                const exp = m.publicModule.exports;
+                                if (!exp || (typeof exp !== "object" && typeof exp !== "function")) continue;
+                                let ek;
+                                try { ek = Object.getOwnPropertyNames(exp); } catch (_) { continue; }
+                                const hits = [];
+                                for (let j = 0; j < ek.length && hits.length < 6; j++) {
+                                    const propName = ek[j];
+                                    if (!/phoenix|libdiscore|nativechat/i.test(propName)) continue;
+                                    try {
+                                        const desc = Object.getOwnPropertyDescriptor(exp, propName);
+                                        if (desc && desc.get) { hits.push(propName + "(getter)"); continue; }
+                                        hits.push(propName);
+                                    } catch (_) { void _; }
+                                }
+                                if (hits.length) phoenixModules.push(id + ":" + hits.join(","));
+                            }
+                        }
+                    } catch (_) { void _; }
+                }
                 this.lastProbe = {
                     ts: Date.now(),
                     version: DISCORD_VERSION,
@@ -1925,13 +2046,85 @@
                     hasSettingsList: !!list,
                     hasCreateList: !!(builders && typeof builders.createList === "function"),
                     hasLaunchState: !!nativeState,
+                    hasNativePhoenixModule: !!nativePhoenixMod,
+                    nativeConstants: nativeConstants,
+                    launchStateKeys: launchStateKeys,
+                    isLibdiscoreInitialized: isLibdiscoreInit,
+                    phoenixModules: phoenixModules,
                     nativeState: nativeState || null
                 };
                 return this.lastProbe;
             } catch (e) {
                 dlog("W", "phoenix", e);
                 return this.lastProbe;
+            } finally {
+                this._probing = false;
             }
+        },
+        runtimeKind() {
+            const p = this.lastProbe || this.probe(false);
+            if (!p) return "unknown";
+            if (p.phoenixActive) return "phoenix";
+            if (p.hasConfig && p.hasSettingsList && p.hasCreateList) return "classic";
+            return "unknown";
+        },
+        capabilities() {
+            const p = this.lastProbe || this.probe(false);
+            return {
+                kind: this.runtimeKind(),
+                phoenixActive: !!(p && p.phoenixActive),
+                fallbackActive: !!(p && p.fallbackActive),
+                hasSettingsConfig: !!(p && p.hasConfig),
+                hasSettingsList: !!(p && p.hasSettingsList),
+                hasCreateList: !!(p && p.hasCreateList),
+                hasLaunchState: !!(p && p.hasLaunchState),
+                hasNativePhoenixModule: !!(p && p.hasNativePhoenixModule),
+                isLibdiscoreInitialized: p ? p.isLibdiscoreInitialized : null
+            };
+        },
+        logSnapshot(reason) {
+            try {
+                const p = this.probe(true);
+                if (!p) return null;
+                dlog("I", "phoenix", (reason || "snapshot") + " " + JSON.stringify({
+                    caps: this.capabilities(),
+                    nativeConstants: p.nativeConstants,
+                    launchStateKeys: p.launchStateKeys,
+                    phoenixModules: p.phoenixModules
+                }));
+                return p;
+            } catch (e) {
+                dlog("W", "phoenix", "logSnapshot: " + dlogText(e));
+                return null;
+            }
+        },
+        findByProps(reqProps, rejectProps) {
+            if (!Array.isArray(reqProps) || !reqProps.length) return null;
+            const rejected = Array.isArray(rejectProps) ? rejectProps : [];
+            const matches = obj => {
+                if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return false;
+                for (let i = 0; i < rejected.length; i++) if (rejected[i] in obj) return false;
+                for (let i = 0; i < reqProps.length; i++) if (!(reqProps[i] in obj)) return false;
+                return true;
+            };
+            const check = exp => {
+                if (matches(exp)) return exp;
+                if (exp && matches(exp.default)) return exp.default;
+                return null;
+            };
+            try {
+                const mods = typeof global.__c === "function" ? global.__c() : null;
+                if (mods && typeof mods === "object") {
+                    const keys = Object.keys(mods);
+                    for (let i = 0; i < keys.length; i++) {
+                        const mod = mods[keys[i]];
+                        if (!mod || !mod.isInitialized || !mod.publicModule) continue;
+                        const hit = check(mod.publicModule.exports);
+                        if (hit) return hit;
+                    }
+                }
+            } catch (e) { dlog("W", "phoenix", "findByProps cache: " + dlogText(e)); }
+            return null;
         }
     };
     function resolveSettingsList() {
@@ -2262,7 +2455,7 @@
                 style:{flexDirection:"row", alignItems:"center", gap:5, paddingHorizontal:9, paddingVertical:4, borderRadius:12, backgroundColor:"rgba(88,101,242,0.16)", borderWidth:1, borderColor:"rgba(88,101,242,0.4)"}
             },
                 el(bcIcon(17524, "SparklesIcon"), {size:"xs", color:"#949cf7"}),
-                el(RN.Text, {numberOfLines:1, style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, dispTitle + ": " + aiSearchState.reasons[k]));
+                el(RN.Text, {numberOfLines:1, style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, dispTitle + ": " + aiSearchState.reasons[k]));
         }) : null;
         const askAiButton = canAiSearch ? el(Press, {
             key:"ask-ai",
@@ -2290,7 +2483,7 @@
                                 el(RN.Text, {style:{color:"#5865f2", fontSize:12, fontWeight:"600"}}, tr("Clear"))))),
                 askAiButton && !aiMatchedForQ ? el(RN.View, {style:{flexDirection:"row"}}, askAiButton) : null) : null,
             aiReasonChips && aiReasonChips.length ? el(RN.View, {key:"ai-reasons", style:{flexDirection:"row", flexWrap:"wrap", gap:6, paddingHorizontal:6, paddingTop:6}}, aiReasonChips) : null,
-            aiSearchState.error && query.trim() === aiSearchState.query ? el(RN.Text, {key:"ai-err", style:{color:"#f2a93b", fontSize:11, paddingHorizontal:6, paddingTop:4}}, aiSearchState.error) : null,
+            aiSearchState.error && query.trim() === aiSearchState.query ? el(RN.Text, {key:"ai-err", style:{color:"#f2a93b", fontSize:12, paddingHorizontal:6, paddingTop:4}}, aiSearchState.error) : null,
             none ? el(RN.View, {key:"none", style:{alignItems:"center", gap:6, paddingTop:40, paddingBottom:24}, accessibilityLiveRegion:"polite"},
                 popIn("none", el(RN.View, {style:[s.badge, {marginBottom:6}]}, el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"md"}))),
                 text(tr("No features found"), "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:16, fontWeight:"600"}),
@@ -2960,7 +3153,7 @@
             el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:6, marginTop:4, marginBottom:4}},
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:4, height:20, paddingLeft:6, paddingRight:8, borderRadius:10, backgroundColor:badgeBg}},
                     el(Icon, {size:"xxs", color:badgeFg}),
-                    el(RN.Text, {numberOfLines:1, style:{color:badgeFg, fontSize:11, fontWeight:"600"}}, label))),
+                    el(RN.Text, {numberOfLines:1, style:{color:badgeFg, fontSize:12, fontWeight:"600"}}, label))),
             Text ? el(Text, {variant:"text-sm/medium", color:"text-muted"}, tr(props.hint)) : el(RN.Text, {style:{color:"#949ba4", fontSize:14}}, tr(props.hint)));
     }
     function featureActiveNote(key) {
@@ -3132,8 +3325,8 @@
         tagClient:{paddingHorizontal:8, paddingVertical:2, borderRadius:999, backgroundColor:"#5865f226"},
         tagBeta:{paddingHorizontal:8, paddingVertical:2, borderRadius:999, backgroundColor:"#8045dd2e"},
         tagWarn:{paddingHorizontal:8, paddingVertical:2, borderRadius:999, backgroundColor:"#f0b23229"},
-        btn:{width:30, height:30, borderRadius:15, alignItems:"center", justifyContent:"center", backgroundColor:"#4e50584d"},
-        btnPin:{width:30, height:30, borderRadius:15, alignItems:"center", justifyContent:"center", backgroundColor:"#f0b23229"}
+        btn:{width:44, height:44, borderRadius:22, alignItems:"center", justifyContent:"center", backgroundColor:"#4e50584d"},
+        btnPin:{width:44, height:44, borderRadius:22, alignItems:"center", justifyContent:"center", backgroundColor:"#f0b23229"}
     };
     function FeaturePageShell(props) {
         const key = props.featureKey;
@@ -3162,7 +3355,7 @@
             CLIENT_ONLY_FEATURES[key] ? ["Client-Only", s.tagClient, "#94a8ff"] :
             ["Safe", s.tagOn, "#45d483"];
         const chipTag = (ck, lbl, st, clr) => el(RN.View, {key:ck, style:st},
-            el(RN.Text, {style:{color:clr, fontSize:11, fontWeight:"700"}}, tr(lbl)));
+            el(RN.Text, {style:{color:clr, fontSize:12, fontWeight:"700"}}, tr(lbl)));
         const doReset = () => {
             if (!subDefs) return;
             const applyReset = () => {
@@ -3230,7 +3423,6 @@
         link("BETTERCORD_LINK_SOURCE", "Source code", "Bettercord on GitHub. Free and open source (GPL-3.0).", REPO, 12543, "LinkExternalSmallIcon");
         next.BETTERCORD_BETA_FEATURES = { type: "toggle", parent: "BETTERCORD_GENERAL", useTitle: () => { useLanguage(); return tr("Beta features (Project Phoenix)"); }, useDescription: () => tr("Opt-in diagnostic bridge and lazy Settings fallback for Project Phoenix UI experiments."), useValue: function () { useSettings("betaFeatures"); return settings.betaFeatures; }, onValueChange: value => { setSetting("betaFeatures", value); if (value) phoenixBridge.probe(); } };
         next.BETTERCORD_BETA_FEATURES.IconComponent = bcIcon(17524, "SparklesIcon", icon);
-        phoenixBridge.probe();
         route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS", "BETTERCORD_BETA_FEATURES"]), section("Links", links)], undefined,
             bcIcon(5805, "CircleInformationIcon", icon));
         // The nodes above stay for Discord's settings search; the page itself is the designed About page.
@@ -3604,7 +3796,25 @@
     // Troubleshooting (About): the crash screen and Debug logging. Neither is a feature: Debug logging is on by default, so a
     // problem someone reports already has a log behind it, and records only on this phone. The crash catcher and the screen itself are
     // native (extensions/diag, Diagnostics.kt), reached through FileModule.clearFolder with a private prefix.
-    const DIAG_PREFIX = "bettercord-diag-v1:", DEBUG_LOG_FILE = "bettercord-log.txt", DEBUG_LOG_MAX = 4000, DEBUG_LOG_EARLY = 400;
+    const DIAG_PREFIX = "bettercord-diag-v1:", DEBUG_LOG_FILE = "bettercord-log.txt", LAST_BOUNDARY_FILE = "bettercord-last-boundary.txt", BREADCRUMBS_FILE = "bettercord-breadcrumbs.json", DEBUG_LOG_MAX = 4000, DEBUG_LOG_EARLY = 400;
+    const labBuild = "beta.3";
+    const breadcrumbs = {labBuild, lastAction:"", lastTimer:"", lastModuleProbe:"", lastPatchCallback:"", at:0};
+    let bcWriteTimer = undefined;
+    function recordBreadcrumb(kind, label) {
+        try {
+            if (typeof kind !== "string" || !kind) return;
+            const val = String(label || "").slice(0, 120);
+            if (kind in breadcrumbs) breadcrumbs[kind] = val;
+            breadcrumbs.at = Date.now();
+            if (bcWriteTimer || !files || typeof files.writeFile !== "function") return;
+            bcWriteTimer = later(() => {
+                bcWriteTimer = undefined;
+                try {
+                    Promise.resolve().then(() => files.writeFile("documents", BREADCRUMBS_FILE, JSON.stringify(breadcrumbs), "utf8")).catch(() => {});
+                } catch (_) { void _; }
+            }, 400, false);
+        } catch (_) { void _; }
+    }
     // early: lines from Discord's start, kept in memory only until the settings are read, then kept or thrown away.
     const debugLog = {lines:[], early:[], dropped:0, dirty:false, timer:undefined, timerMs:0, installed:false, started:0,
         console:null, consoleHooks:null, fetch:null, fetchHook:null, xhr:null, xhrHooks:null, errors:null, errorHook:null, flux:false, appState:null, dimensions:null,
@@ -3613,29 +3823,36 @@
         counts:{E:0, W:0, I:0, D:0}, hooked:new Set(), hookFailed:new Map(), runtimeErrors:new Map(), missing:new Set(), quiet:{count:0, since:0},
         health:null, healthTimer:undefined, state:"", stateAt:0, memory:null, summaryTimer:undefined};
     const HOOK_BREAKER_LIMIT = 5;
+    function errorStackHint(err) {
+        try {
+            if (err && err.stack) {
+                const frames = String(err.stack).split("\n").slice(1, 3).map(s => s.trim()).filter(Boolean).join(" | ");
+                if (frames) return " @ " + frames.slice(0, 160);
+            }
+        } catch (_) { void _; }
+        return "";
+    }
     function recordRuntimeError(tag, err) {
         let entry = debugLog.runtimeErrors.get(tag);
         const msg = err && err.message ? String(err.name || "Error") + ": " + err.message : String(err);
+        const stackHint = errorStackHint(err);
         if (!entry) {
-            entry = {count:0, last:msg, at:Date.now(), tripped:false};
+            entry = {count:0, first:msg + stackHint, last:msg, lastStack:stackHint, at:Date.now(), tripped:false};
             debugLog.runtimeErrors.set(tag, entry);
         }
         entry.count++;
+        recordBreadcrumb("lastPatchCallback", String(tag || "").slice(0, 80));
         entry.last = msg;
+        entry.lastStack = stackHint;
         entry.at = Date.now();
         if (entry.count === 1) {
-            let stackHint = "";
-            try {
-                if (err && err.stack) {
-                    const frames = String(err.stack).split("\n").slice(1, 3).map(s => s.trim()).filter(Boolean).join(" | ");
-                    if (frames) stackHint = " @ " + frames.slice(0, 160);
-                }
-            } catch (_) { void _; }
             dlog("E", "guard", tag + " threw: " + msg + stackHint);
             notify("diag");
         } else if (entry.count === HOOK_BREAKER_LIMIT && !entry.tripped) {
             entry.tripped = true;
-            dlog("E", "guard", tag + " circuit breaker tripped after " + HOOK_BREAKER_LIMIT + " errors (bypassing to stock Discord)");
+            const detail = entry.first ? " | first: " + entry.first : "";
+            const tail = entry.last && (!entry.first || entry.first.indexOf(entry.last) !== 0) ? " | last: " + entry.last + (entry.lastStack || "") : "";
+            dlog("E", "guard", tag + " circuit breaker tripped after " + HOOK_BREAKER_LIMIT + " errors (bypassing to stock Discord)" + detail + tail);
             notify("diag");
         }
         return entry;
@@ -3789,17 +4006,42 @@
         debugLog.timer = later(() => { debugLog.timer = undefined; debugLogFlush(); }, ms, false);
     }
     // The whole log as one file next to Bettercord's settings, so a crash report (written natively) can include it.
+    function saveLastBoundary(text) {
+        try {
+            const out = String(text || "").slice(0, 1200);
+            if (!out) return;
+            if (typeof debugLog === "object" && debugLog) debugLog.lastBoundary = out;
+            recordBreadcrumb("lastAction", "boundary:" + out.slice(0, 80));
+            if (files && typeof files.writeFile === "function") {
+                Promise.resolve().then(() => files.writeFile("documents", LAST_BOUNDARY_FILE, out, "utf8")).catch(() => {});
+            }
+        } catch (_) { void _; }
+    }
+    function loadLastBoundary() {
+        try {
+            if (!files || typeof files.readFile !== "function") return;
+            if (typeof debugLog === "object" && debugLog && debugLog.lastBoundary) return;
+            Promise.resolve().then(() => files.readFile("documents", LAST_BOUNDARY_FILE, "utf8")).then(text => {
+                const val = typeof text === "string" ? text.trim() : "";
+                if (val && typeof debugLog === "object" && debugLog && !debugLog.lastBoundary) {
+                    debugLog.lastBoundary = val.slice(0, 1200);
+                }
+            }).catch(() => {});
+        } catch (_) { void _; }
+    }
     function debugLogFlush() {
         if (!files || typeof files.writeFile !== "function" || !debugLog.dirty || status.storage === "waiting" || status.storage === "loading") return Promise.resolve();
         debugLog.dirty = false;
         const head = "Bettercord " + revision + " for Discord " + DISCORD_VERSION + ", recording since " + (debugLog.started ? new Date(debugLog.started).toString() : "-") +
             (debugLog.dropped ? ", " + debugLog.dropped + " older lines left out" : "") +
             ", " + debugLog.counts.E + " errors and " + debugLog.counts.W + " warnings so far" + "\n" +
+            (debugLog.lastBoundary ? "Last ErrorBoundary: " + debugLog.lastBoundary + "\n" : "") +
             "Levels: E error, W warning, I what happened, D detail. Times are this phone's clock.\n";
         const text = head + debugLog.lines.join("\n") + "\n";
         return Promise.resolve().then(() => files.writeFile("documents", DEBUG_LOG_FILE, text, "utf8")).catch(() => { debugLog.dirty = true; });
     }
     function debugLogReady() {
+        loadLastBoundary();
         if (settings.debugLog) { debugLog.lines = debugLog.early.concat(debugLog.lines); debugLog.early = null; debugLogStart(); }
         else { debugLog.early = null; debugLog.lines = []; debugLog.dirty = false; }
         diagSendStrings();
@@ -4156,6 +4398,8 @@
         if (diag.busy) return;
         diagBusy(toClipboard ? "copy" : "export");
         dlog("I", "bettercord", toClipboard ? "logs copied" : "logs exported");
+        recordBreadcrumb("lastAction", toClipboard ? "report:copy" : "report:export");
+        try { phoenixBridge.logSnapshot("report"); } catch (_) { void _; }
         if (settings.debugLog) dlogSummary();
         debugLog.dirty = debugLog.dirty || settings.debugLog;
         debugLogFlush().then(() => diagCall("report", JSON.stringify({device:settings.reportDevice!==false,memory:settings.reportMemory!==false,settings:settings.reportSettings!==false,debugLog:settings.reportDebugLog!==false,threads:settings.reportThreads!==false,logcat:settings.reportLogcat!==false,logcatBettercordOnly:!!settings.reportLogcatBettercordOnly,logcatFilterNoise:settings.reportLogcatFilterNoise!==false}))).then(text => {
@@ -4210,7 +4454,7 @@
             Row ? el(Row, {key:"clear", label:tr("Clear logs"), subLabel:tr("Removes the recorded logs and the last crash."),
                 icon:rowIcon(5808, "TrashIcon"), onPress:debugLogClear}) : null,
             Row && settings.betaFeatures ? el(Row, {key:"phoenix-probe", label:tr("Project Phoenix Diagnostic"),
-                subLabel:(() => { const p = phoenixBridge.lastProbe || phoenixBridge.probe(); return p ? ((p.phoenixActive ? "Phoenix" : "Stock") + " \u00b7 cfg:" + (p.hasConfig ? "ok" : "fallback") + " \u00b7 list:" + (p.hasSettingsList ? "ok" : "miss") + " \u00b7 createList:" + (p.hasCreateList ? "ok" : "miss")) : tr("Tap to probe Phoenix launch state"); })(),
+                subLabel:(() => { const p = phoenixBridge.lastProbe; return p ? ((p.phoenixActive ? "Phoenix" : "Stock") + " \u00b7 cfg:" + (p.hasConfig ? "ok" : "fallback") + " \u00b7 list:" + (p.hasSettingsList ? "ok" : "miss") + " \u00b7 createList:" + (p.hasCreateList ? "ok" : "miss")) : tr("Tap to probe Phoenix launch state"); })(),
                 icon:rowIcon(17524, "SparklesIcon"),
                 onPress:() => { haptic("SELECTION"); const p = phoenixBridge.probe(); reviewToast(ui, p && p.phoenixActive ? tr("Phoenix active") : tr("Phoenix probe refreshed"), bcIcon(17524, "SparklesIcon")); }}) : null,
             Row && debugLog.runtimeErrors.size > 0 ? el(Row, {key:"guard-reset", label:tr("Reset Hook Guards"),
@@ -4265,7 +4509,7 @@
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
                         text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
                         /-beta/i.test(revision) ? el(RN.View, {style:{paddingHorizontal:8, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}},
-                            el(RN.Text, {style:{color:"#c59bff", fontSize:11, fontWeight:"700"}}, "BETA")) : null),
+                            el(RN.Text, {style:{color:"#c59bff", fontSize:12, fontWeight:"700"}}, "BETA")) : null),
                     text(tr("For Discord {version}", {version:DISCORD_VERSION}) + (settings.betaFeatures ? " \u00b7 Phoenix Bridge" : ""), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
                 el(RN.View, {style:{alignSelf:"stretch", gap:8, marginTop:12}},
                     text(keys.length ? tr("{on} of {total} turned on", {on, total:keys.length}) : tr("No features were patched in."), "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:15, fontWeight:"600"}),
@@ -4592,7 +4836,6 @@
     }
     function settingsSections(orig, self, args) {
         const config = args[0];
-        phoenixBridge.probe();
         if (!status.menu || !config || !Array.isArray(config.sections)) return orig.apply(self, args);
         const index = config.sections.findIndex(s => s && Array.isArray(s.settings) && s.settings.includes("ACCOUNT"));
         if (index < 0 || config.sections.some(s => s && Array.isArray(s.settings) && s.settings.includes("BETTERCORD_HUB"))) return orig.apply(self, args);

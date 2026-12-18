@@ -24,7 +24,7 @@
             chipWarnText:{color:"#f0b232", fontSize:12, fontWeight:"600"},
             chipErrText:{color:"#f57376", fontSize:12, fontWeight:"600"},
             betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"},
-            betaText:{color:"#c59bff", fontSize:11, fontWeight:"700"}
+            betaText:{color:"#c59bff", fontSize:12, fontWeight:"700"}
         };
         const s = useThemed("hub", c => ({
             hero:Object.assign({}, HUB_DARK.hero, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31"}),
@@ -1008,7 +1008,7 @@
             accessibilityRole:"button", accessibilityLabel:tr(forward ? "Skip forward" : "Skip back"), hitSlop:{top:8, bottom:8, left:8, right:8},
             style:{width:big ? 40 : 24, height:big ? 40 : 24, alignItems:"center", justifyContent:"center"}},
             el(RN.View, {style:forward ? null : {transform:[{scaleX:-1}]}}, el(Skip, {size:big ? "md" : "xs", color})),
-            big ? el(RN.Text, {style:{position:"absolute", color, fontSize:8, fontWeight:"800"}}, String(skip)) : null);
+            big ? el(RN.Text, {style:{position:"absolute", color, fontSize:12, fontWeight:"800"}}, String(skip)) : null);
         const playButton = (key, big, live) => el(Press, {key, onPress:toggle, disabled:!live, accessibilityRole:"button", accessibilityLabel:tr(playing ? "Pause" : "Play"),
             hitSlop:{top:8, bottom:8, left:8, right:8}, style:big ? [k.brand, {width:52, height:52, borderRadius:26, alignItems:"center", justifyContent:"center"}] : null},
             el(playing ? Pause : Play, {size:big ? "md" : "sm", color:"#ffffff"}));
@@ -1027,8 +1027,8 @@
                     el(RN.View, {style:{height:4, borderRadius:2, backgroundColor:"#80848e55", overflow:"hidden"}},
                         el(RN.View, {style:[k.brand, {height:4, width}]})),
                     el(RN.View, {style:{flexDirection:"row", justifyContent:"space-between"}},
-                        el(RN.Text, {style:[s.muted, {fontSize:11}]}, clockText(state.at)),
-                        el(RN.Text, {style:[s.muted, {fontSize:11}]}, clockText(MEDIA_PREVIEW_MS)))),
+                        el(RN.Text, {style:[s.muted, {fontSize:12}]}, clockText(state.at)),
+                        el(RN.Text, {style:[s.muted, {fontSize:12}]}, clockText(MEDIA_PREVIEW_MS)))),
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"center", gap:28}},
                     skipButton("back", false, true, k.icon.color, audio), playButton("play", true, audio), skipButton("forward", true, true, k.icon.color, audio))));
         const APP_COLORS = ["#57f287", "#fee75c", "#5865f2", "#eb459e", "#ed4245", "#00a8fc", "#f0b232", "#9b84ee"];
@@ -3155,9 +3155,9 @@
                         scrollable:true
                     }, el(RN.View, {style:{paddingHorizontal:16, paddingBottom:20, gap:10}},
                         pkt.identity ? el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:6, borderRadius:10, backgroundColor:"rgba(88,101,242,0.18)", borderWidth:1, borderColor:"rgba(88,101,242,0.45)"}},
-                            el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#5865F2"}}, "BETA"),
+                            el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#5865F2"}}, "BETA"),
                             el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:12, fontWeight:"700", flex:1}}, pkt.identity.badgeText)) : null,
-                        el(RN.Text, {style:{color:"#949ba4", fontSize:11}}, tr("Offline preview of the exact speaker-tagged context your AI engine sees.")),
+                        el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, tr("Offline preview of the exact speaker-tagged context your AI engine sees.")),
                         el(Scroll, {style:{maxHeight:300, borderRadius:12, backgroundColor:"rgba(255,255,255,0.04)", padding:12}},
                             el(RN.Text, {selectable:true, style:{color:"#dbdee1", fontSize:12, lineHeight:18}}, bodyText)),
                         el(Press, {onPress:copyPkt, style:{alignItems:"center", paddingVertical:11, borderRadius:10, backgroundColor:"#5865F2"}},
@@ -3592,7 +3592,7 @@
                 key:"rr-" + tk,
                 onPress:() => { hideReviewSheet(ui, "BettercordAiResult"); p.onToneReroll(tk); },
                 style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(255,255,255,0.06)", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}
-            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl)))) : null,
+            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl)))) : null,
             el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {onPress:copyEdited, style:{flex:1, alignItems:"center", paddingVertical:11, borderRadius:10, backgroundColor:"#5865F2"}},
                     el(RN.Text, {style:{color:"#fff", fontWeight:"700", fontSize:13}}, tr("Copy"))),
@@ -3694,9 +3694,9 @@
         }, el(RN.View, {style:{paddingHorizontal:16, paddingBottom:20, gap:10}},
             idInfo ? el(Press, {onPress:() => openAiContextPreviewSheet(chId, null),
                 style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:6, borderRadius:10, backgroundColor:"rgba(88,101,242,0.16)", borderWidth:1, borderColor:"rgba(88,101,242,0.4)"}},
-                el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#8045dd"}}, "BETA"),
-                el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:11, fontWeight:"700", flex:1}}, idInfo.badgeText),
-                curDraftLen > 0 && settings.aiReplyIncludeDraft !== false ? el(RN.Text, {style:{color:"#45d483", fontSize:10, fontWeight:"700"}}, tr("+{n} draft", {n:curDraftLen})) : null) : null,
+                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#8045dd"}}, "BETA"),
+                el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:12, fontWeight:"700", flex:1}}, idInfo.badgeText),
+                curDraftLen > 0 && settings.aiReplyIncludeDraft !== false ? el(RN.Text, {style:{color:"#45d483", fontSize:12, fontWeight:"700"}}, tr("+{n} draft", {n:curDraftLen})) : null) : null,
             chId ? el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {onPress:() => setMode("draft"), style:{flex:1, alignItems:"center", paddingVertical:7, borderRadius:10, backgroundColor:mode === "draft" ? "#5865F2" : "rgba(255,255,255,0.06)"}},
                     el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, tr("Draft as ME"))),
@@ -3706,20 +3706,20 @@
                 [["natural", tr("Natural")], ["casual", tr("Casual")], ["concise", tr("Concise")], ["funny", tr("Funny")]].map(([tv, tl]) => el(Press, {
                     key:"ptone-" + tv, onPress:() => setTone(tv),
                     style:{paddingHorizontal:10, paddingVertical:4, borderRadius:10, backgroundColor:tone === tv ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.05)", borderWidth:1, borderColor:tone === tv ? "#5865F2" : "rgba(255,255,255,0.1)"}
-                }, el(RN.Text, {style:{color:tone === tv ? "#ffffff" : "#b5bac1", fontSize:11, fontWeight:"700"}}, tl)))) : null,
+                }, el(RN.Text, {style:{color:tone === tv ? "#ffffff" : "#b5bac1", fontSize:12, fontWeight:"700"}}, tl)))) : null,
             el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:6}}, presets.map((lbl, idx) => el(Press, {
                 key:"ap-" + mode + "-" + idx,
                 onPress:() => { setPromptTxt(lbl); runAsk(lbl); },
                 style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(255,255,255,0.06)", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}
-            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl)))),
+            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl)))),
             chId ? el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:8, alignItems:"center"}},
                 el(Press, {onPress:() => setIncludeChat(v => !v),
                     style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:includeChat ? "rgba(88,101,242,0.25)" : "rgba(255,255,255,0.05)", borderWidth:1, borderColor:includeChat ? "#5865F2" : "rgba(255,255,255,0.12)"}},
-                    el(RN.Text, {style:{color:includeChat ? "#c9cdfb" : "#949ba4", fontSize:11, fontWeight:"700"}},
+                    el(RN.Text, {style:{color:includeChat ? "#c9cdfb" : "#949ba4", fontSize:12, fontWeight:"700"}},
                         includeChat ? tr("Include recent chat: ON") : tr("Include recent chat: OFF"))),
                 el(Press, {onPress:() => { hideReviewSheet(ui, "BettercordAiPrompt"); aiReplySuggest3(chId, null); },
                     style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(35,165,90,0.18)", borderWidth:1, borderColor:"#23a55a"}},
-                    el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, tr("Suggest 3 Replies")))) : null,
+                    el(RN.Text, {style:{color:"#45d483", fontSize:12, fontWeight:"700"}}, tr("Suggest 3 Replies")))) : null,
             ui.TextInput ? el(ui.TextInput, {value:promptTxt, onChange:t => setPromptTxt(String(t || "")), multiline:true, placeholder:tr("Ask a question, draft a reply, or transform text...")}) :
                 el(RN.TextInput, {value:promptTxt, onChangeText:t => setPromptTxt(String(t || "")), multiline:true, placeholder:tr("Ask a question, draft a reply, or transform text..."), style:{color:"#f2f3f5", minHeight:64, fontSize:14}}),
             el(RN.View, {style:{flexDirection:"row", gap:8}},
@@ -3731,7 +3731,7 @@
                     el(RN.Text, {style:{color:"#f23f43", fontWeight:"700", fontSize:13}}, tr("Cancel"))) : null),
             err ? el(RN.Text, {style:{color:"#f23f43", fontSize:12, fontWeight:"600"}}, err) : null,
             ans ? el(Scroll, {style:{maxHeight:240, borderRadius:12, backgroundColor:"rgba(255,255,255,0.04)", padding:12}},
-                meta ? el(RN.Text, {style:{color:"#949ba4", fontSize:11, fontWeight:"600", marginBottom:6}}, meta) : null,
+                meta ? el(RN.Text, {style:{color:"#949ba4", fontSize:12, fontWeight:"600", marginBottom:6}}, meta) : null,
                 el(RN.Text, {selectable:true, style:{color:"#f2f3f5", fontSize:14, lineHeight:20}}, ans)) : null,
             ans ? el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {onPress:copyAns, style:{flex:1, alignItems:"center", paddingVertical:10, borderRadius:10, backgroundColor:"rgba(255,255,255,0.08)"}},
@@ -4188,7 +4188,7 @@
                             reviewToast(ui, tr("Switched to local {kind}", {kind:srv.kind}), bcIcon(7583, "CircleCheckIcon"));
                         },
                         style:{paddingHorizontal:10, paddingVertical:6, borderRadius:12, backgroundColor:"rgba(35,165,90,0.18)", borderWidth:1, borderColor:"#23a55a"}
-                    }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"700"}},
+                    }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"700"}},
                         srv.kind + " (" + srv.baseUrl.replace(/^https?:\/\//, "") + ")" + (srv.models && srv.models[0] ? " \u00b7 " + srv.models[0] : "")))))) : null),
             provider === "nano" ? null : el(Group, {key:"creds", title:provider === "local" ? tr("Local Server & Detected Models") : tr("API Key & Live Models ({prov})", {prov:provider})},
                 provider === "local" ? el(RN.View, {key:"local-box", style:{paddingHorizontal:12, paddingVertical:8, gap:8}},
@@ -4201,7 +4201,7 @@
                         [["Ollama :11434", "http://127.0.0.1:11434"], ["llama.cpp :8080", "http://127.0.0.1:8080"], ["PocketPal :8081", "http://127.0.0.1:8081"], ["LM Studio :1234", "http://127.0.0.1:1234"]].map(([lbl, u]) => el(Press, {
                             key:lbl, onPress:() => { setLocalDraft(u); setSetting("aiReplyLocalUrl", u); aiReplyFetchModels("local", {silent:true}); reviewToast(ui, lbl, bcIcon(7583, "CircleCheckIcon")); },
                             style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:settings.aiReplyLocalUrl === u ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.06)", borderWidth:1, borderColor:settings.aiReplyLocalUrl === u ? "#5865F2" : "rgba(255,255,255,0.1)"}
-                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl))))) : null,
+                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl))))) : null,
                 provider === "local" ? null : (Row ? el(Row, {key:"key-status", label:hasKey ? tr("API key saved for {prov}", {prov:provider}) : tr("No API key saved for {prov}", {prov:provider}),
                     subLabel:savedProvs.length ? tr("Saved providers: {list} (never backed up)", {list:savedProvs.join(", ")}) : tr("Stored separately per provider, outside backups and logs."),
                     icon:rowIcon(10138, "ShieldIcon")}) : null),
@@ -4225,11 +4225,11 @@
                         modelChoices.map(m => el(Press, {
                             key:m, onPress:() => { setModelDraft(m); setSetting("aiReplyModel", m); reviewToast(ui, m, bcIcon(7583, "CircleCheckIcon")); },
                             style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:settings.aiReplyModel === m ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.06)", borderWidth:1, borderColor:settings.aiReplyModel === m ? "#5865F2" : "rgba(255,255,255,0.1)"}
-                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, m))),
+                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, m))),
                         el(Press, {disabled:!on || aiReplyState.fetchingModels, onPress:() => aiReplyFetchModels(provider),
                             style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(35,165,90,0.18)", borderWidth:1, borderColor:"#23a55a"}},
-                            el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, aiReplyState.fetchingModels ? tr("Detecting\u2026") : tr("Detect Models")))),
-                    !modelChoices.length ? el(RN.Text, {style:{color:"#949ba4", fontSize:11}}, tr("Models auto-detect from your key or local server. Tap Detect Models or enter any Model ID below.")) : null,
+                            el(RN.Text, {style:{color:"#45d483", fontSize:12, fontWeight:"700"}}, aiReplyState.fetchingModels ? tr("Detecting\u2026") : tr("Detect Models")))),
+                    !modelChoices.length ? el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, tr("Models auto-detect from your key or local server. Tap Detect Models or enter any Model ID below.")) : null,
                     inputWithButton(ui, "ai-mod", {value:modelDraft, label:tr("Model ID"), placeholder:fetched[0] || tr("Auto-detected or type Model ID")}, t => setModelDraft(String(t || "")), tr("Set"), () => {
                         if (modelDraft.trim()) { setSetting("aiReplyModel", modelDraft.trim()); reviewToast(ui, tr("Model updated"), bcIcon(7583, "CircleCheckIcon")); }
                     }),
@@ -4242,7 +4242,7 @@
         const identityTabBody = [
             el(Group, {key:"beta-labs", title:tr("Beta Labs \u2014 Identity & Draft Context")},
                 el(RN.View, {key:"beta-pill-row", style:{paddingHorizontal:12, paddingTop:8, paddingBottom:4, flexDirection:"row", alignItems:"center", gap:8}},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"800", paddingHorizontal:6, paddingVertical:2, borderRadius:5, backgroundColor:"#8045dd"}}, "BETA"),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"800", paddingHorizontal:6, paddingVertical:2, borderRadius:5, backgroundColor:"#8045dd"}}, "BETA"),
                     el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:12, fontWeight:"600", flex:1}},
                         curIdentity ? curIdentity.badgeText : tr("Open any DM or channel to preview identity"))),
                 switchRow(Switch, "aiReplyBetaIdentity", "Speaker & identity awareness (Beta)", "Tags ME vs other speakers, resolves @mentions & server channels, and prevents self-reply confusion.", rowIcon(10138, "ShieldIcon")),
@@ -4251,7 +4251,7 @@
             el(Group, {key:"style-sec", title:tr("Personal Typing Style (Opt-In & Local)")},
                 switchRow(Switch, "aiReplyLearnStyle", "Learn my typing style (100% local)", "Scans your own recent cached messages locally (scrubbing links, mentions & IDs) so drafts sound like you.", rowIcon(17524, "SparklesIcon")),
                 settings.aiReplyLearnStyle ? el(RN.View, {key:"style-box", style:{paddingHorizontal:12, paddingBottom:10, gap:8}},
-                    el(RN.Text, {style:{color:"#949ba4", fontSize:11, lineHeight:16}},
+                    el(RN.Text, {style:{color:"#949ba4", fontSize:12, lineHeight:16}},
                         styleProf
                             ? tr("Learned from {n} messages \u00b7 ~{w} words avg \u00b7 {l}% lowercase \u00b7 {e}% emoji", {
                                 n:styleProf.analyzedCount || 0, w:styleProf.avgWords || 5, l:styleProf.lowerRatio || 0, e:styleProf.emojiRate || 0
@@ -4322,7 +4322,7 @@
             chMuted ? el(Group, {key:"unmute-cur"}, el(RN.View, {style:{padding:12, flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8}},
                 el(RN.Text, {style:{color:"#f2a93b", fontSize:12, fontWeight:"700", flex:1}}, tr("AI quick bar is currently hidden in this chat.")),
                 el(Press, {onPress:() => aiReplyToggleMuteChannel(curCh), style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:"rgba(242,169,59,0.2)"}},
-                    el(RN.Text, {style:{color:"#f2a93b", fontSize:11, fontWeight:"700"}}, tr("Show Here"))))) : null,
+                    el(RN.Text, {style:{color:"#f2a93b", fontSize:12, fontWeight:"700"}}, tr("Show Here"))))) : null,
             el(Group, {key:"quick-bar"},
                 el(RN.View, {key:"nano-actions", style:{flexDirection:"row", flexWrap:"wrap", gap:8, padding:12}},
                     el(Press, {onPress:() => aiReplyProbeDevice(true), disabled:aiReplyState.probing,
@@ -4339,11 +4339,11 @@
                         style:{paddingHorizontal:12, paddingVertical:8, borderRadius:10, backgroundColor:"rgba(88,101,242,0.25)", borderWidth:1, borderColor:"#5865F2", opacity:on ? 1 : 0.45}},
                         el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"700"}}, tr("Ask AI Anything")))),
                 (aiReplyState.lastError || aiReplyState.lastResult) ? el(RN.View, {key:"ai-diag-res", style:{paddingHorizontal:12, paddingBottom:10, gap:4}},
-                    aiReplyState.lastResult ? el(RN.Text, {numberOfLines:2, style:{color:"#45d483", fontSize:11, fontWeight:"600"}}, tr("Last AI reply: {msg}", {msg:aiReplyState.lastResult})) : null,
+                    aiReplyState.lastResult ? el(RN.Text, {numberOfLines:2, style:{color:"#45d483", fontSize:12, fontWeight:"600"}}, tr("Last AI reply: {msg}", {msg:aiReplyState.lastResult})) : null,
                     aiReplyState.lastError ? el(Press, {onPress:() => {
                         try { const clip = ui.clipboard || (RN && RN.Clipboard); if (clip && typeof clip.setString === "function") clip.setString(aiReplyState.lastError); } catch (_) { void _; }
                         reviewToast(ui, tr("Copied error details"), bcIcon(5801, "CopyIcon"));
-                    }}, el(RN.Text, {numberOfLines:3, style:{color:"#f23f43", fontSize:11, fontWeight:"600"}}, tr("Last error (tap to copy): {msg}", {msg:aiReplyState.lastError}))) : null) : null),
+                    }}, el(RN.Text, {numberOfLines:3, style:{color:"#f23f43", fontSize:12, fontWeight:"600"}}, tr("Last error (tap to copy): {msg}", {msg:aiReplyState.lastError}))) : null) : null),
             el(RN.View, {key:"ai-tab-wrap", style:{paddingHorizontal:12, paddingBottom:6}},
                 bettercordSegmented({key:"ai-tab-seg", value:aiTab, onChange:setAiTab,
                     items:[{value:"engine", label:tr("Engine & Models")}, {value:"identity", label:tr("Identity & Style")}, {value:"behavior", label:tr("Behavior")}]})),

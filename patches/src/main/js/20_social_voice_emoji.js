@@ -868,7 +868,7 @@
             el(Icon, {size:"sm"}),
             serverText(serverNumber(value), "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
             serverText(label, "text-xs/medium", "text-muted", {color:"#949ba4", fontSize:12}, {numberOfLines:1}),
-            sub ? serverText(sub, "text-xxs/medium", "text-muted", {color:"#949ba4", fontSize:11}, {numberOfLines:1}) : null);
+            sub ? serverText(sub, "text-xxs/medium", "text-muted", {color:"#949ba4", fontSize:12}, {numberOfLines:1}) : null);
         const tiles = [
             snap.channels ? tile("channels", bcIcon(17460, "HashmarkIcon"), snap.channels, tr("Channels"), tr("{text} text, {voice} voice", {text:snap.text, voice:snap.voice})) : null,
             snap.roles != null ? tile("roles", bcIcon(8615, "ShieldUserIcon"), snap.roles, tr("Roles")) : null,
@@ -1380,13 +1380,13 @@
                 try {
                     safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false,
                         get() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return get.call(this); }});
-                } catch (_) { void _; }
+                } catch (e) { dlog("W", "nitroThemes", "getter " + prop + ": " + dlogText(e)); }
             } else if (own && typeof own.value === "function") {
                 const fn = own.value;
                 try {
                     safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false, writable:true,
                         value() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return fn.apply(this, arguments); }});
-                } catch (_) { void _; }
+                } catch (e) { dlog("W", "nitroThemes", "method " + prop + ": " + dlogText(e)); }
             }
         };
         overrideGetter("isPreview", false);
@@ -1530,6 +1530,7 @@
                 const me = currentUser();
                 if (me && !nitroThemeHasNitro(me)) {
                     const prev = nitroThemeEntry(me.id);
+                    dlog("I", "nitroThemes", "selected presetId=" + action.presetId + " theme=" + String(prev ? prev.theme : null));
                     nitroThemeSet(me.id, {preset:action.presetId, theme:prev ? prev.theme : null});
                 }
                 return false;
@@ -1563,8 +1564,10 @@
             // Never change the proto object itself: for a local edit it is also what gets sent to Discord.
             const PreloadedUserSettings = inspectedExport(1196, "PreloadedUserSettings");
             let copy = null;
-            try { copy = PreloadedUserSettings && typeof PreloadedUserSettings.create === "function" ? PreloadedUserSettings.create(Object.assign({}, proto, {appearance})) : null; } catch (_) { copy = null; }
+            try { copy = PreloadedUserSettings && typeof PreloadedUserSettings.create === "function" ? PreloadedUserSettings.create(Object.assign({}, proto, {appearance})) : null; }
+            catch (e) { dlog("W", "nitroThemes", "PreloadedUserSettings.create failed: " + dlogText(e)); copy = null; }
             if (!copy) copy = Object.assign(Object.create(Object.getPrototypeOf(proto)), proto, {appearance});
+            dlog("I", "nitroThemes", "applied preset=" + String(appearance && appearance.clientThemeSettings && appearance.clientThemeSettings.backgroundGradientPresetId && appearance.clientThemeSettings.backgroundGradientPresetId.value) + " theme=" + String(appearance && appearance.theme));
             action.settings = Object.assign({}, incoming, {proto:copy});
         } catch (_) { void _; }
         return false;
@@ -1656,12 +1659,13 @@
         const props = args[0];
         if (!enabled("nitroThemes") || !props) return orig.apply(self, args);
         const sel = props.themeSelector;
-        if (sel !== "nitro" && sel !== "upsell" && sel !== undefined && sel !== null &&
-            !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
+        const fixSel = sel === "upsell";
+        if (!fixSel && !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
             return orig.apply(self, args);
         }
         patchHit("nitroThemes");
-        const patched = Object.assign({}, props, {themeSelector:null});
+        const patched = Object.assign({}, props);
+        if (fixSel) patched.themeSelector = "nitro";
         if ("isNitroGated" in props) patched.isNitroGated = false;
         if ("locked" in props) patched.locked = false;
         if ("isLocked" in props) patched.isLocked = false;
@@ -4137,7 +4141,7 @@
         return el(RN.View, {style:{position:"relative"}},
             btn,
             el(RN.View, {pointerEvents:"none", style:[{position:"absolute", top:-2, right:-2, minWidth:16, height:16, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:3}, badgeBg]},
-                el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"700", includeFontPadding:false}}, qReady > 9 ? "9+" : String(qReady))));
+                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700", includeFontPadding:false}}, qReady > 9 ? "9+" : String(qReady))));
     }
     // Opens Bettercord settings, not Discord's. openUserSettings (6801) opens the settings navigator on the screen it's
     // given, and every settings route node, BETTERCORD_PLUGINS too, is one of that navigator's screens (15736
@@ -5053,7 +5057,7 @@
         // Every later part is still sent by the account that wrote the message: switching accounts (Account switcher) or
         // signing out while parts wait used to post the rest under the next account.
         const stillOn = () => { const user = currentUser(); return enabled("splitMessages") && split.generation === generation && !!user && user.id === authorId; };
-        const first = Array.from(args); first[1] = Object.assign({}, message, {content:chunks[0]});
+        const first = Array.from(args); first[1] = cloneRecord(message, {content:chunks[0]});
         const result = orig.apply(self, first);
         const gap = splitGapMs(channelId);
         const followOptions = splitFollowUpOptions(options);
@@ -5096,7 +5100,7 @@
         const chunks = splitContent(content, limit);
         if (!chunks || chunks.length < 2) return orig.apply(self, args);
         const first = Array.from(args);
-        first[2] = typeof message === "string" ? chunks[0] : Object.assign({}, message, {content:chunks[0]});
+        first[2] = typeof message === "string" ? chunks[0] : cloneRecord(message, {content:chunks[0]});
         const result = orig.apply(self, first);
         const channelId = args[0], options = args[3];
         const followOptions = splitFollowUpOptions(options);
@@ -5559,7 +5563,7 @@
         const content = fixContent(message.content);
         if (content === message.content || !fixFits(content)) return orig.apply(self, args);
         fixCounted();
-        const next = Array.from(args); next[1] = Object.assign({}, message, {content});
+        const next = Array.from(args); next[1] = cloneRecord(message, {content});
         return orig.apply(self, next);
     }
     function fixEmbedsEdit(orig, self, args) {
@@ -6395,7 +6399,7 @@
             layout.viewOf = entry; layout.viewVersion = translate.version;
             layout.view = translateView(entry, layout, message.content);
         }
-        return layout.view ? Object.assign({}, message, {content:layout.view}) : message;
+        return layout.view ? cloneRecord(message, {content:layout.view}) : message;
     }
     // A message you asked to translate from the hold menu that has nothing to translate says so, once.
     function translateNothing(id) {
@@ -6432,7 +6436,7 @@
         if (entry.state !== "done" || translate.choice.get(quotedId) !== true && (translateSkipped(entry.language) || translateUnsure(entry))) return message;
         if (layout.preview === undefined || layout.previewOf !== entry) { layout.previewOf = entry; layout.preview = translateNodes(entry.translated, layout); }
         if (!layout.preview || !layout.preview.length) return message;
-        return Object.assign({}, message, {referencedMessage:Object.assign({}, message.referencedMessage,
+        return cloneRecord(message, {referencedMessage:cloneRecord(message.referencedMessage,
             {message:Object.assign({}, quoted, {content:layout.preview})})});
     }
     // Hold a message: "Translate" or "Show original", for just that message.
@@ -8041,7 +8045,7 @@
             BUILTIN_THEMES.find(t => t.id === customThemes.active) || null;
     }
     function customThemesBumpFallbackContextKey() {
-        const mod = customThemes.themeContextMod || (customThemes.themeContextMod = global.__r && global.__r(5118));
+        const mod = customThemes.themeContextMod || (customThemes.themeContextMod = safeRequire(5118));
         const fb = mod && mod.FALLBACK_THEME_CONTEXT_VALUE;
         if (fb && typeof fb === "object" && typeof fb.key === "string") {
             const base = fb.key.split("#v")[0];
@@ -8050,11 +8054,11 @@
     }
     function customThemesApply() {
         if (!customThemes.rawTable || !customThemes.semTable) {
-            const m592 = global.__r && global.__r(579);
-            const m590 = global.__r && global.__r(577);
+            const m592 = safeRequire(579);
+            const m590 = safeRequire(577);
             if (m592 && m592._private && m592._private.RawColors) customThemes.rawTable = m592._private.RawColors;
             if (m590 && m590._private && m590._private.SemanticColors) customThemes.semTable = m590._private.SemanticColors;
-            const mExp = global.__r && global.__r(578);
+            const mExp = safeRequire(578);
             if (!customThemes.expTable && mExp && mExp._private && mExp._private.SemanticColorExperiments) customThemes.expTable = mExp._private.SemanticColorExperiments;
         }
         if (!customThemes.rawTable || !customThemes.semTable) return;
@@ -8112,7 +8116,7 @@
             if (!slotArg || !(enabled("amoledPreset") || enabled("customThemes") || enabled("materialYou"))) return res;
             if (!customThemes.origSem || !customThemes.origRaw) return res;
             try {
-                const c575 = global.__r && global.__r(575);
+                const c575 = safeRequire(575);
                 const internal = c575 && c575.internal;
                 if (!internal || typeof internal.getSemanticColorName !== "function") return res;
                 const name = internal.getSemanticColorName(args[0]);

@@ -532,7 +532,7 @@
             case 15461: return features.reviewDB ? hookComponent(exports, reviewGuild) : exports;
             case 7546: return features.systemEmoji && exports && exports.default ? replaceValue(exports, "default", propsComponent(exports.default, systemEmojiProps)) : exports;
             case 17453:
-                try { phoenixBridge.launchStateMod = exports; phoenixBridge.probe(); } catch (_) { void _; }
+                try { phoenixBridge.launchStateMod = exports; } catch (_) { void _; }
                 return exports;
             case 16092: {
                 const cfg = resolveSettingsConfig(exports);

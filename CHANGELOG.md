@@ -1,3 +1,19 @@
+## [0.0.14-beta.3](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.2...v0.0.14-beta.3) (2026-12-18)
+
+> **Pre-release testing note:** Most changes in this beta have **not** been thoroughly tested on-device yet. So far, clean boot, themes, and the Quest Web Runner (single quest) were confirmed on one device. `#57`, `#50`, `#32`, Quest Web Runner across all quest types, and live Project Phoenix probing are **not** yet 100% confirmed across every device or case.
+
+### 🐛 Bug Fixes
+
+* **Discord - Chat Swipe & Row `cloneRecord` Crash Fix:** Stopped row modifiers from stripping Static Hermes prototype methods when cloning Discord message/user/member/channel records, fixing the crash when opening or swiping chats
+* **Discord - Boot & Background Metro Crash Fix (`lab31` / `lab32`):** Removed automatic early-boot Metro/lazy-getter probes (`global.__r` / `Object.keys` / `post-boot` timer) that triggered `Requiring unknown module` crashes a few seconds after launch, and moved `labBuild` inside the lazy `$core()` scope
+* **Discord - Theme & Shop Preview Fixes:** Polished custom/Nitro/AMOLED theme handling and Shop preview consistency
+
+### ✨ New Features & Improvements
+
+* **Discord - Quest Claim-Timing Jitter (`#60`):** Wrapped Orbs auto-claim (`1,200 ms`) and claim-all spacing (`900 ms`) in `questClaimDelayMs()` when Human-like mode is enabled (scaled by `questsHumanPacing`: brisk `×0.75`, balanced `×1.0`, cautious `×1.35`), plus up to 2 retries over ~10 seconds on failed Orbs auto-claim (OFF mode unchanged)
+* **Discord - Stronger Crash & Phoenix Diagnostics (No `adb` Needed):** Added a single shared build stamp (`0.0.14-beta.3`), getter-safe persistent JS crash breadcrumbs (`bettercord-breadcrumbs.json`) shown above Logcat, a crash-log freshness filter (`[FRESH]` / `[STALE]`), cleaned `.so` matching (dropped bare `|rn|`), and a settled post-React (`6000 ms`) `--- Phoenix ---` `.so` snapshot saved to `phoenix_diag.txt` on `MainActivity` resume
+* **Repository & CI:** Added hard Metro CI guardrails, pinned Node via `.nvmrc`, updated `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `FUNDING.yml`, and issue templates, and added `paths-ignore` to `build.yml` for docs-only commits
+
 ## [0.0.14-beta.2](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.1...v0.0.14-beta.2) (2026-12-17)
 
 ### 🐛 Bug Fixes

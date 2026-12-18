@@ -142,35 +142,35 @@
                         el(RN.Text, {style:{color:palette.HEADER_PRIMARY, fontSize:12, fontWeight:"700"}}, "# theme-preview"),
                         el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:4}},
                             el(RN.View, {style:{paddingHorizontal:6, paddingVertical:2, borderRadius:6, backgroundColor:lowContrast ? "rgba(242,169,59,0.24)" : "rgba(35,165,90,0.24)"}},
-                                el(RN.Text, {style:{color:lowContrast ? "#f2a93b" : "#45d483", fontSize:10, fontWeight:"700"}}, (lowContrast ? "\u26A0 " : "AA ") + contrastRatio.toFixed(1) + ":1")),
+                                el(RN.Text, {style:{color:lowContrast ? "#f2a93b" : "#45d483", fontSize:12, fontWeight:"700"}}, (lowContrast ? "\u26A0 " : "AA ") + contrastRatio.toFixed(1) + ":1")),
                             el(RN.View, {style:{paddingHorizontal:6, paddingVertical:2, borderRadius:6, backgroundColor:palette.BRAND_500}},
-                                el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"700"}}, "LIVE")))),
+                                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, "LIVE")))),
                     el(RN.View, {style:{gap:4}},
                         el(RN.Text, {style:{color:palette.HEADER_PRIMARY, fontSize:12, fontWeight:"700"}}, "Bettercord Preview"),
                         el(RN.Text, {style:{color:palette.TEXT_NORMAL, fontSize:12}}, "Check readability & ", el(RN.Text, {style:{color:palette.TEXT_LINK}}, "discord.gg/theme"), "!"),
-                        el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:10}}, "Today at 4:20 PM")),
+                        el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:12}}, "Today at 4:20 PM")),
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                         el(RN.View, {style:{flex:1, height:24, borderRadius:12, backgroundColor:palette.BACKGROUND_MOD_SUBTLE || palette.BACKGROUND_PRIMARY, borderWidth:1, borderColor:palette.CARD_BACKGROUND_DEFAULT || palette.BACKGROUND_SECONDARY, justifyContent:"center", paddingHorizontal:8}},
-                            el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:10}}, "Message #theme-preview")),
+                            el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:12}}, "Message #theme-preview")),
                         el(RN.View, {style:{width:24, height:24, borderRadius:12, backgroundColor:palette.BRAND_500}})))));
         return el(RN.View, {key:"studio", style:{padding:12, gap:10, backgroundColor:"#18191d", borderRadius:14, borderWidth:1, borderColor:"rgba(255,255,255,0.08)"}},
             preview,
             lowContrast ? el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8}},
-                el(RN.Text, {style:{flex:1, color:"#f2a93b", fontSize:11, fontWeight:"600"}}, tr("Low text contrast ({ratio}:1 < 4.5:1) — lighten Body Text or darken Chat Canvas.", {ratio:contrastRatio.toFixed(1)})),
+                el(RN.Text, {style:{flex:1, color:"#f2a93b", fontSize:12, fontWeight:"600"}}, tr("Low text contrast ({ratio}:1 < 4.5:1) — lighten Body Text or darken Chat Canvas.", {ratio:contrastRatio.toFixed(1)})),
                 el(Press, {onPress:autoFixContrast, style:{paddingHorizontal:10, paddingVertical:5, borderRadius:8, backgroundColor:"#f0b23233", borderWidth:1, borderColor:"#f0b232"}},
-                    el(RN.Text, {style:{color:"#f2a93b", fontSize:11, fontWeight:"700"}}, tr("Fix Contrast")))) : null,
+                    el(RN.Text, {style:{color:"#f2a93b", fontSize:12, fontWeight:"700"}}, tr("Fix Contrast")))) : null,
             el(RN.ScrollView || RN.View, {horizontal:true, showsHorizontalScrollIndicator:false, contentContainerStyle:{flexDirection:"row", gap:6}},
                 el(Press, {key:"act-oled", onPress:makeOled, style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"#000", borderWidth:1, borderColor:"rgba(255,255,255,0.22)"}},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, tr("OLED Black"))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, tr("OLED Black"))),
                 el(Press, {key:"act-paste", onPress:pasteJsonFromClipboard, style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"#23252a", borderWidth:1, borderColor:"rgba(255,255,255,0.16)"}},
-                    el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"700"}}, tr("Paste JSON"))),
+                    el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"700"}}, tr("Paste JSON"))),
                 THEME_STUDIO_STARTERS.map(st => el(Press, {key:st.label, onPress:() => {
                     setUndoStack(prev => prev.concat([palette]).slice(-15));
                     setName(st.label);
                     setPalette(prev => Object.assign({}, prev, st.palette));
                 }, style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"#23252a", borderWidth:1, borderColor:"rgba(255,255,255,0.1)"}},
                     el(RN.View, {style:{width:10, height:10, borderRadius:5, backgroundColor:st.palette.BRAND_500}}),
-                    el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tr(st.label))))),
+                    el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, tr(st.label))))),
             ui.TextInput ? el(ui.TextInput, {value:name, onChange:t => setName(String(t || "")), placeholder:tr("Theme name"), maxLength:40}) :
                 el(RN.TextInput, {value:name, onChangeText:t => setName(String(t || "")), placeholder:tr("Theme name"), maxLength:40, style:{color:"#f2f3f5", fontSize:15, paddingVertical:6}}),
             el(RN.View, {style:{flexDirection:"row", gap:6, flexWrap:"wrap"}},
@@ -181,7 +181,7 @@
                 activeGroup.slots.map(([k, lbl]) => el(Press, {key:k, onPress:() => setSlotKey(k),
                     style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:9, paddingVertical:6, borderRadius:10, backgroundColor:slotKey === k ? "rgba(88,101,242,0.28)" : "#23252a", borderWidth:1, borderColor:slotKey === k ? "#5865F2" : "rgba(255,255,255,0.08)"}},
                     el(RN.View, {style:{width:14, height:14, borderRadius:7, backgroundColor:palette[k], borderWidth:1, borderColor:"rgba(255,255,255,0.35)"}}),
-                    el(RN.Text, {style:{color:"#f2f3f5", fontSize:11, fontWeight:"600"}}, tr(lbl))))),
+                    el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, tr(lbl))))),
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
                 el(RN.View, {style:{width:26, height:26, borderRadius:8, backgroundColor:curHex, borderWidth:1, borderColor:"rgba(255,255,255,0.3)"}}),
                 el(RN.View, {style:{flex:1}}, ui.TextInput ? el(ui.TextInput, {value:hexInput, onChange:t => setHexInput(String(t || "").toUpperCase()), maxLength:7}) :
@@ -195,7 +195,7 @@
                         const hx = "#" + hexMatch[1].toUpperCase();
                         setHexInput(hx); updateSlot(slotKey, hx);
                     }).catch(() => {});
-                }, style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:"#2b2d31"}},
+                }, style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:palette.BACKGROUND_SECONDARY}},
                     el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"700"}}, tr("Paste"))),
                 el(Press, {onPress:() => updateSlot(slotKey, hexInput), style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:"#5865F2"}},
                     el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, tr("Set")))),
@@ -206,22 +206,22 @@
                 [["R", 0, r], ["G", 1, g], ["B", 2, b]].map(([cLbl, idx, val]) =>
                     el(RN.View, {key:cLbl, style:{flex:1, flexDirection:"row", alignItems:"center", justifyContent:"space-between", backgroundColor:"#23252a", borderRadius:8, paddingHorizontal:6, paddingVertical:4}},
                         el(Press, {onPress:() => stepRgb(idx, -16)}, el(RN.Text, {style:{color:"#b5bac1", fontWeight:"700", paddingHorizontal:4}}, "-")),
-                        el(RN.Text, {style:{color:"#f2f3f5", fontSize:11, fontWeight:"700"}}, cLbl + " " + val),
+                        el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"700"}}, cLbl + " " + val),
                         el(Press, {onPress:() => stepRgb(idx, 16)}, el(RN.Text, {style:{color:"#b5bac1", fontWeight:"700", paddingHorizontal:4}}, "+"))))),
             el(RN.View, {style:{gap:6, paddingTop:4, borderTopWidth:1, borderTopColor:"rgba(255,255,255,0.06)"}},
-                el(RN.Text, {style:{color:"#b5bac1", fontSize:11, fontWeight:"700"}}, tr("Theme background image (optional)")),
+                el(RN.Text, {style:{color:"#b5bac1", fontSize:12, fontWeight:"700"}}, tr("Theme background image (optional)")),
                 ui.TextInput ? el(ui.TextInput, {value:bgUrl, onChange:t => setBgUrl(String(t || "")), placeholder:"https://.../wallpaper.png", maxLength:512}) :
                     el(RN.TextInput, {value:bgUrl, onChangeText:t => setBgUrl(String(t || "")), placeholder:"https://.../wallpaper.png", maxLength:512, style:{color:"#f2f3f5", fontSize:13, paddingVertical:4}}),
                 /^https?:\/\//i.test(bgUrl.trim()) ? el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
-                    el(RN.Text, {style:{color:"#dbdee1", fontSize:11}}, tr("Background visibility: {n}%", {n:bgAlpha})),
+                    el(RN.Text, {style:{color:"#dbdee1", fontSize:12}}, tr("Background visibility: {n}%", {n:bgAlpha})),
                     el(RN.View, {style:{flexDirection:"row", gap:6}},
-                        el(Press, {onPress:() => setBgAlpha(a => Math.max(20, a - 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:"#2b2d31"}}, el(RN.Text, {style:{color:"#fff", fontSize:11, fontWeight:"700"}}, "-10%")),
-                        el(Press, {onPress:() => setBgAlpha(a => Math.min(100, a + 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:"#2b2d31"}}, el(RN.Text, {style:{color:"#fff", fontSize:11, fontWeight:"700"}}, "+10%")))) : null),
+                        el(Press, {onPress:() => setBgAlpha(a => Math.max(20, a - 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:palette.BACKGROUND_SECONDARY}}, el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, "-10%")),
+                        el(Press, {onPress:() => setBgAlpha(a => Math.min(100, a + 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:palette.BACKGROUND_SECONDARY}}, el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, "+10%")))) : null),
             el(RN.View, {style:{flexDirection:"row", gap:8, marginTop:4}},
                 el(Press, {disabled:!undoStack.length, onPress:() => { const prev = undoStack[undoStack.length - 1]; if (prev) { setUndoStack(u => u.slice(0, -1)); setPalette(prev); } },
-                    style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:"#2b2d31", opacity:undoStack.length ? 1 : 0.45}},
+                    style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:palette.BACKGROUND_SECONDARY, opacity:undoStack.length ? 1 : 0.45}},
                     el(RN.Text, {style:{color:"#f2f3f5", fontWeight:"700", fontSize:12}}, tr("Undo"))),
-                el(Press, {onPress:exportJson, style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:"#2b2d31"}},
+                el(Press, {onPress:exportJson, style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:palette.BACKGROUND_SECONDARY}},
                     el(RN.Text, {style:{color:"#f2f3f5", fontWeight:"700", fontSize:12}}, tr("Export JSON"))),
                 el(Press, {onPress:saveAndApply, style:{flex:1, alignItems:"center", paddingVertical:9, borderRadius:10, backgroundColor:"#5865F2"}},
                     el(RN.Text, {style:{color:"#ffffff", fontWeight:"700", fontSize:12}}, tr("Save & Apply"))))
@@ -1934,6 +1934,31 @@
     }
     // Runs every time the chat list is built. The usual one-argument call skips the arguments object and apply
     // (Hermes HBC98: 43.0 -> 22.0 us per 100 calls with Hide blocked messages off, 1.96x).
+    // Preserve Discord record prototypes (e.g. Message/User methods called by isNewMessageGroup / insertMessage).
+    function cloneRecord(rec, patch) {
+        if (!rec || typeof rec !== "object") return rec;
+        try {
+            const proto = Object.getPrototypeOf(rec);
+            let out;
+            if (typeof Object.getOwnPropertyDescriptors === "function") {
+                out = Object.create(proto, Object.getOwnPropertyDescriptors(rec));
+            } else {
+                out = Object.create(proto);
+                Object.assign(out, rec);
+            }
+            if (patch && typeof patch === "object") {
+                const keys = Object.keys(patch);
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    Object.defineProperty(out, k, {value:patch[k], enumerable:true, configurable:true, writable:true});
+                }
+            }
+            return out;
+        } catch (e) {
+            dlog("E", "chat.clone", "cloneRecord fallback: " + dlogText(e));
+            return rec;
+        }
+    }
     function hideBlockedChannelStream(orig, self, args) { return hideBlockedChannelStream.call1(orig, self, args[0]); }
     hideBlockedChannelStream.call1 = (orig, self, params) => {
         if (!params || typeof params !== "object") return orig.call(self, params);
@@ -1971,28 +1996,28 @@
                     wordFilterState.count++;
                     hitWord = true;
                     if (settings.wordFilterMode === "hide") return;
-                    msg = Object.assign({}, msg, {content:"||" + msg.content + "||"});
+                    msg = cloneRecord(msg, {content:"||" + msg.content + "||"});
                 }
                 if (msg && msg.author && (cleanActive || nickMap || tzMap)) {
                     const uid = msg.author.id;
                     let a = msg.author, changed = false;
                     if (cleanActive && settings.cleanUsernamesTags && (a.clan || a.primaryGuild)) {
-                        a = Object.assign({}, a, {clan:null, primaryGuild:null}); changed = true; hitClean = true;
+                        a = cloneRecord(a, {clan:null, primaryGuild:null}); changed = true; hitClean = true;
                     }
                     if (cleanActive && settings.cleanUsernamesFlair && a.collectibles) {
-                        a = Object.assign({}, a, {collectibles:null}); changed = true; hitClean = true;
+                        a = cloneRecord(a, {collectibles:null}); changed = true; hitClean = true;
                     }
                     if (nickMap && uid && nickMap[uid]) {
-                        a = Object.assign({}, a, {globalName:nickMap[uid], username:nickMap[uid]}); changed = true; hitNick = true;
+                        a = cloneRecord(a, {globalName:nickMap[uid], username:nickMap[uid]}); changed = true; hitNick = true;
                     }
                     if (tzMap && uid && tzMap[uid]) {
                         const tzStr = formatUserTimezone(tzMap[uid]);
                         if (tzStr) {
                             const base = a.globalName || a.username || "";
-                            a = Object.assign({}, a, {globalName:base + " \u00b7 " + tzStr}); changed = true; hitTz = true;
+                            a = cloneRecord(a, {globalName:base + " \u00b7 " + tzStr}); changed = true; hitTz = true;
                         }
                     }
-                    if (changed) msg = Object.assign({}, msg, {author:a});
+                    if (changed) msg = cloneRecord(msg, {author:a});
                 }
                 fn.call(thisArg, msg, index, collection);
             });
@@ -2059,7 +2084,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", marginBottom:4}},
                 el(RN.View, {style:b.spine}),
                 el(RN.View, {style:{width:16, height:16, borderRadius:8, backgroundColor:"#80848e", alignItems:"center", justifyContent:"center", marginRight:4}},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:9, fontWeight:"700"}}, "M")),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, "M")),
                 el(RN.Text, {style:[s.muted, {fontWeight:"600", marginRight:4}], numberOfLines:1}, "Max"),
                 el(RN.Text, {style:[s.muted, {flex:1, fontStyle:"italic"}], numberOfLines:1}, tr("Blocked message"))),
             el(RN.View, {style:{flexDirection:"row", gap:12}},
@@ -2110,7 +2135,16 @@
     // then the manage permissions, then the moderation ones. The highest one a person has is the one that shows.
     const STAFF_TAG_KINDS = ["owner", "admin", "manager", "mod"];
     const STAFF_TAG_COLORS = {owner:"#d9951a", admin:"#e5393d", manager:"#5865f2", mod:"#1e9a52"};
-    const staffTag = {guilds:null, members:null, roles:null, cache:new Map(), masks:null};
+    const staffTag = {guilds:null, members:null, roles:null, cache:new Map(), masks:null, errAt:new Map()};
+    function staffTagLogErr(key, err) {
+        try {
+            const now = Date.now(), prev = staffTag.errAt.get(key) || 0;
+            if (now - prev < 30000) return;
+            staffTag.errAt.set(key, now);
+            if (staffTag.errAt.size > 20) staffTag.errAt.clear();
+            dlog("E", "staffTag", key + ": " + dlogText(err));
+        } catch (_) { void _; }
+    }
     function staffTagLabel(kind) {
         return kind === "owner" ? tr("Owner") : kind === "admin" ? tr("Admin") : kind === "manager" ? tr("Manager") : tr("Mod");
     }
@@ -2138,15 +2172,16 @@
                     mod:BigInt(2) | BigInt(4) | BigInt(8192) | BigInt(1099511627776), none:BigInt(0)});
                 let bits = masks.none;
                 const list = member && member.roles;
-                if (list && list.length) for (let i = 0; i < list.length; i++) {
-                    const role = roles.getRole(guildId, list[i]), value = role && staffTagBits(role.permissions);
+                if (list && typeof list.length === "number" && list.length) for (let i = 0; i < list.length; i++) {
+                    const role = roles.getRole(guildId, list[i]);
+                    const value = role && typeof role === "object" ? staffTagBits(role.permissions) : null;
                     if (value != null) bits |= value;
                 }
                 if ((bits & masks.admin) !== masks.none) kind = "admin";
                 else if ((bits & masks.manager) !== masks.none) kind = "manager";
                 else if ((bits & masks.mod) !== masks.none) kind = "mod";
             }
-        } catch (_) { kind = null; }
+        } catch (e) { staffTagLogErr("kind", e); kind = null; }
         if (staffTag.cache.size > 2000) staffTag.cache.clear();
         staffTag.cache.set(key, {kind, at:now});
         return kind;
@@ -2154,18 +2189,20 @@
     // Called for every chat row, so a message with nothing to tag comes back untouched, not copied.
     function staffTagMessage(message, source) {
         if (!message || !message.guildId || !message.authorId || message.tagText != null || source && source.webhookId) return message;
+        if (typeof highlightProcess !== "function") return message;
         const kind = staffTagKind(message.guildId, message.authorId);
         if (!kind || !settings["staffTag" + kind.charAt(0).toUpperCase() + kind.slice(1)]) return message;
         const color = STAFF_TAG_COLORS[kind], text = highlightProcess(color), tint = highlightProcess(color + "33");
         if (text == null || tint == null) return message;
-        const copy = Object.assign({}, message), label = staffTagText(kind);
-        copy.tagText = label;
-        copy.tagAccessibilityLabel = label;
-        copy.tagType = "staff";
-        copy.tagVerified = false;
-        copy.tagTextColor = text;
-        copy.tagBackgroundColor = tint;
-        return copy;
+        const label = staffTagText(kind);
+        return cloneRecord(message, {
+            tagText: label,
+            tagAccessibilityLabel: label,
+            tagType: "staff",
+            tagVerified: false,
+            tagTextColor: text,
+            tagBackgroundColor: tint
+        });
     }
     // Switched on or off, or an option changed: redraw the chat that's open, the way Message highlights does.
     function staffTagChanged() {
@@ -2180,7 +2217,9 @@
             const arr = messages && Array.isArray(messages._array) ? messages._array : null;
             if (arr) for (let i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id) ids.push(String(arr[i].id)); }
         } catch (_) { void _; }
-        bulkDeleteRedrawIds(channelId, ids);
+        try {
+            if (typeof bulkDeleteRedrawIds === "function") bulkDeleteRedrawIds(channelId, ids);
+        } catch (e) { staffTagLogErr("changed", e); }
     }
     function StaffTagPreview(props) {
         useSettings("staffTag");
@@ -2191,7 +2230,7 @@
         const rows = sample.map(([kind, who, color, time, text]) => {
             const shown = on && kind && settings["staffTag" + kind.charAt(0).toUpperCase() + kind.slice(1)];
             const chip = shown ? popIn("tag:" + kind + ":" + staffTagText(kind), el(RN.View, {style:{paddingHorizontal:5, paddingVertical:1, borderRadius:4, marginTop:1,
-                backgroundColor:STAFF_TAG_COLORS[kind] + "33"}}, el(RN.Text, {style:{color:STAFF_TAG_COLORS[kind], fontSize:10, fontWeight:"700"}, numberOfLines:1}, staffTagText(kind)))) : null;
+                backgroundColor:STAFF_TAG_COLORS[kind] + "33"}}, el(RN.Text, {style:{color:STAFF_TAG_COLORS[kind], fontSize:12, fontWeight:"700"}, numberOfLines:1}, staffTagText(kind)))) : null;
             return previewMessage(s, kind || "none", who, color, time, el(RN.Text, {style:s.text}, text), {badges:chip});
         });
         return el(RN.View, {key:"preview"},
@@ -2704,7 +2743,7 @@
         const quote = el(RN.View, {style:{flexDirection:"row", alignItems:"center", paddingHorizontal:12, paddingTop:4, marginBottom:-2}},
             el(RN.View, {style:[{width:28, height:10, marginLeft:19, marginRight:4, marginTop:6, borderLeftWidth:2, borderTopWidth:2, borderTopLeftRadius:6}, Spine]}),
             el(RN.View, {style:{width:16, height:16, borderRadius:8, backgroundColor:"#eb459e", alignItems:"center", justifyContent:"center", marginRight:4}},
-                el(RN.Text, {style:{color:"#ffffff", fontSize:9, fontWeight:"700"}}, "S")),
+                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, "S")),
             el(RN.Text, {style:[s.muted, {fontWeight:"600", marginRight:4}], numberOfLines:1}, "Sam"),
             el(RN.Text, {style:[s.muted, {flex:1}], numberOfLines:1}, tr("Anyone up for a game later?")));
         const picked = view.replying;
@@ -3080,15 +3119,17 @@
         if (!message || !message.guildId || !message.authorId || source && source.webhookId) return message;
         const until = timeoutUntil(message.guildId, message.authorId);
         if (!until) return message;
+        if (typeof highlightProcess !== "function") return message;
         const text = highlightProcess("#f23f43"), tint = highlightProcess("#f23f4329");
         if (text == null || tint == null) return message;
-        const copy = Object.assign({}, message);
-        copy.tagText = tr("Timed out \u00b7 {time}", {time:timeoutLeft(until - Date.now())});
-        copy.tagAccessibilityLabel = tr("Timed out until {time}", {time:timeoutWhen(until)});
-        copy.tagType = "timeout";
-        copy.tagVerified = false;
-        copy.tagTextColor = text;
-        copy.tagBackgroundColor = tint;
+        const copy = cloneRecord(message, {
+            tagText: tr("Timed out \u00b7 {time}", {time:timeoutLeft(until - Date.now())}),
+            tagAccessibilityLabel: tr("Timed out until {time}", {time:timeoutWhen(until)}),
+            tagType: "timeout",
+            tagVerified: false,
+            tagTextColor: text,
+            tagBackgroundColor: tint
+        });
         const channelId = String(message.channelId || source && (source.channel_id || source.channelId) || ""), id = String(message.id || source && source.id || "");
         if (channelId && id) timeoutTagSeen(channelId, id, until);
         return copy;
@@ -3234,7 +3275,7 @@
             if (!ids) { if (voiceDownload.shown.size > 20) voiceDownload.shown.clear(); voiceDownload.shown.set(channelId, ids = new Set()); }
             if (ids.size < 200) ids.add(id);
         }
-        return Object.assign({}, message, {ctaButton:button});
+        return cloneRecord(message, {ctaButton:button});
     }
     function voiceDownloadTap(event) {
         if (!enabled("voiceDownload")) return false;
@@ -4073,7 +4114,7 @@
         const content = cleanLinksText(message.content);
         if (content === message.content) return orig.apply(self, args);
         notify("cleanLinks");
-        const next = Array.from(args); next[1] = Object.assign({}, message, {content});
+        const next = Array.from(args); next[1] = cloneRecord(message, {content});
         return orig.apply(self, next);
     }
     function cleanLinksEdit(orig, self, args) {

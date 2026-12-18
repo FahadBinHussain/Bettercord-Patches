@@ -3196,7 +3196,12 @@ function createHarness(opts = {}) {
         s6M10081.canStreamQuality() === true && hS6.modules[5307].isNitroGatedMobileTheme('sunset') === false;
     const s6PickerUndef = hS6.modules[16952].default({});
     const s6PickerNitro = hS6.modules[16952].default({ themeSelector: 'nitro' });
-    const s6PickerSelectorOk = s6PickerUndef.props.themeSelector === null && s6PickerNitro.props.themeSelector === null;
+    const s6PickerUpsell = hS6.modules[16952].default({ themeSelector: 'upsell' });
+    const s6PickerNull = hS6.modules[16952].default({ themeSelector: null });
+    const s6PickerSelectorOk = s6PickerUndef.props.themeSelector === undefined &&
+        s6PickerNitro.props.themeSelector === 'nitro' &&
+        s6PickerUpsell.props.themeSelector === 'nitro' &&
+        s6PickerNull.props.themeSelector === null;
     if (s6Interceptors.length) {
         s6Interceptors.forEach(fn => fn({ type: 'UPDATE_BACKGROUND_GRADIENT_PRESET', presetId: 21 }));
     }
@@ -3717,6 +3722,184 @@ function createHarness(opts = {}) {
     ok(Object.values(phFlags).every(Boolean),
         'Block X: #55 Project Phoenix betaFeatures gate, lazy export fallback & YouBar fallback (' + JSON.stringify(phFlags) + ')');
 
+    // Block Y: lab22 KE#229 (isNewMessageGroup prototype preservation) & #57 (Quest Web Runner timeout + exit logs)
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    const themesSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '30_themes_shop.js'), 'utf8');
+    const cloneIdx = themesSrc.indexOf('function cloneRecord(rec, patch)');
+    const cloneEnd = themesSrc.indexOf('    function hideBlockedChannelStream(');
+    let protoPreserved = false;
+    if (cloneIdx >= 0 && cloneEnd > cloneIdx) {
+        const cloneRecord = new Function('return (' + themesSrc.slice(cloneIdx, cloneEnd).trim() + ')')();
+        class FakeMsg {
+            constructor(id, content, author) { this.id = id; this.content = content; this.author = author; }
+            isEdited() { return true; }
+        }
+        class FakeAuthor {
+            constructor(id, clan) { this.id = id; this.clan = clan; }
+            isSystemUser() { return false; }
+        }
+        const a1 = new FakeAuthor('u1', { tag: 'ABC' });
+        const m1 = new FakeMsg('m1', 'hello', a1);
+        const a2 = cloneRecord(a1, { clan: null });
+        const m2 = cloneRecord(m1, { content: '||hello||', author: a2 });
+        protoPreserved = (typeof m2.isEdited === 'function' && m2.isEdited() === true &&
+            typeof m2.author.isSystemUser === 'function' && m2.author.isSystemUser() === false &&
+            m2.content === '||hello||' && m2.author.clan === null && m1.content === 'hello');
+    }
+    const noPlainMsgAssign = !/Object\.assign\(\{\},\s*msg,\s*\{(?:content|author):/.test(themesSrc);
+    ok(protoPreserved && noPlainMsgAssign,
+        'Block Y1: lab22 KE#229 hideBlockedChannelStream preserves Message/User prototypes (' + JSON.stringify({ protoPreserved, noPlainMsgAssign }) + ')');
+
+    const questsSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '10_ui_and_quests.js'), 'utf8');
+    const questHasTimeout = questsSrc.includes('function withTimeout(') && questsSrc.includes('12000');
+    const questHasPreferFetch = questsSrc.includes('st.preferFetch=true');
+    const questHasTickAndExitLogs = questsSrc.includes("tick #'+tick+") && questsSrc.includes("'exit '+s.name+");
+    const questNoSilentExit = questsSrc.includes('runner exited without done event');
+    ok(questHasTimeout && questHasPreferFetch && questHasTickAndExitLogs && questNoSilentExit,
+        'Block Y2: lab22 #57 Quest Web Runner timeout, fetchApi fallback & zero silent exits (' + JSON.stringify({ questHasTimeout, questHasPreferFetch, questHasTickAndExitLogs, questNoSilentExit }) + ')');
+
+    
+// --- Block Z: lab25 boot-loop isolation + guards ---
+    {
+        const coreSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '00_core.js'), 'utf8');
+        const socialSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '20_social_voice_emoji.js'), 'utf8');
+        const shopSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '30_themes_shop.js'), 'utf8');
+        const z1 = coreSrc.includes('function installLazyBoundaryLogger()') && coreSrc.includes('later(installLazyBoundaryLogger, 2500, false)') && coreSrc.includes('boot.fatal');
+        const z2 = coreSrc.includes('const labBuild = "beta.3";') && coreSrc.includes('revision + " for Discord "') && coreSrc.includes('Last ErrorBoundary:');
+        const z3 = shopSrc.includes('cloneRecord fallback');
+        const z4 = /hideCosmeticsDisplayNameFonts\s*:\s*false/.test(coreSrc);
+        const z5 = !socialSrc.includes('findByProps(["RawColors"])') && socialSrc.includes('safeRequire(579)') && socialSrc.includes('safeRequire(577)') && socialSrc.includes('safeRequire(5118)');
+        ok(z1, 'Block Z1: lab26 installs lazy post-boot ErrorBoundary logger (2500ms) + boot.fatal');
+        ok(z2, 'Block Z2: lab28 debugLogFlush header includes +lab28 and Last ErrorBoundary summary');
+        ok(z3, 'Block Z3: lab25 cloneRecord wrapped in try/catch fallback');
+        const z6 = !shopSrc.includes('Object.assign({}, message)') && shopSrc.includes('staffTagLogErr') && shopSrc.includes('return cloneRecord(message,');
+        ok(z6, 'Block Z6: lab27 staffTagMessage & timeoutTagMessage use cloneRecord (preserve prototype)');
+        const featASrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '40_features_a.js'), 'utf8');
+        const featBSrc = fsMod.readFileSync(pathMod.join(__dirname, '..', 'patches', 'src', 'main', 'js', '50_features_b.js'), 'utf8');
+        const sStart = featASrc.indexOf('function stripRowCosmetics(message, opts)');
+        const sEnd = featASrc.indexOf('    function hideCosmeticsMessageRow(');
+        const hStart = featASrc.indexOf('function hideCosmeticsMessageRow(message)');
+        const hEnd = featASrc.indexOf('    function HideCosmeticsSettings()');
+        let z7ProtoOk = false, z7DescOk = false, z7OffOk = false, z7HideOk = false;
+        if (sStart >= 0 && sEnd > sStart && hStart >= 0 && hEnd > hStart && cloneIdx >= 0 && cloneEnd > cloneIdx) {
+            const cloneRecordFn = new Function('dlog', 'dlogText', 'return (' + themesSrc.slice(cloneIdx, cloneEnd).trim() + ')')(() => {}, String);
+            const stripFn = new Function('cloneRecord', 'cleanUsernamesLogErr', 'return (' + featASrc.slice(sStart, sEnd).trim() + ')')(cloneRecordFn, () => {});
+            const hideFn = new Function('stripRowCosmetics', 'settings', 'patchHit', 'return (' + featASrc.slice(hStart, hEnd).trim() + ')')(
+                stripFn,
+                { hideCosmeticsDecorations: true, hideCosmeticsTags: true, hideCosmeticsDisplayNameFonts: true },
+                () => {}
+            );
+            class FakeRowMsg {
+                constructor() {
+                    this.avatarDecorationURL = 'https://x/d.png';
+                    this.clanTag = 'TAG';
+                    this.clanBadgeUrl = 'https://x/b.png';
+                    this.clanTagGuildId = '1';
+                    this.displayNameStyles = { font: 1 };
+                    Object.defineProperty(this, 'hiddenMeta', { value: 42, enumerable: false, configurable: true });
+                    Object.defineProperty(this, 'computed', { get() { return 'ro'; }, enumerable: true, configurable: true });
+                }
+                isEdited() { return true; }
+            }
+            const rm = new FakeRowMsg();
+            const out = stripFn(rm, { decorations: false, tags: true, styles: true });
+            z7ProtoOk = !!(out && typeof out.isEdited === 'function' && out.isEdited() === true &&
+                out.clanTag === undefined && out.displayNameStyles === undefined &&
+                out.avatarDecorationURL === 'https://x/d.png' && rm.clanTag === 'TAG' &&
+                stripFn(null, { tags: true }) === null && stripFn('str', { tags: true }) === null);
+            const patchedRo = cloneRecordFn(rm, { computed: 'override' });
+            const nullProto = Object.create(null);
+            nullProto.a = 1;
+            const clonedNull = cloneRecordFn(nullProto, { b: 2 });
+            z7DescOk = !!(patchedRo && patchedRo.computed === 'override' && patchedRo.hiddenMeta === 42 &&
+                Object.getPrototypeOf(clonedNull) === null && clonedNull.a === 1 && clonedNull.b === 2);
+            z7OffOk = stripFn(rm, { decorations: false, tags: false, styles: false }) === null;
+            const hOut = hideFn(rm);
+            z7HideOk = !!(hOut && typeof hOut.isEdited === 'function' && hOut.isEdited() === true &&
+                hOut.avatarDecorationURL === undefined && hOut.clanTag === undefined && hOut.displayNameStyles === undefined);
+        }
+        const z7Guards = !featASrc.includes('Object.assign({}, message, patch)') &&
+            featBSrc.includes('cleanUsernamesLogErr') &&
+            featBSrc.includes('typeof React.cloneElement !== "function"') &&
+            featBSrc.includes('typeof orig !== "function"') &&
+            themesSrc.includes('Object.getOwnPropertyDescriptors');
+        ok(z7ProtoOk && z7DescOk && z7OffOk && z7HideOk && z7Guards, 'Block Z7: lab28 stripRowCosmetics + cloneRecord descriptor safety + hideCosmetics/OFF passthrough (' + JSON.stringify({ z7ProtoOk, z7DescOk, z7OffOk, z7HideOk, z7Guards }) + ')');
+        ok(z4, 'Block Z4: lab25 #50 default hideCosmeticsDisplayNameFonts is false');
+        ok(z5, 'Block Z5: lab25 theme table lookups use safeRequire (no boot-time findByProps scan)');
+        // Block Z8: lab29 lazy Phoenix probes, lastBoundary persistence, zero Object.assign({}, message/msg)
+        const jsDir = path.join(__dirname, '..', 'patches', 'src', 'main', 'js');
+        const jsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith('.js')).sort();
+        const assignHits = [];
+        for (const f of jsFiles) {
+            const content = fs.readFileSync(path.join(jsDir, f), 'utf8');
+            if (/Object\.assign\(\s*\{\s*\}\s*,\s*(?:message|msg(?:\.data)?)\b/.test(content)) assignHits.push(f);
+        }
+        const z8CoreSrc = fs.readFileSync(path.join(jsDir, '00_core.js'), 'utf8');
+        const z8InitSrc = fs.readFileSync(path.join(jsDir, '70_activate_init.js'), 'utf8');
+        const z8DiagSrc = fs.readFileSync(path.join(__dirname, '..', 'extensions', 'diag', 'src', 'main', 'kotlin', 'app', 'bettercord', 'diag', 'Diagnostics.kt'), 'utf8');
+        const case17453 = z8InitSrc.slice(z8InitSrc.indexOf('case 17453:'), z8InitSrc.indexOf('case 16092:'));
+        const z8NoAssign = assignHits.length === 0;
+        const z8LazyPhoenix = !case17453.includes('phoenixBridge.probe(') &&
+            !z8CoreSrc.includes('logSnapshot("post-boot")') &&
+            z8CoreSrc.includes('logSnapshot("report")') &&
+            !z8CoreSrc.includes('next.BETTERCORD_BETA_FEATURES.IconComponent = bcIcon(17524, "SparklesIcon", icon);\n        phoenixBridge.probe();') &&
+            !z8CoreSrc.includes('function settingsSections(orig, self, args) {\n        const config = args[0];\n        phoenixBridge.probe();');
+        const z8Boundary = z8CoreSrc.includes('LAST_BOUNDARY_FILE = "bettercord-last-boundary.txt"') &&
+            z8CoreSrc.includes('function saveLastBoundary(') &&
+            z8CoreSrc.includes('function loadLastBoundary(');
+        const z8Lab29 = z8CoreSrc.includes('const labBuild = "beta.3";') &&
+            z8CoreSrc.includes('revision + " for Discord "');
+        const z8Diag = z8DiagSrc.includes('section(out, "Phoenix")') &&
+            z8DiagSrc.includes('Loaded native libs') &&
+            z8DiagSrc.includes('View hierarchy (depth<=2)') && z8DiagSrc.includes('PHOENIX_DIAG = "phoenix_diag.txt"') && z8DiagSrc.includes('section(out, "Last Phoenix Session")');
+        ok(z8NoAssign && z8LazyPhoenix && z8Boundary && z8Lab29 && z8Diag,
+            'Block Z8: lab29 zero Object.assign({}, message/msg), lazy Phoenix probes, lastBoundary persistence & Diagnostics Phoenix section (' +
+            JSON.stringify({ assignHits, z8LazyPhoenix, z8Boundary, z8Lab29, z8Diag }) + ')');
+    }
+
     console.log(`\n${checks - failures}/${checks} behavioral hook checks passed`);
     if (failures > 0) process.exit(1);
 })();
+
+// Block Z9: lab31 regression — phoenixBridge must NEVER call global.__r, require, safeRequire, inspectedExport, or resolveSettingsList.
+{
+    const z9Assert = require("assert");
+    const z9Fs = require("fs");
+    const z9Path = require("path");
+    const z9Core = z9Fs.readFileSync(z9Path.join(__dirname, "../patches/src/main/js/00_core.js"), "utf8");
+    const z9Start = z9Core.indexOf("const phoenixBridge = {");
+    const z9End = z9Core.indexOf("function resolveSettingsList()", z9Start);
+    z9Assert(z9Start >= 0 && z9End > z9Start, "z9: phoenixBridge block located");
+    const z9Body = z9Core.slice(z9Start, z9End);
+    z9Assert(!/global\.__r\b|\bsafeRequire\s*\(|\brequire\s*\(|\binspectedExport\s*\(|\bresolveSettingsList\s*\(/.test(z9Body),
+        "z9: phoenixBridge must never call __r, require, safeRequire, inspectedExport, or resolveSettingsList");
+    z9Assert(/initializedModule\s*\(/.test(z9Body), "z9: phoenixBridge uses initializedModule");
+    const z9Diag = z9Fs.readFileSync(z9Path.join(__dirname, "../extensions/diag/src/main/kotlin/app/bettercord/diag/Diagnostics.kt"), "utf8");
+    z9Assert(!/Pattern\.compile\("[^"]*\|rn\|/.test(z9Diag), "z9: Diagnostics.kt soPat must not contain bare |rn|");
+    z9Assert(z9Diag.includes("reactnative"), "z9: Diagnostics.kt soPat includes reactnative");
+    z9Assert(z9Diag.includes("discord|discore|phoenix|hermes"), "z9: Diagnostics.kt soPat includes discord/discore/phoenix/hermes");
+}
+
+// Block Z10: lab32 single build stamp, breadcrumbs, freshness filter, post-React .so snapshot, Metro guardrails, #60 claim jitter
+{
+    const z10A = require("assert"), z10Fs = require("fs"), z10Path = require("path");
+    const core = z10Fs.readFileSync(z10Path.join(__dirname, "../patches/src/main/js/00_core.js"), "utf8");
+    const diag = z10Fs.readFileSync(z10Path.join(__dirname, "../extensions/diag/src/main/kotlin/app/bettercord/diag/Diagnostics.kt"), "utf8");
+    const quests = z10Fs.readFileSync(z10Path.join(__dirname, "../patches/src/main/js/10_ui_and_quests.js"), "utf8");
+    const jm = core.match(/const labBuild\s*=\s*"((?:lab\d+|beta\.\d+))"/);
+    const km = diag.match(/private const val LAB_BUILD\s*=\s*"((?:lab\d+|beta\.\d+))"/);
+    z10A(jm && km && jm[1] === km[1], "z10: Kotlin LAB_BUILD must match JS labBuild (" + (jm && jm[1]) + " vs " + (km && km[1]) + ")");
+    z10A(core.includes('BREADCRUMBS_FILE = "bettercord-breadcrumbs.json"') && core.includes("function recordBreadcrumb("), "z10: JS breadcrumbs present");
+    z10A(diag.includes('BREADCRUMBS_FILE = "bettercord-breadcrumbs.json"') && diag.includes('section(out, "JS crash breadcrumbs")'), "z10: Kotlin breadcrumbs section present");
+    z10A(diag.includes("fun logFreshness(") && diag.includes("STALE:"), "z10: Kotlin freshness filter present");
+    z10A(diag.includes("settledSnapSaved") && diag.includes("mainactivity"), "z10: post-React settled .so snapshot for MainActivity");
+    // Hard Metro guardrails inside phoenixBridge
+    const pStart = core.indexOf("const phoenixBridge = {");
+    const pEnd = core.indexOf("function resolveSettingsList()", pStart);
+    const pBody = core.slice(pStart, pEnd);
+    z10A(!/Object\.keys\s*\(\s*exp\s*\)/.test(pBody), "z10: phoenixBridge must not call Object.keys(exp) on module exports");
+    z10A(!/exp\.isLibdiscoreInitialized\s*\(/.test(pBody), "z10: phoenixBridge must not invoke lazy exp.isLibdiscoreInitialized()");
+    // #60 Quest claim jitter + pacing + retries
+    z10A(quests.includes("function questClaimDelayMs(") && quests.includes("attemptClaim(2)"), "z10: #60 quest claim jitter & retries present");
+}

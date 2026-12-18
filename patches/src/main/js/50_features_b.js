@@ -868,7 +868,7 @@
                 el(RN.View, {style:{paddingHorizontal:12, paddingVertical:8, gap:8}},
                     editIdx >= 0 ? el(Press, {onPress:() => { setEditIdx(-1); setNewTitle(""); setNewBody(""); },
                         style:{alignSelf:"flex-start", paddingHorizontal:10, paddingVertical:4, borderRadius:10, backgroundColor:"rgba(242,63,67,0.16)"}},
-                        el(RN.Text, {style:{color:"#f23f43", fontSize:11, fontWeight:"700"}}, tr("Cancel edit"))) : null,
+                        el(RN.Text, {style:{color:"#f23f43", fontSize:12, fontWeight:"700"}}, tr("Cancel edit"))) : null,
                     ui.TextInput ? el(ui.TextInput, {value:newTitle, onChange:v => setNewTitle(String(v || "")), label:tr("Short title"), placeholder:"OMW", editable:on, isDisabled:!on}) : null,
                     inputWithButton(ui, "qr-add-body", {value:newBody, label:tr("Reply message"), placeholder:"On my way!", editable:on, isDisabled:!on},
                         v => setNewBody(String(v || "")), tr(editIdx >= 0 ? "Save" : "Add"), saveQuickSnippet, !on))),
@@ -1546,8 +1546,8 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, "#general \u00b7 " + fmt),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:8, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
-            el(RN.Text, {style:[s.muted, {fontFamily:"monospace", fontSize:11}]},
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
+            el(RN.Text, {style:[s.muted, {fontFamily:"monospace", fontSize:12}]},
                 fmt === "HTML" ? "<div class=\"msg\">Alex: GG tonight!</div>" : "[2026-12-02 19:40] Alex: GG tonight!"));
     }
     function ChatExportSettings() {
@@ -1602,26 +1602,45 @@
     }
 
     // 80. Clean Username Display (cleanUsernames): strips clan tags and decorative flair in chat & profiles.
+    const cleanUsernamesErrAt = new Map();
+    function cleanUsernamesLogErr(key, err) {
+        try {
+            const now = Date.now(), prev = cleanUsernamesErrAt.get(key) || 0;
+            if (now - prev < 30000) return;
+            cleanUsernamesErrAt.set(key, now);
+            if (cleanUsernamesErrAt.size > 20) cleanUsernamesErrAt.clear();
+            dlog("E", "cleanUsernames", key + ": " + dlogText(err));
+        } catch (_) { void _; }
+    }
     function cleanUsernamesRow(message) {
-        const next = stripRowCosmetics(message, {
-            decorations: false,
-            tags: settings.cleanUsernamesTags,
-            styles: settings.cleanUsernamesFlair
-        });
-        if (!next) return message;
-        patchHit("cleanUsernames");
-        return next;
+        if (!message || typeof message !== "object") return message;
+        try {
+            const next = stripRowCosmetics(message, {
+                decorations: false,
+                tags: !!settings.cleanUsernamesTags,
+                styles: !!settings.cleanUsernamesFlair
+            });
+            if (!next) return message;
+            patchHit("cleanUsernames");
+            return next;
+        } catch (e) {
+            cleanUsernamesLogErr("row", e);
+            return message;
+        }
     }
     function cleanUsernamesPrimaryInfo(orig, self, args) {
+        if (typeof orig !== "function") return null;
         const tree = orig.apply(self, args);
         const stripTags = !!settings.cleanUsernamesTags, stripFlair = !!settings.cleanUsernamesFlair;
-        if (!enabled("cleanUsernames") || (!stripTags && !stripFlair) || !React || !tree) return tree;
+        if (!enabled("cleanUsernames") || (!stripTags && !stripFlair) || !React || typeof React.cloneElement !== "function" || !tree) return tree;
         patchHit("cleanUsernames");
+        const isEl = typeof React.isValidElement === "function" ? React.isValidElement : null;
         const strip = node => {
             if (!node || typeof node !== "object") return node;
             if (Array.isArray(node)) return node.map(strip);
+            if (isEl && !isEl(node)) return node;
             const p = node.props;
-            if (p) {
+            if (p && typeof p === "object") {
                 let patch = null;
                 if (stripTags && (p.clanTag || p.primaryGuild || p.guildTag || p.tag)) {
                     patch = Object.assign(patch || {}, {clanTag:null, primaryGuild:null, guildTag:null, tag:null});
@@ -1637,7 +1656,12 @@
             }
             return node;
         };
-        return strip(tree);
+        try {
+            return strip(tree);
+        } catch (e) {
+            cleanUsernamesLogErr("primaryInfo", e);
+            return tree;
+        }
     }
     function CleanUsernamesPreview(props) {
         useSettings("cleanUsernames");
@@ -1647,7 +1671,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, "Alex"),
                 !clean ? el(RN.View, {style:{backgroundColor:"#5865f233", paddingHorizontal:6, paddingVertical:2, borderRadius:4}},
-                    el(RN.Text, {style:{color:"#949cf7", fontSize:10, fontWeight:"700"}}, "CLAN")) : null,
+                    el(RN.Text, {style:{color:"#949cf7", fontSize:12, fontWeight:"700"}}, "CLAN")) : null,
                 el(RN.Text, {style:s.muted}, tr("Today at 7:42 PM"))),
             el(RN.Text, {style:s.text}, clean ? tr("No noisy clan tags or decorative flair.") : tr("Showing server clan tag beside username.")));
     }
@@ -2011,7 +2035,7 @@
                 presets.map(p => el(Press, {
                     key:"np-" + p, onPress:() => setDraft(p),
                     style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:draft === p ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.06)", borderWidth:1, borderColor:draft === p ? "#5865F2" : "rgba(255,255,255,0.12)"}
-                }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, p)))),
+                }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, p)))),
             el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {disabled:!draft.trim(), onPress:() => commit(draft),
                     style:{flex:1, alignItems:"center", paddingVertical:10, borderRadius:10, backgroundColor:"#5865F2", opacity:draft.trim() ? 1 : 0.45}},
@@ -2050,7 +2074,7 @@
         const nextName = (message.username.charCodeAt(0) === 64 ? "@" : "") + nick;
         if (message.username === nextName) return message;
         patchHit("localNicknames");
-        return Object.assign({}, message, {username:nextName});
+        return cloneRecord(message, {username:nextName});
     }
     function userTimezonesRow(message, raw) {
         if (!message || typeof message.username !== "string") return message;
@@ -2064,7 +2088,7 @@
         const shown = message.username.trim();
         if (!shown || shown.indexOf(suffix) >= 0) return message;
         patchHit("userTimezones");
-        return Object.assign({}, message, {username:shown + suffix});
+        return cloneRecord(message, {username:shown + suffix});
     }
     function localNicknamesMsgSheet(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0], author = props && props.message && props.message.author;
@@ -2359,7 +2383,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, tr("Reminder due in 15m")),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:8, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
             el(RN.Text, {style:s.text}, tr("Hold any message -> Remind me... -> Jump back later.")));
     }
     function MessageRemindersSettings() {
@@ -2410,7 +2434,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, tag),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:8, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
             el(RN.Text, {style:s.text}, tr("Renders as local time for every reader automatically.")));
     }
     function TimestampBuilderSettings() {
@@ -2754,7 +2778,7 @@
             el(RN.View, {style:{paddingHorizontal:12, paddingVertical:8, backgroundColor:"rgba(14,15,18,0.68)", flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:{color:"#ffffff", fontWeight:"700", fontSize:13}}, uri ? "#general" : tr("No wallpaper selected")),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:9, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
             el(RN.View, {style:{margin:10, paddingHorizontal:10, paddingVertical:8, borderRadius:12, backgroundColor:"rgba(14,15,18,0.72)", flexDirection:"row", alignItems:"center", gap:10}},
                 el(RN.View, {style:[k.pill, {width:30, height:30, borderRadius:15, alignItems:"center", justifyContent:"center", flexShrink:0}]},
                     el(RN.Text, {style:{color:"#ffffff", fontWeight:"700", fontSize:12}}, "A")),
@@ -3520,7 +3544,7 @@
             let nextContent = message.content;
             for (let i = 0; i < matches.length; i++) nextContent = nextContent.replace(matches[i].full, shortUrls[i]);
             const nextArgs = Array.from(args);
-            nextArgs[1] = Object.assign({}, message, {content:nextContent});
+            nextArgs[1] = cloneRecord(message, {content:nextContent});
             return orig.apply(self, nextArgs);
         }).catch(() => orig.apply(self, args));
     }
@@ -4127,7 +4151,7 @@
                 backgroundColor:active ? "rgba(88,101,242,0.28)" : "#2b2d31",
                 borderWidth:1, borderColor:active ? "#5865f2" : "rgba(255,255,255,0.08)", marginRight:6}
         }, el(bcIcon(iconId, iconName), {size:"xs", color:active ? "#c9cdfb" : "#dbdee1"}),
-            el(RN.Text, {numberOfLines:1, style:{color:active ? "#ffffff" : "#dbdee1", fontSize:11, fontWeight:"600"}}, label));
+            el(RN.Text, {numberOfLines:1, style:{color:active ? "#ffffff" : "#dbdee1", fontSize:12, fontWeight:"600"}}, label));
         if (collapsed) {
             return el(RN.View, {key:"bettercord-composer-collapsed", style:{flexDirection:"row", paddingHorizontal:10, paddingTop:4, paddingBottom:2}},
                 chip("expand", 17524, "SparklesIcon", tr("Quick Bar"), () => setCollapsed(false), false));
@@ -4392,7 +4416,7 @@
             const displayName = (user && (user.globalName || user.username)) || userId;
             const metaLine = (k, lbl) => el(RN.View, {key:k, style:{paddingHorizontal:8, paddingVertical:3, borderRadius:8, backgroundColor:"#2b2d31"}},
                 Text ? el(Text, {variant:"text-xs/medium", color:"text-normal"}, lbl) :
-                    el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl));
+                    el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl));
             const badges = [];
             if (created && settings.betterProfileShowAge !== false) badges.push(metaLine("created", tr("Created: {date}", {date:created})));
             if (friendSince && settings.betterProfileShowFriends !== false) badges.push(metaLine("friend", tr("Friends: {date}", {date:friendSince})));
@@ -4402,14 +4426,14 @@
                 badges.push(el(RN.Pressable || RN.View, {key:"tz", accessibilityRole:"button", onPress:() => promptTimezoneSheet(userId, displayName),
                     style:{paddingHorizontal:8, paddingVertical:3, borderRadius:8, backgroundColor:"#2b2d31"}},
                     Text ? el(Text, {variant:"text-xs/medium", color:"text-normal"}, tzBadgeLbl) :
-                        el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tzBadgeLbl)));
+                        el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, tzBadgeLbl)));
             }
             const actBtn = (k, lbl, onPress) => el(RN.Pressable, {
                 key:k,
                 accessibilityRole:"button",
                 onPress,
                 style:{paddingHorizontal:10, paddingVertical:5, borderRadius:8, backgroundColor:"#5865f229"}
-            }, el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"700"}}, lbl));
+            }, el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"700"}}, lbl));
             const actions = settings.betterProfileShowActions === false ? [] : [
                 actBtn("copy-id", tr("Copy ID"), () => saveMediaCopyUrl(tr("Copied user ID"), userId)),
                 user && user.username ? actBtn("copy-user", tr("Copy Handle"), () => saveMediaCopyUrl(tr("Copied username"), "@" + user.username)) : null,

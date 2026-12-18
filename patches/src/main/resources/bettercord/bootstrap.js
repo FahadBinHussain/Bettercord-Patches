@@ -189,7 +189,7 @@
     if (features.aiReply) selectModules([1148, 1388, 4950, 4972, 5004, 5013, 5043, 5286, 6449, 8175, 8238, 12271, 13024]);
     // Core Shop & Nitro stability & billing resilience (#40) for re-signed / community builds.
     selectModules([9161, 17569, 17609, 6368, 5758, 9327, 9162, 11305, 16662, 6381, 6383]);
-    const revision = "0.0.14-beta.2";
+    const revision = "0.0.14-beta.3";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "357.17";
     // Module 120 owns setUpDefaltReactNativeEnvironment in this exact asset.
@@ -1266,11 +1266,58 @@
                 const prev = eu.getGlobalHandler();
                 eu.setGlobalHandler((err, isFatal) => {
                     if (isFatal && Date.now() - bootStartedAt < 20000) {
+                        try {
+                            const st = err && err.stack ? String(err.stack).split("\n").slice(0, 6).join(" | ") : "";
+                            const summary = String((err && err.message) || err) + (st ? " | " + st : "");
+                            saveLastBoundary(summary.slice(0, 1200));
+                            dlog("E", "boot.fatal", summary);
+                        } catch (_) { void _; }
                         try { diagCall("safemode:bootcrash").catch(() => {}); } catch (_) { void _; }
                     }
                     if (typeof prev === "function") prev(err, isFatal);
                 });
             }
+        } catch (_) { void _; }
+        try { later(installLazyBoundaryLogger, 2500, false); } catch (_) { void _; }
+    }
+    let lazyBoundaryInstalled = false, inBoundaryLog = false;
+    function installLazyBoundaryLogger() {
+        if (lazyBoundaryInstalled) return;
+        lazyBoundaryInstalled = true;
+        try {
+            const origErr = console && typeof console.error === "function" ? console.error : null;
+            if (!origErr) return;
+            console.error = function () {
+                if (inBoundaryLog) return origErr.apply(this, arguments);
+                inBoundaryLog = true;
+                try {
+                    const parts = [];
+                    let interesting = false;
+                    const limit = Math.min(arguments.length, 6);
+                    for (let i = 0; i < limit; i++) {
+                        const a = arguments[i];
+                        if (a && typeof a === "object" && (a.stack || a instanceof Error)) {
+                            interesting = true;
+                            const msg = String(a.message || a);
+                            const st = a.stack ? String(a.stack).split("\n").slice(0, 12).join(" | ") : "";
+                            parts.push(msg + (st ? " | " + st : ""));
+                        } else if (typeof a === "string" && a.length) {
+                            if (/undefined is not a function|The above error occurred|ErrorBoundary|component stack|TypeError:|ReferenceError:|RangeError:|React/i.test(a)) {
+                                interesting = true;
+                            }
+                            parts.push(a.slice(0, 400));
+                        }
+                    }
+                    if (interesting && parts.length) {
+                        const out = parts.join(" || ").slice(0, 1200);
+                        saveLastBoundary(out);
+                        dlog("E", "react.boundary", out);
+                        later(() => { try { debugLogFlush(); } catch (_) { void _; } }, 50, false);
+                    }
+                } catch (_) { void _; }
+                finally { inBoundaryLog = false; }
+                return origErr.apply(this, arguments);
+            };
         } catch (_) { void _; }
     }
     function initFiles(module) {
@@ -1521,7 +1568,7 @@
     }
     // One style object for every badge, not two per photo tile per render.
     const BADGE_STYLE = { position: "absolute", top: 3, left: 3, borderRadius: 4, backgroundColor: "#17181ccc", paddingHorizontal: 4, paddingVertical: 2 };
-    const BADGE_TEXT = { color: "white", fontSize: 10, fontWeight: "700", includeFontPadding: false };
+    const BADGE_TEXT = { color: "white", fontSize:12, fontWeight: "700", includeFontPadding: false };
     const PICKER_WRAP = { position: "relative" };
     function SizeBadge(props) {
         useSettings("picker");
@@ -1896,25 +1943,99 @@
     function safeRequire(id) {
         try { return typeof global.__r === "function" ? global.__r(id) : null; } catch (_) { return null; }
     }
+    // Read-only Metro cache lookup: returns exports ONLY if module is already initialized (never calls __r/require).
+    function initializedModule(id) {
+        try {
+            const mods = typeof global.__c === "function" ? global.__c() : null;
+            const m = mods && mods[id];
+            if (!m || !m.isInitialized || !m.publicModule) return null;
+            const desc = Object.getOwnPropertyDescriptor(m.publicModule, "exports");
+            if (desc && desc.get) return null;
+            return m.publicModule.exports || null;
+        } catch (_) { return null; }
+    }
     // #55 Project Phoenix bridge (opt-in via settings.betaFeatures, off by default on 357.17).
+    // Strictly read-only: NEVER calls global.__r, require, safeRequire, or inspectedExport.
     const phoenixBridge = {
         launchStateMod: null,
         phoenixActive: false,
         fallbackActive: false,
         lastProbe: null,
+        _probing: false,
         probe(force) {
+            if (this._probing) return this.lastProbe;
             if (!force && this.lastProbe && Date.now() - this.lastProbe.ts < 5000) return this.lastProbe;
+            this._probing = true;
+            recordBreadcrumb("lastModuleProbe", force ? "phoenix:force" : "phoenix:cache");
             try {
                 let nativeState = null;
-                const mod = this.launchStateMod || (this.launchStateMod = safeRequire(17453));
+                const mod = this.launchStateMod || (this.launchStateMod = initializedModule(17453));
                 if (mod && typeof mod.getPhoenixLaunchNativeState === "function") {
                     try { nativeState = mod.getPhoenixLaunchNativeState(); } catch (_) { void _; }
                 }
-                const cfg = inspectedExport(16092, "SETTING_RENDERER_CONFIG");
-                const list = SettingsList || (SettingsList = resolveSettingsList());
-                const builders = safeRequire(12030);
+                const cfgMod = initializedModule(16092);
+                const cfg = cfgMod && cfgMod.SETTING_RENDERER_CONFIG || null;
+                const listMod = !SettingsList ? initializedModule(16257) : null;
+                const list = SettingsList || (listMod && (listMod.SettingsList || listMod.SearchableSettingsList || listMod.default)) || null;
+                if (!SettingsList && list) SettingsList = list;
+                const builders = initializedModule(12030);
                 this.phoenixActive = !!(nativeState && (nativeState.shouldLaunchPhoenix || nativeState.isPhoenixInstalled));
                 this.fallbackActive = !(cfg && cfg.ACCOUNT && list && builders && typeof builders.createList === "function");
+                const launchStateKeys = mod && typeof mod === "object" ? Object.keys(mod).slice(0, 30) : [];
+                let nativePhoenixMod = null;
+                try {
+                    if (RN && RN.NativeModules && RN.NativeModules.NativePhoenixLaunchModule) {
+                        nativePhoenixMod = RN.NativeModules.NativePhoenixLaunchModule;
+                    } else if (RN && RN.TurboModuleRegistry && typeof RN.TurboModuleRegistry.get === "function") {
+                        nativePhoenixMod = RN.TurboModuleRegistry.get("NativePhoenixLaunchModule");
+                    }
+                } catch (_) { void _; }
+                let nativeConstants = null;
+                try {
+                    if (nativePhoenixMod && typeof nativePhoenixMod.getConstants === "function") {
+                        const rawC = nativePhoenixMod.getConstants();
+                        if (rawC && typeof rawC === "object") {
+                            nativeConstants = {};
+                            const ck = Object.keys(rawC).slice(0, 20);
+                            for (let i = 0; i < ck.length; i++) {
+                                const k = ck[i], v = rawC[k];
+                                if (typeof v === "boolean" || typeof v === "number" || typeof v === "string") {
+                                    nativeConstants[k] = typeof v === "string" ? v.slice(0, 80) : v;
+                                }
+                            }
+                        }
+                    }
+                } catch (_) { void _; }
+                let isLibdiscoreInit = null;
+                const phoenixModules = [];
+                if (force) {
+                    try {
+                        if (typeof global.isLibdiscoreInitialized === "boolean") isLibdiscoreInit = global.isLibdiscoreInitialized;
+                        const mods = typeof global.__c === "function" ? global.__c() : null;
+                        if (mods && typeof mods === "object") {
+                            const keys = Object.keys(mods);
+                            for (let i = 0; i < keys.length && phoenixModules.length < 25; i++) {
+                                const id = keys[i], m = mods[id];
+                                if (!m || !m.isInitialized || !m.publicModule) continue;
+                                const exp = m.publicModule.exports;
+                                if (!exp || (typeof exp !== "object" && typeof exp !== "function")) continue;
+                                let ek;
+                                try { ek = Object.getOwnPropertyNames(exp); } catch (_) { continue; }
+                                const hits = [];
+                                for (let j = 0; j < ek.length && hits.length < 6; j++) {
+                                    const propName = ek[j];
+                                    if (!/phoenix|libdiscore|nativechat/i.test(propName)) continue;
+                                    try {
+                                        const desc = Object.getOwnPropertyDescriptor(exp, propName);
+                                        if (desc && desc.get) { hits.push(propName + "(getter)"); continue; }
+                                        hits.push(propName);
+                                    } catch (_) { void _; }
+                                }
+                                if (hits.length) phoenixModules.push(id + ":" + hits.join(","));
+                            }
+                        }
+                    } catch (_) { void _; }
+                }
                 this.lastProbe = {
                     ts: Date.now(),
                     version: DISCORD_VERSION,
@@ -1925,13 +2046,85 @@
                     hasSettingsList: !!list,
                     hasCreateList: !!(builders && typeof builders.createList === "function"),
                     hasLaunchState: !!nativeState,
+                    hasNativePhoenixModule: !!nativePhoenixMod,
+                    nativeConstants: nativeConstants,
+                    launchStateKeys: launchStateKeys,
+                    isLibdiscoreInitialized: isLibdiscoreInit,
+                    phoenixModules: phoenixModules,
                     nativeState: nativeState || null
                 };
                 return this.lastProbe;
             } catch (e) {
                 dlog("W", "phoenix", e);
                 return this.lastProbe;
+            } finally {
+                this._probing = false;
             }
+        },
+        runtimeKind() {
+            const p = this.lastProbe || this.probe(false);
+            if (!p) return "unknown";
+            if (p.phoenixActive) return "phoenix";
+            if (p.hasConfig && p.hasSettingsList && p.hasCreateList) return "classic";
+            return "unknown";
+        },
+        capabilities() {
+            const p = this.lastProbe || this.probe(false);
+            return {
+                kind: this.runtimeKind(),
+                phoenixActive: !!(p && p.phoenixActive),
+                fallbackActive: !!(p && p.fallbackActive),
+                hasSettingsConfig: !!(p && p.hasConfig),
+                hasSettingsList: !!(p && p.hasSettingsList),
+                hasCreateList: !!(p && p.hasCreateList),
+                hasLaunchState: !!(p && p.hasLaunchState),
+                hasNativePhoenixModule: !!(p && p.hasNativePhoenixModule),
+                isLibdiscoreInitialized: p ? p.isLibdiscoreInitialized : null
+            };
+        },
+        logSnapshot(reason) {
+            try {
+                const p = this.probe(true);
+                if (!p) return null;
+                dlog("I", "phoenix", (reason || "snapshot") + " " + JSON.stringify({
+                    caps: this.capabilities(),
+                    nativeConstants: p.nativeConstants,
+                    launchStateKeys: p.launchStateKeys,
+                    phoenixModules: p.phoenixModules
+                }));
+                return p;
+            } catch (e) {
+                dlog("W", "phoenix", "logSnapshot: " + dlogText(e));
+                return null;
+            }
+        },
+        findByProps(reqProps, rejectProps) {
+            if (!Array.isArray(reqProps) || !reqProps.length) return null;
+            const rejected = Array.isArray(rejectProps) ? rejectProps : [];
+            const matches = obj => {
+                if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return false;
+                for (let i = 0; i < rejected.length; i++) if (rejected[i] in obj) return false;
+                for (let i = 0; i < reqProps.length; i++) if (!(reqProps[i] in obj)) return false;
+                return true;
+            };
+            const check = exp => {
+                if (matches(exp)) return exp;
+                if (exp && matches(exp.default)) return exp.default;
+                return null;
+            };
+            try {
+                const mods = typeof global.__c === "function" ? global.__c() : null;
+                if (mods && typeof mods === "object") {
+                    const keys = Object.keys(mods);
+                    for (let i = 0; i < keys.length; i++) {
+                        const mod = mods[keys[i]];
+                        if (!mod || !mod.isInitialized || !mod.publicModule) continue;
+                        const hit = check(mod.publicModule.exports);
+                        if (hit) return hit;
+                    }
+                }
+            } catch (e) { dlog("W", "phoenix", "findByProps cache: " + dlogText(e)); }
+            return null;
         }
     };
     function resolveSettingsList() {
@@ -2262,7 +2455,7 @@
                 style:{flexDirection:"row", alignItems:"center", gap:5, paddingHorizontal:9, paddingVertical:4, borderRadius:12, backgroundColor:"rgba(88,101,242,0.16)", borderWidth:1, borderColor:"rgba(88,101,242,0.4)"}
             },
                 el(bcIcon(17524, "SparklesIcon"), {size:"xs", color:"#949cf7"}),
-                el(RN.Text, {numberOfLines:1, style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, dispTitle + ": " + aiSearchState.reasons[k]));
+                el(RN.Text, {numberOfLines:1, style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, dispTitle + ": " + aiSearchState.reasons[k]));
         }) : null;
         const askAiButton = canAiSearch ? el(Press, {
             key:"ask-ai",
@@ -2290,7 +2483,7 @@
                                 el(RN.Text, {style:{color:"#5865f2", fontSize:12, fontWeight:"600"}}, tr("Clear"))))),
                 askAiButton && !aiMatchedForQ ? el(RN.View, {style:{flexDirection:"row"}}, askAiButton) : null) : null,
             aiReasonChips && aiReasonChips.length ? el(RN.View, {key:"ai-reasons", style:{flexDirection:"row", flexWrap:"wrap", gap:6, paddingHorizontal:6, paddingTop:6}}, aiReasonChips) : null,
-            aiSearchState.error && query.trim() === aiSearchState.query ? el(RN.Text, {key:"ai-err", style:{color:"#f2a93b", fontSize:11, paddingHorizontal:6, paddingTop:4}}, aiSearchState.error) : null,
+            aiSearchState.error && query.trim() === aiSearchState.query ? el(RN.Text, {key:"ai-err", style:{color:"#f2a93b", fontSize:12, paddingHorizontal:6, paddingTop:4}}, aiSearchState.error) : null,
             none ? el(RN.View, {key:"none", style:{alignItems:"center", gap:6, paddingTop:40, paddingBottom:24}, accessibilityLiveRegion:"polite"},
                 popIn("none", el(RN.View, {style:[s.badge, {marginBottom:6}]}, el(bcIcon(7465, "MagnifyingGlassIcon"), {size:"md"}))),
                 text(tr("No features found"), "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:16, fontWeight:"600"}),
@@ -2960,7 +3153,7 @@
             el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:6, marginTop:4, marginBottom:4}},
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:4, height:20, paddingLeft:6, paddingRight:8, borderRadius:10, backgroundColor:badgeBg}},
                     el(Icon, {size:"xxs", color:badgeFg}),
-                    el(RN.Text, {numberOfLines:1, style:{color:badgeFg, fontSize:11, fontWeight:"600"}}, label))),
+                    el(RN.Text, {numberOfLines:1, style:{color:badgeFg, fontSize:12, fontWeight:"600"}}, label))),
             Text ? el(Text, {variant:"text-sm/medium", color:"text-muted"}, tr(props.hint)) : el(RN.Text, {style:{color:"#949ba4", fontSize:14}}, tr(props.hint)));
     }
     function featureActiveNote(key) {
@@ -3132,8 +3325,8 @@
         tagClient:{paddingHorizontal:8, paddingVertical:2, borderRadius:999, backgroundColor:"#5865f226"},
         tagBeta:{paddingHorizontal:8, paddingVertical:2, borderRadius:999, backgroundColor:"#8045dd2e"},
         tagWarn:{paddingHorizontal:8, paddingVertical:2, borderRadius:999, backgroundColor:"#f0b23229"},
-        btn:{width:30, height:30, borderRadius:15, alignItems:"center", justifyContent:"center", backgroundColor:"#4e50584d"},
-        btnPin:{width:30, height:30, borderRadius:15, alignItems:"center", justifyContent:"center", backgroundColor:"#f0b23229"}
+        btn:{width:44, height:44, borderRadius:22, alignItems:"center", justifyContent:"center", backgroundColor:"#4e50584d"},
+        btnPin:{width:44, height:44, borderRadius:22, alignItems:"center", justifyContent:"center", backgroundColor:"#f0b23229"}
     };
     function FeaturePageShell(props) {
         const key = props.featureKey;
@@ -3162,7 +3355,7 @@
             CLIENT_ONLY_FEATURES[key] ? ["Client-Only", s.tagClient, "#94a8ff"] :
             ["Safe", s.tagOn, "#45d483"];
         const chipTag = (ck, lbl, st, clr) => el(RN.View, {key:ck, style:st},
-            el(RN.Text, {style:{color:clr, fontSize:11, fontWeight:"700"}}, tr(lbl)));
+            el(RN.Text, {style:{color:clr, fontSize:12, fontWeight:"700"}}, tr(lbl)));
         const doReset = () => {
             if (!subDefs) return;
             const applyReset = () => {
@@ -3230,7 +3423,6 @@
         link("BETTERCORD_LINK_SOURCE", "Source code", "Bettercord on GitHub. Free and open source (GPL-3.0).", REPO, 12543, "LinkExternalSmallIcon");
         next.BETTERCORD_BETA_FEATURES = { type: "toggle", parent: "BETTERCORD_GENERAL", useTitle: () => { useLanguage(); return tr("Beta features (Project Phoenix)"); }, useDescription: () => tr("Opt-in diagnostic bridge and lazy Settings fallback for Project Phoenix UI experiments."), useValue: function () { useSettings("betaFeatures"); return settings.betaFeatures; }, onValueChange: value => { setSetting("betaFeatures", value); if (value) phoenixBridge.probe(); } };
         next.BETTERCORD_BETA_FEATURES.IconComponent = bcIcon(17524, "SparklesIcon", icon);
-        phoenixBridge.probe();
         route("BETTERCORD_GENERAL", "About", [section("Bettercord", ["BETTERCORD_VERSION", "BETTERCORD_STATUS", "BETTERCORD_BETA_FEATURES"]), section("Links", links)], undefined,
             bcIcon(5805, "CircleInformationIcon", icon));
         // The nodes above stay for Discord's settings search; the page itself is the designed About page.
@@ -3604,7 +3796,25 @@
     // Troubleshooting (About): the crash screen and Debug logging. Neither is a feature: Debug logging is on by default, so a
     // problem someone reports already has a log behind it, and records only on this phone. The crash catcher and the screen itself are
     // native (extensions/diag, Diagnostics.kt), reached through FileModule.clearFolder with a private prefix.
-    const DIAG_PREFIX = "bettercord-diag-v1:", DEBUG_LOG_FILE = "bettercord-log.txt", DEBUG_LOG_MAX = 4000, DEBUG_LOG_EARLY = 400;
+    const DIAG_PREFIX = "bettercord-diag-v1:", DEBUG_LOG_FILE = "bettercord-log.txt", LAST_BOUNDARY_FILE = "bettercord-last-boundary.txt", BREADCRUMBS_FILE = "bettercord-breadcrumbs.json", DEBUG_LOG_MAX = 4000, DEBUG_LOG_EARLY = 400;
+    const labBuild = "beta.3";
+    const breadcrumbs = {labBuild, lastAction:"", lastTimer:"", lastModuleProbe:"", lastPatchCallback:"", at:0};
+    let bcWriteTimer = undefined;
+    function recordBreadcrumb(kind, label) {
+        try {
+            if (typeof kind !== "string" || !kind) return;
+            const val = String(label || "").slice(0, 120);
+            if (kind in breadcrumbs) breadcrumbs[kind] = val;
+            breadcrumbs.at = Date.now();
+            if (bcWriteTimer || !files || typeof files.writeFile !== "function") return;
+            bcWriteTimer = later(() => {
+                bcWriteTimer = undefined;
+                try {
+                    Promise.resolve().then(() => files.writeFile("documents", BREADCRUMBS_FILE, JSON.stringify(breadcrumbs), "utf8")).catch(() => {});
+                } catch (_) { void _; }
+            }, 400, false);
+        } catch (_) { void _; }
+    }
     // early: lines from Discord's start, kept in memory only until the settings are read, then kept or thrown away.
     const debugLog = {lines:[], early:[], dropped:0, dirty:false, timer:undefined, timerMs:0, installed:false, started:0,
         console:null, consoleHooks:null, fetch:null, fetchHook:null, xhr:null, xhrHooks:null, errors:null, errorHook:null, flux:false, appState:null, dimensions:null,
@@ -3613,29 +3823,36 @@
         counts:{E:0, W:0, I:0, D:0}, hooked:new Set(), hookFailed:new Map(), runtimeErrors:new Map(), missing:new Set(), quiet:{count:0, since:0},
         health:null, healthTimer:undefined, state:"", stateAt:0, memory:null, summaryTimer:undefined};
     const HOOK_BREAKER_LIMIT = 5;
+    function errorStackHint(err) {
+        try {
+            if (err && err.stack) {
+                const frames = String(err.stack).split("\n").slice(1, 3).map(s => s.trim()).filter(Boolean).join(" | ");
+                if (frames) return " @ " + frames.slice(0, 160);
+            }
+        } catch (_) { void _; }
+        return "";
+    }
     function recordRuntimeError(tag, err) {
         let entry = debugLog.runtimeErrors.get(tag);
         const msg = err && err.message ? String(err.name || "Error") + ": " + err.message : String(err);
+        const stackHint = errorStackHint(err);
         if (!entry) {
-            entry = {count:0, last:msg, at:Date.now(), tripped:false};
+            entry = {count:0, first:msg + stackHint, last:msg, lastStack:stackHint, at:Date.now(), tripped:false};
             debugLog.runtimeErrors.set(tag, entry);
         }
         entry.count++;
+        recordBreadcrumb("lastPatchCallback", String(tag || "").slice(0, 80));
         entry.last = msg;
+        entry.lastStack = stackHint;
         entry.at = Date.now();
         if (entry.count === 1) {
-            let stackHint = "";
-            try {
-                if (err && err.stack) {
-                    const frames = String(err.stack).split("\n").slice(1, 3).map(s => s.trim()).filter(Boolean).join(" | ");
-                    if (frames) stackHint = " @ " + frames.slice(0, 160);
-                }
-            } catch (_) { void _; }
             dlog("E", "guard", tag + " threw: " + msg + stackHint);
             notify("diag");
         } else if (entry.count === HOOK_BREAKER_LIMIT && !entry.tripped) {
             entry.tripped = true;
-            dlog("E", "guard", tag + " circuit breaker tripped after " + HOOK_BREAKER_LIMIT + " errors (bypassing to stock Discord)");
+            const detail = entry.first ? " | first: " + entry.first : "";
+            const tail = entry.last && (!entry.first || entry.first.indexOf(entry.last) !== 0) ? " | last: " + entry.last + (entry.lastStack || "") : "";
+            dlog("E", "guard", tag + " circuit breaker tripped after " + HOOK_BREAKER_LIMIT + " errors (bypassing to stock Discord)" + detail + tail);
             notify("diag");
         }
         return entry;
@@ -3789,17 +4006,42 @@
         debugLog.timer = later(() => { debugLog.timer = undefined; debugLogFlush(); }, ms, false);
     }
     // The whole log as one file next to Bettercord's settings, so a crash report (written natively) can include it.
+    function saveLastBoundary(text) {
+        try {
+            const out = String(text || "").slice(0, 1200);
+            if (!out) return;
+            if (typeof debugLog === "object" && debugLog) debugLog.lastBoundary = out;
+            recordBreadcrumb("lastAction", "boundary:" + out.slice(0, 80));
+            if (files && typeof files.writeFile === "function") {
+                Promise.resolve().then(() => files.writeFile("documents", LAST_BOUNDARY_FILE, out, "utf8")).catch(() => {});
+            }
+        } catch (_) { void _; }
+    }
+    function loadLastBoundary() {
+        try {
+            if (!files || typeof files.readFile !== "function") return;
+            if (typeof debugLog === "object" && debugLog && debugLog.lastBoundary) return;
+            Promise.resolve().then(() => files.readFile("documents", LAST_BOUNDARY_FILE, "utf8")).then(text => {
+                const val = typeof text === "string" ? text.trim() : "";
+                if (val && typeof debugLog === "object" && debugLog && !debugLog.lastBoundary) {
+                    debugLog.lastBoundary = val.slice(0, 1200);
+                }
+            }).catch(() => {});
+        } catch (_) { void _; }
+    }
     function debugLogFlush() {
         if (!files || typeof files.writeFile !== "function" || !debugLog.dirty || status.storage === "waiting" || status.storage === "loading") return Promise.resolve();
         debugLog.dirty = false;
         const head = "Bettercord " + revision + " for Discord " + DISCORD_VERSION + ", recording since " + (debugLog.started ? new Date(debugLog.started).toString() : "-") +
             (debugLog.dropped ? ", " + debugLog.dropped + " older lines left out" : "") +
             ", " + debugLog.counts.E + " errors and " + debugLog.counts.W + " warnings so far" + "\n" +
+            (debugLog.lastBoundary ? "Last ErrorBoundary: " + debugLog.lastBoundary + "\n" : "") +
             "Levels: E error, W warning, I what happened, D detail. Times are this phone's clock.\n";
         const text = head + debugLog.lines.join("\n") + "\n";
         return Promise.resolve().then(() => files.writeFile("documents", DEBUG_LOG_FILE, text, "utf8")).catch(() => { debugLog.dirty = true; });
     }
     function debugLogReady() {
+        loadLastBoundary();
         if (settings.debugLog) { debugLog.lines = debugLog.early.concat(debugLog.lines); debugLog.early = null; debugLogStart(); }
         else { debugLog.early = null; debugLog.lines = []; debugLog.dirty = false; }
         diagSendStrings();
@@ -4156,6 +4398,8 @@
         if (diag.busy) return;
         diagBusy(toClipboard ? "copy" : "export");
         dlog("I", "bettercord", toClipboard ? "logs copied" : "logs exported");
+        recordBreadcrumb("lastAction", toClipboard ? "report:copy" : "report:export");
+        try { phoenixBridge.logSnapshot("report"); } catch (_) { void _; }
         if (settings.debugLog) dlogSummary();
         debugLog.dirty = debugLog.dirty || settings.debugLog;
         debugLogFlush().then(() => diagCall("report", JSON.stringify({device:settings.reportDevice!==false,memory:settings.reportMemory!==false,settings:settings.reportSettings!==false,debugLog:settings.reportDebugLog!==false,threads:settings.reportThreads!==false,logcat:settings.reportLogcat!==false,logcatBettercordOnly:!!settings.reportLogcatBettercordOnly,logcatFilterNoise:settings.reportLogcatFilterNoise!==false}))).then(text => {
@@ -4210,7 +4454,7 @@
             Row ? el(Row, {key:"clear", label:tr("Clear logs"), subLabel:tr("Removes the recorded logs and the last crash."),
                 icon:rowIcon(5808, "TrashIcon"), onPress:debugLogClear}) : null,
             Row && settings.betaFeatures ? el(Row, {key:"phoenix-probe", label:tr("Project Phoenix Diagnostic"),
-                subLabel:(() => { const p = phoenixBridge.lastProbe || phoenixBridge.probe(); return p ? ((p.phoenixActive ? "Phoenix" : "Stock") + " \u00b7 cfg:" + (p.hasConfig ? "ok" : "fallback") + " \u00b7 list:" + (p.hasSettingsList ? "ok" : "miss") + " \u00b7 createList:" + (p.hasCreateList ? "ok" : "miss")) : tr("Tap to probe Phoenix launch state"); })(),
+                subLabel:(() => { const p = phoenixBridge.lastProbe; return p ? ((p.phoenixActive ? "Phoenix" : "Stock") + " \u00b7 cfg:" + (p.hasConfig ? "ok" : "fallback") + " \u00b7 list:" + (p.hasSettingsList ? "ok" : "miss") + " \u00b7 createList:" + (p.hasCreateList ? "ok" : "miss")) : tr("Tap to probe Phoenix launch state"); })(),
                 icon:rowIcon(17524, "SparklesIcon"),
                 onPress:() => { haptic("SELECTION"); const p = phoenixBridge.probe(); reviewToast(ui, p && p.phoenixActive ? tr("Phoenix active") : tr("Phoenix probe refreshed"), bcIcon(17524, "SparklesIcon")); }}) : null,
             Row && debugLog.runtimeErrors.size > 0 ? el(Row, {key:"guard-reset", label:tr("Reset Hook Guards"),
@@ -4265,7 +4509,7 @@
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
                         text("Bettercord " + revision, "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
                         /-beta/i.test(revision) ? el(RN.View, {style:{paddingHorizontal:8, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"}},
-                            el(RN.Text, {style:{color:"#c59bff", fontSize:11, fontWeight:"700"}}, "BETA")) : null),
+                            el(RN.Text, {style:{color:"#c59bff", fontSize:12, fontWeight:"700"}}, "BETA")) : null),
                     text(tr("For Discord {version}", {version:DISCORD_VERSION}) + (settings.betaFeatures ? " \u00b7 Phoenix Bridge" : ""), "text-sm/medium", "text-muted", {color:"#949ba4", fontSize:14})),
                 el(RN.View, {style:{alignSelf:"stretch", gap:8, marginTop:12}},
                     text(keys.length ? tr("{on} of {total} turned on", {on, total:keys.length}) : tr("No features were patched in."), "text-md/semibold", "text-strong", {color:"#f2f3f5", fontSize:15, fontWeight:"600"}),
@@ -4592,7 +4836,6 @@
     }
     function settingsSections(orig, self, args) {
         const config = args[0];
-        phoenixBridge.probe();
         if (!status.menu || !config || !Array.isArray(config.sections)) return orig.apply(self, args);
         const index = config.sections.findIndex(s => s && Array.isArray(s.settings) && s.settings.includes("ACCOUNT"));
         if (index < 0 || config.sections.some(s => s && Array.isArray(s.settings) && s.settings.includes("BETTERCORD_HUB"))) return orig.apply(self, args);
@@ -4993,7 +5236,7 @@
             return shareLink(name, uri);
         });
         if (!converted.size || !anyLength && content.length > (user.premiumType === 2 ? 4000 : 2000)) return message;
-        const next = Object.assign({}, message, { content });
+        const next = cloneRecord(message, { content });
         // Keep unrelated invalid emoji diagnostics intact.
         for (const key of ["invalidEmojis", "validNonShortcutEmojis"]) if (Array.isArray(message[key]))
             next[key] = message[key].filter(item => !converted.has(typeof item === "string" ? item : item && item.id));
@@ -5796,7 +6039,7 @@
         const view = editHistoryNodes(entry), joined = entry.joined;
         const content = joined && joined.view === view && joined.source === message.content ? joined.value :
             (entry.joined = {view, source:message.content, value:[view].concat(message.content)}).value;
-        return Object.assign({}, message, {content});
+        return cloneRecord(message, {content});
     }
     // Message log (Keep deleted messages) and Activity log (User activity notifications): every deleted or edited message,
     // and what the people you watch did, oldest first. No limit while Discord runs; saved on this phone, one file per
@@ -6573,7 +6816,7 @@
         // return the original message without cloning it on every scroll frame.
         if (!color && content === message.content && message.shouldShowRoleOnName === true) return message;
         // One copy of the row's message, with every change set directly on it instead of building an intermediate object.
-        const copy = Object.assign({},message);
+        const copy = cloneRecord(message);
         copy.shouldShowRoleOnName = true;
         if (color) {
             copy.roleColor = color.value;
@@ -7108,7 +7351,7 @@
         const replyLine = who => who !== "mine" ? null : el(RN.View, {style:{flexDirection:"row", alignItems:"center", paddingHorizontal:12, paddingTop:4, marginBottom:-2}},
             el(RN.View, {style:[{width:28, height:10, marginLeft:19, marginRight:4, marginTop:6, borderLeftWidth:2, borderTopWidth:2, borderTopLeftRadius:6}, Spine]}),
             el(RN.View, {style:{width:16, height:16, borderRadius:8, backgroundColor:"#eb459e", alignItems:"center", justifyContent:"center", marginRight:4}},
-                el(RN.Text, {style:{color:"#ffffff", fontSize:9, fontWeight:"700"}}, "S")),
+                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, "S")),
             el(RN.Text, {style:[s.muted, {fontWeight:"600", marginRight:4}], numberOfLines:1}, "Sam"),
             el(RN.Text, {style:[s.muted, {flex:1}], numberOfLines:1}, tr("Anyone up for a game later?")));
         const message = (who, name, color, time, text) => el(RN.View, {key:who},
@@ -7196,6 +7439,12 @@
         const lo = Number(minMs) || 0, hi = Math.max(lo, Number(maxMs) || lo);
         const tri = (Math.random() + Math.random()) / 2;
         return Math.round(lo + tri * (hi - lo));
+    }
+    function questClaimDelayMs(minMs, maxMs, offMs) {
+        if (!settings.questsHumanMode) return offMs;
+        const pacing = settings.questsHumanPacing || "balanced";
+        const scale = pacing === "brisk" ? 0.75 : pacing === "cautious" ? 1.35 : 1.0;
+        return Math.round(questHumanMs(minMs, maxMs) * scale);
     }
     function questBreakBounds() {
         const p = settings.questsHumanBreakPreset;
@@ -7605,7 +7854,19 @@
                     const rc = item && item.config && item.config.rewardsConfig, list = rc && Array.isArray(rc.rewards) ? rc.rewards : [];
                     const isOrbOnly = list.length > 0 && list.every(r => r && (r.orbQuantity > 0 || r.type === 4));
                     const claim = inspectedExport(9954, "claimQuestReward");
-                    if (isOrbOnly && typeof claim === "function") later(() => { Promise.resolve(claim(entry.id, 0, QUEST_HOME_MOBILE)).catch(() => {}); }, 1200);
+                    if (isOrbOnly && typeof claim === "function") {
+                        const firstDelay = questClaimDelayMs(1200, 2600, 1200);
+                        const attemptClaim = triesLeft => {
+                            try {
+                                Promise.resolve(claim(entry.id, 0, QUEST_HOME_MOBILE)).catch(() => {
+                                    if (triesLeft > 0) later(() => attemptClaim(triesLeft - 1), questClaimDelayMs(2800, 4600, 3500));
+                                });
+                            } catch (_) {
+                                if (triesLeft > 0) later(() => attemptClaim(triesLeft - 1), questClaimDelayMs(2800, 4600, 3500));
+                            }
+                        };
+                        later(() => attemptClaim(2), firstDelay);
+                    }
                 } catch (_) { void _; }
             }
             if (settings.questsHumanMode) {
@@ -8079,6 +8340,7 @@
         "var TASKS=['WATCH_VIDEO','PLAY_ON_DESKTOP','PLAY_ON_DESKTOP_V2','STREAM_ON_DESKTOP','STREAM_ON_DESKTOP_V2','PLAY_ACTIVITY','PLAY_ACTIVITY_V2','WATCH_VIDEO_ON_MOBILE'];" +
         "function post(type,data){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:type,data:data}));}catch(_){void _;}}" +
         "function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}" +
+        "function withTimeout(p,ms,label){var t;return Promise.race([Promise.resolve(p).finally(function(){if(t)clearTimeout(t);}),new Promise(function(_,rej){t=setTimeout(function(){var e=new Error('Timeout after '+ms+'ms ('+label+')');e.isTimeout=true;rej(e);},ms);})]);}" +
         "function describe(e){return e&&e.status?('HTTP '+e.status+(e.body&&e.body.message?' '+e.body.message:'')):(e&&e.message)||String(e);}" +
         "function isPlay(t){return typeof t==='string'&&t.indexOf('PLAY_ON_DESKTOP')===0;}" +
         "function isStream(t){return typeof t==='string'&&t.indexOf('STREAM_ON_DESKTOP')===0;}" +
@@ -8094,7 +8356,7 @@
         "function makeFetchApi(req){var tok=readToken(req);if(!tok||typeof window.fetch!=='function')return null;function call(method,opts){var u=opts&&opts.url||'';var full=u.indexOf('http')===0?u:('/api/v9'+u);var sp='';try{sp=btoa(unescape(encodeURIComponent(JSON.stringify({os:'Windows',browser:'Chrome',release_channel:'stable',client_version:'1.0.9265',os_version:'10.0.22631',browser_user_agent:(typeof navigator!=='undefined'&&navigator.userAgent)||'',system_locale:(typeof navigator!=='undefined'&&navigator.language)||'en-US',has_client_mods:false}))));}catch(_){void _;}var hdrs={'Authorization':tok,'Content-Type':'application/json','X-Discord-Locale':(typeof navigator!=='undefined'&&navigator.language)||'en-US'};if(sp)hdrs['X-Super-Properties']=sp;var init={method:method,credentials:'include',headers:hdrs};if(method!=='GET'&&opts&&opts.body!==undefined)init.body=JSON.stringify(opts.body);return window.fetch(full,init).then(function(r){return r.text().then(function(txt){var b=null;try{b=txt?JSON.parse(txt):null;}catch(_){b={message:txt};}if(!r.ok){var err=new Error('HTTP '+r.status);err.status=r.status;err.body=b;throw err;}return {status:r.status,body:b};});});}return {get:function(o){return call('GET',o);},post:function(o){return call('POST',o);},patch:function(o){return call('PATCH',o);},del:function(o){return call('DELETE',o);}};}" +
         "function findAll(req,fn){var out=[],seen=[];var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;try{if(fn(ex)&&seen.indexOf(ex)<0){seen.push(ex);out.push(ex);}}catch(_){void _;}var keys=[];try{keys=Object.keys(ex);}catch(_){keys=[];}for(var k=0;k<keys.length;k++){try{var v=ex[keys[k]];if(v&&(typeof v==='object'||typeof v==='function')&&fn(v)&&seen.indexOf(v)<0){seen.push(v);out.push(v);}}catch(_){void _;}}}return out;}" +
         "function findApi(req){var exact=findAny(req,function(m){return isRest(m)&&(typeof m.getAPIBaseURL==='function'||typeof m.setToken==='function');});if(exact)return exact;var httpWrap=findAny(req,function(m){return m&&m.HTTP&&isRest(m.HTTP);});if(httpWrap)return httpWrap.HTTP;var strong=findAny(req,isStrongRest);if(strong)return strong;var any=findAny(req,isRest);return any||makeFetchApi(req);}" +
-        "async function postQuestApi(st,payload){var cands=[];if(st&&st.api&&typeof st.api.post==='function')cands.push(st.api);if(st&&st.req){var all=findAll(st.req,function(m){return isStrongRest(m)||isRest(m);});for(var i=0;i<all.length;i++){if(cands.indexOf(all[i])<0)cands.push(all[i]);}}var lastRes=null,lastErr=null;for(var c=0;c<cands.length;c++){var cand=cands[c];try{var r=await cand.post(payload);if(isBadRestResult(r)){lastRes=r;continue;}if(st&&cand!==st.api)st.api=cand;return {res:r,via:'api'};}catch(err){lastErr=err;var es=err&&(err.status!=null?err.status:err.statusCode);if(es===401||es===403)throw err;}}if(st&&st.fetchApi){return {res:await st.fetchApi.post(payload),via:'fetch'};}if(lastErr)throw lastErr;return {res:lastRes,via:'api'};}" +
+        "async function postQuestApi(st,payload){if(st&&st.preferFetch&&st.fetchApi){var fr0=await withTimeout(st.fetchApi.post(payload),12000,'fetch '+payload.url);return {res:fr0,via:'fetch'};}var cands=[];if(st&&st.api&&typeof st.api.post==='function')cands.push(st.api);if(st&&st.req){var all=findAll(st.req,function(m){return isStrongRest(m)||isRest(m);});for(var i=0;i<all.length;i++){if(cands.indexOf(all[i])<0)cands.push(all[i]);}}var lastRes=null,lastErr=null;for(var c=0;c<cands.length;c++){var cand=cands[c];try{var r=await withTimeout(cand.post(payload),12000,'api#'+c+' '+payload.url);if(isBadRestResult(r)){lastRes=r;post('checkpoint','skip api#'+c+' bad result for '+payload.url);continue;}if(st&&cand!==st.api)st.api=cand;return {res:r,via:'api'};}catch(err){lastErr=err;var es=err&&(err.status!=null?err.status:err.statusCode);if(es===401||es===403)throw err;post('checkpoint','api#'+c+' failed ('+describe(err)+') for '+payload.url);}}if(st&&st.fetchApi){var fr=await withTimeout(st.fetchApi.post(payload),12000,'fetch '+payload.url);st.preferFetch=true;post('checkpoint','switched to fetchApi for '+payload.url);return {res:fr,via:'fetch'};}if(lastErr)throw lastErr;return {res:lastRes,via:'api'};}" +
         "function unwrapItem(x){if(Array.isArray(x)&&x.length===2&&(typeof x[0]==='string'||typeof x[0]==='number')&&x[1]&&typeof x[1]==='object')return x[1];return x;}" +
         "function toList(col,depth){depth=depth||0;if(!col||depth>3)return [];var arr=null;if(Array.isArray(col)){arr=col;}else if(typeof col.values==='function'){try{arr=Array.from(col.values());}catch(_){arr=null;}}if(!arr&&typeof col.entries==='function'){try{arr=Array.from(col.entries());}catch(_){arr=null;}}if(!arr&&typeof col.forEach==='function'){try{var tmp=[];col.forEach(function(v){tmp.push(v);});arr=tmp;}catch(_){arr=null;}}if(!arr&&typeof Symbol!=='undefined'&&col[Symbol.iterator]){try{arr=Array.from(col);}catch(_){arr=null;}}if(!arr&&typeof col==='object'){if(col.quests!=null&&typeof col.quests==='object'&&col.id==null)return toList(col.quests,depth+1);arr=Object.values(col);}if(!arr)return [];var out=[];for(var i=0;i<arr.length;i++){var u=unwrapItem(arr[i]);if(u&&typeof u==='object'){if(u.id==null&&u.quests!=null&&typeof u.quests==='object'){var sub=toList(u.quests,depth+1);for(var j=0;j<sub.length;j++)out.push(sub[j]);}else{out.push(u);}}}return out;}" +
         "function normQuest(q){if(!q||typeof q!=='object')return null;var cfg=q.config;if(!cfg||typeof cfg!=='object')return null;var tcObj=cfg.taskConfigV2||cfg.task_config_v2||cfg.taskConfig||cfg.task_config;var us=q.userStatus||q.user_status||null;var normUs=us?Object.assign({},us,{enrolledAt:us.enrolledAt||us.enrolled_at||null,completedAt:us.completedAt||us.completed_at||null,streamProgressSeconds:us.streamProgressSeconds!=null?us.streamProgressSeconds:(us.stream_progress_seconds!=null?us.stream_progress_seconds:0)}):null;var normCfg=Object.assign({},cfg,{expiresAt:cfg.expiresAt||cfg.expires_at||null,taskConfigV2:tcObj||cfg.taskConfigV2||null,taskConfig:tcObj||cfg.taskConfig||null});return Object.assign({},q,{config:normCfg,userStatus:normUs});}" +
@@ -8103,7 +8365,7 @@
         "function tc(q){return q&&q.config&&(q.config.taskConfigV2||q.config.task_config_v2||q.config.taskConfig||q.config.task_config);}" +
         "function statsOf(list){var s={total:list.length,enrolled:0,eligible:0,completed:0,expired:0,noTask:0};var now=Date.now();for(var i=0;i<list.length;i++){var q=list[i],us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(us&&us.enrolledAt)s.enrolled++;if(us&&us.completedAt){s.completed++;continue;}if(exp&&new Date(exp).getTime()<=now){s.expired++;continue;}var t=tc(q)&&tc(q).tasks;if(!t||!TASKS.some(function(n){return t[n]!=null;})){s.noTask++;continue;}if(us&&us.enrolledAt)s.eligible++;}return s;}" +
         "function dedupeQuests(raw){var seen={},out=[];for(var i=0;i<raw.length;i++){var n=normQuest(raw[i]);if(!n||n.id==null)continue;var id=String(n.id);if(seen[id]){if(!seen[id].userStatus&&n.userStatus){seen[id]=n;}}else{seen[id]=n;out.push(n);}}return out.map(function(q){return seen[String(q.id)]||q;});}" +
-        "async function collectQuests(st,req){var source='QuestsStore';var raw=readStoreQuests(st.quests);var list=dedupeQuests(raw);var stats=statsOf(list);if(!stats.eligible){var scanned=[];var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;var cands=[ex];try{var ks=Object.keys(ex);for(var k=0;k<ks.length;k++)cands.push(ex[ks[k]]);}catch(_){void _;}for(var c=0;c<cands.length;c++){var m=cands[c];if(!m||(typeof m!=='object'&&typeof m!=='function'))continue;if(m===st.quests)continue;if(m.quests!=null||typeof m.getQuests==='function'||m.enrolledQuests!=null||typeof m.getEnrolledQuests==='function'||m.questDeliveryOverride!=null){var sq=readStoreQuests(m);if(sq.length){for(var x=0;x<sq.length;x++)scanned.push(sq[x]);}}}}if(scanned.length){var sList=dedupeQuests(list.concat(scanned));var sStats=statsOf(sList);if(sStats.eligible||!list.length){list=sList;stats=sStats;source='store-scan';}}}if(!stats.eligible){var api=st.api||makeFetchApi(req);if(api&&typeof api.get==='function'){try{var r=await api.get({url:'/quests/@me'});var body=r&&r.body;var apiRaw=Array.isArray(body)?body:(body&&Array.isArray(body.quests)?body.quests:(body&&body.quests?toList(body.quests,0):toList(body,0)));var filtered=[];for(var a=0;a<apiRaw.length;a++){if(isQuestObj(apiRaw[a]))filtered.push(apiRaw[a]);}if(filtered.length){list=dedupeQuests(list.concat(filtered));stats=statsOf(list);source='/quests/@me';}}catch(e){post('status','Quest API fallback failed: '+describe(e));}}}return {list:list,source:source,stats:stats};}" +
+        "async function collectQuests(st,req){var source='QuestsStore';var raw=readStoreQuests(st.quests);var list=dedupeQuests(raw);var stats=statsOf(list);if(!stats.eligible){var scanned=[];var mods=req&&req.c?Object.values(req.c):[];for(var i=0;i<mods.length;i++){var ex=mods[i]&&mods[i].exports;if(!ex)continue;var cands=[ex];try{var ks=Object.keys(ex);for(var k=0;k<ks.length;k++)cands.push(ex[ks[k]]);}catch(_){void _;}for(var c=0;c<cands.length;c++){var m=cands[c];if(!m||(typeof m!=='object'&&typeof m!=='function'))continue;if(m===st.quests)continue;if(m.quests!=null||typeof m.getQuests==='function'||m.enrolledQuests!=null||typeof m.getEnrolledQuests==='function'||m.questDeliveryOverride!=null){var sq=readStoreQuests(m);if(sq.length){for(var x=0;x<sq.length;x++)scanned.push(sq[x]);}}}}if(scanned.length){var sList=dedupeQuests(list.concat(scanned));var sStats=statsOf(sList);if(sStats.eligible||!list.length){list=sList;stats=sStats;source='store-scan';}}}if(!stats.eligible){var api=st.api||makeFetchApi(req);if(api&&typeof api.get==='function'){try{var r=await withTimeout(api.get({url:'/quests/@me'}),10000,'GET /quests/@me');var body=r&&r.body;var apiRaw=Array.isArray(body)?body:(body&&Array.isArray(body.quests)?body.quests:(body&&body.quests?toList(body.quests,0):toList(body,0)));var filtered=[];for(var a=0;a<apiRaw.length;a++){if(isQuestObj(apiRaw[a]))filtered.push(apiRaw[a]);}if(filtered.length){list=dedupeQuests(list.concat(filtered));stats=statsOf(list);source='/quests/@me';}}catch(e){post('status','Quest API fallback failed: '+describe(e));}}}return {list:list,source:source,stats:stats};}" +
         "function loadMods(){var req=getReq();if(!req||!req.c||Object.keys(req.c).length<10)throw new Error('Discord web is still loading. Wait a moment and tap Run Quests again.');var quests=findAny(req,function(m){return (typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function'))&&(m.quests!=null||typeof m.getQuests==='function'||m.enrolledQuests!=null||typeof m.getEnrolledQuests==='function'||(m.__proto__&&typeof m.__proto__.getQuests==='function'));})||findAny(req,function(m){return typeof m.getQuest==='function'||(m.__proto__&&typeof m.__proto__.getQuest==='function');});var channels=findAny(req,function(m){return typeof m.getSortedPrivateChannels==='function'||(m.__proto__&&typeof m.__proto__.getAllThreadsForParent==='function');});var guilds=findAny(req,function(m){return typeof m.getSFWDefaultChannel==='function'||(typeof m.getAllGuilds==='function'&&typeof m.getGuilds==='function');});var games=findAny(req,function(m){return typeof m.getRunningGames==='function'&&typeof m.getGameForPID==='function';});var streams=findAny(req,function(m){return typeof m.getStreamerActiveStreamMetadata==='function';});var flux=findAny(req,function(m){return typeof m.dispatch==='function'&&typeof m.subscribe==='function'&&typeof m.flushWaitQueue==='function';});var users=findAny(req,function(m){return typeof m.getCurrentUser==='function';});var api=findApi(req);var fetchApi=makeFetchApi(req);if(!quests)throw new Error('Sign in to discord.com below first, then tap Run Quests.');if(!api||typeof api.post!=='function')throw new Error('Discord web REST API unavailable — reload discord.com below and retry.');return {req:req,quests:quests,channels:channels,guilds:guilds,games:games,streams:streams,flux:flux,users:users,api:api,fetchApi:fetchApi};}" +
         "function activeFromList(list){return list.filter(function(q){var us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(!us||!us.enrolledAt||us.completedAt)return false;if(exp&&new Date(exp).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
         "function availableFromList(list){return list.filter(function(q){var us=q&&q.userStatus,exp=q&&q.config&&q.config.expiresAt;if(us&&(us.enrolledAt||us.completedAt))return false;if(exp&&new Date(exp).getTime()<=Date.now())return false;var t=tc(q)&&tc(q).tasks;return !!t&&TASKS.some(function(n){return t[n]!=null;});});}" +
@@ -8113,13 +8375,13 @@
         "function normRes(res){if(res==null)return {status:'?',body:null,rawType:String(res)};var st=res.status!=null?res.status:(res.statusCode!=null?res.statusCode:(res.ok===true?200:'?'));var b=res.body!==undefined?res.body:(typeof res.text==='string'?tryParseJson(res.text):(typeof res==='object'&&!('status' in res)&&!('statusCode' in res)?res:null));var ks='';if(st==='?'&&b==null&&typeof res==='object'){try{ks=Object.keys(res).slice(0,8).join(',');}catch(_){void _;}}return {status:st,body:b,rawType:typeof res,keys:ks};}" +
         "function readProgress(res,s){var nr=normRes(res);var b=nr.body;if(!b||typeof b!=='object')return s.cur;var pr=b.progress;if(pr&&typeof pr==='object'){var v=pr[s.type]&&pr[s.type].value;if(typeof v==='number'&&isFinite(v))return v;var ks=Object.keys(pr);for(var i=0;i<ks.length;i++){var av=pr[ks[i]]&&pr[ks[i]].value;if(typeof av==='number'&&isFinite(av))return av;}}if(typeof b.stream_progress_seconds==='number'&&isFinite(b.stream_progress_seconds))return b.stream_progress_seconds;if(typeof b.video_progress==='number'&&isFinite(b.video_progress))return b.video_progress;return s.cur;}" +
         "function pickChannelKey(s,st){var ch=st.channels&&st.channels.getSortedPrivateChannels&&st.channels.getSortedPrivateChannels()[0];var id=ch&&ch.id;if(!id&&st.guilds&&st.guilds.getAllGuilds){var gs=toList(st.guilds.getAllGuilds(),0);for(var i=0;i<gs.length;i++){if(gs[i]&&gs[i].VOCAL&&gs[i].VOCAL.length>0&&gs[i].VOCAL[0]&&gs[i].VOCAL[0].channel){id=gs[i].VOCAL[0].channel.id;break;}}}return id?('call:'+id+':1'):('call:'+s.quest.id+':1');}" +
-        "async function prepPlay(s,st){if(!s.appId||s.exePath)return null;var exe='game.exe';try{if(st.api&&typeof st.api.get==='function'){var r=await st.api.get({url:'/applications/public?application_ids='+encodeURIComponent(s.appId)});var app=Array.isArray(r&&r.body)?r.body[0]:null;var w32=app&&Array.isArray(app.executables)&&app.executables.find(function(x){return x&&x.os==='win32'&&x.name;});if(w32&&w32.name)exe=String(w32.name).replace(/^>/,'');s.appName=(app&&app.name)||s.appName;}}catch(_){void _;}var cleanExe=String(exe).replace(/\\\\/g,'/').toLowerCase();var safeName=String(s.appName||'Game');var cleanDir=safeName.toLowerCase().replace(/[\\\\/:*?\"<>|]/g,'').trim()||'game';var parts=cleanExe.split('/').filter(Boolean);s.exePath=parts.length>=2?parts.slice(-2).join('/'):(cleanDir+'/'+(parts[0]||'game.exe'));var fullWin='C:\\\\Program Files\\\\'+safeName.replace(/[\\\\/:*?\"<>|]/g,'')+'\\\\'+exe;var pid=Math.floor(1000+Math.random()*30000);var fake={id:s.appId,name:safeName,pid:pid,pidPath:[pid],processName:safeName,exeName:exe,exePath:fullWin,cmdLine:fullWin,hidden:false,isLauncher:false,start:Date.now()};if(!st.games)return null;var ogGet=st.games.getRunningGames,ogPid=st.games.getGameForPID;st.games.getRunningGames=function(){return [fake];};st.games.getGameForPID=function(p){return p===pid?fake:null;};try{st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[],added:[fake],games:[fake]});}catch(_){void _;}return function(){try{st.games.getRunningGames=ogGet;st.games.getGameForPID=ogPid;st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[fake],added:[],games:[]});}catch(_){void _;}};}" +
+        "async function prepPlay(s,st){if(!s.appId||s.exePath)return null;var exe='game.exe';try{if(st.api&&typeof st.api.get==='function'){var r=await withTimeout(st.api.get({url:'/applications/public?application_ids='+encodeURIComponent(s.appId)}),10000,'GET /applications/public');var app=Array.isArray(r&&r.body)?r.body[0]:null;var w32=app&&Array.isArray(app.executables)&&app.executables.find(function(x){return x&&x.os==='win32'&&x.name;});if(w32&&w32.name)exe=String(w32.name).replace(/^>/,'');s.appName=(app&&app.name)||s.appName;}}catch(_){void _;}var cleanExe=String(exe).replace(/\\\\/g,'/').toLowerCase();var safeName=String(s.appName||'Game');var cleanDir=safeName.toLowerCase().replace(/[\\\\/:*?\"<>|]/g,'').trim()||'game';var parts=cleanExe.split('/').filter(Boolean);s.exePath=parts.length>=2?parts.slice(-2).join('/'):(cleanDir+'/'+(parts[0]||'game.exe'));var fullWin='C:\\\\Program Files\\\\'+safeName.replace(/[\\\\/:*?\"<>|]/g,'')+'\\\\'+exe;var pid=Math.floor(1000+Math.random()*30000);var fake={id:s.appId,name:safeName,pid:pid,pidPath:[pid],processName:safeName,exeName:exe,exePath:fullWin,cmdLine:fullWin,hidden:false,isLauncher:false,start:Date.now()};if(!st.games)return null;var ogGet=st.games.getRunningGames,ogPid=st.games.getGameForPID;st.games.getRunningGames=function(){return [fake];};st.games.getGameForPID=function(p){return p===pid?fake:null;};try{st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[],added:[fake],games:[fake]});}catch(_){void _;}return function(){try{st.games.getRunningGames=ogGet;st.games.getGameForPID=ogPid;st.flux&&st.flux.dispatch({type:'RUNNING_GAMES_CHANGE',removed:[fake],added:[],games:[]});}catch(_){void _;}};}" +
         "function prepStream(s,st){if(!st.streams||!s.appId)return null;var uid=(st.users&&st.users.getCurrentUser&&st.users.getCurrentUser()&&st.users.getCurrentUser().id)||'0';var ogMeta=st.streams.getStreamerActiveStreamMetadata;st.streams.getStreamerActiveStreamMetadata=function(){return {id:s.appId,pid:1001,sourceName:s.appName,userId:uid};};return function(){try{st.streams.getStreamerActiveStreamMetadata=ogMeta;}catch(_){void _;}};}" +
         "function bodySnippet(nr){try{if(nr&&nr.body!=null){var t=JSON.stringify(nr.body);return t&&t.length>140?t.slice(0,140)+'...':String(t);}return 'type='+((nr&&nr.rawType)||'?')+(nr&&nr.keys?' keys=['+nr.keys+']':'');}catch(_){return '';}}" +
         "async function runVideo(s,st){var now=Date.now();var maxFuture=Math.floor((now-Math.min(s.enrolledAt,now))/1000)+10;var realDt=Math.max(1,Math.min(7,(now-(s.lastTickAt||s.startedAt))/1000));var step=Math.min(7,realDt);var target=s.cur+step;if(maxFuture>s.cur)target=Math.min(target,maxFuture);else target=s.cur+1;var next=Math.min(s.need,Math.round(target*100)/100);if(next<=s.cur&&s.cur<s.need)next=Math.min(s.need,Math.round((s.cur+1)*100)/100);var prev=s.cur;var payload={url:'/quests/'+s.quest.id+'/video-progress',body:{timestamp:next}};var pr=await postQuestApi(st,payload);var res=pr&&pr.res;var usedFallback=pr&&pr.via==='fetch';s.lastTickAt=Date.now();var nr=normRes(res);if(!s._loggedVideoShape&&(nr.status==='?'&&nr.body==null||isBadRestResult(res))){s._loggedVideoShape=true;var ak='';try{ak=st&&st.api?Object.keys(st.api).slice(0,10).join(','):'';}catch(_){void _;}post('status',s.name+': video-progress opaque (ts='+next+', via='+(usedFallback?'fetch':'api')+', apiKeys=['+ak+'], '+bodySnippet(nr)+')');}var p=readProgress(res,s);var completed=!!(nr.body&&nr.body.completed_at!=null);if(typeof p==='number'&&isFinite(p))s.cur=Math.min(s.need,Math.max(0,p));var viaStr=usedFallback?'fetch':'api';if(completed||s.cur>=s.need){s.cur=completed?s.need:s.cur;s.done=true;s.zeroBeats=0;s.lastNote='';post('checkpoint',s.name+': video-progress done ts='+next+' server='+Math.floor(s.cur)+'s/'+s.need+'s (via='+viaStr+')');emit(s);return;}if(s.cur<=prev){s.zeroBeats++;var stCode=nr.status;var snip=bodySnippet(nr);var note='ts='+next+' -> '+stCode+' '+snip+' ('+s.zeroBeats+'/4, server='+Math.floor(s.cur)+'s/'+s.need+'s)';s.lastNote=note;post('status',s.name+': video-progress '+note);if(s.zeroBeats>=4)throw new Error('Discord did not credit video progress (video-progress '+note+').');}else{s.zeroBeats=0;s.lastNote='';if(!s._loggedFirstVideo||(now-(s._lastCheckpointAt||0)>=25000)){s._loggedFirstVideo=true;s._lastCheckpointAt=now;post('checkpoint',s.name+': video-progress ts='+next+' -> server='+Math.floor(s.cur)+'s/'+s.need+'s (via='+viaStr+')');}}emit(s);}" +
-        "async function runBeat(s,st){var body={terminal:false};if(isPlay(s.type)&&s.appId){body.application_id=s.appId;if(s.exePath)body.executable_path=s.exePath;}else if(isActivity(s.type)&&s.appId){body.application_id=s.appId;}else{body.stream_key=pickChannelKey(s,st);}var prev=s.cur;var res=await st.api.post({url:'/quests/'+s.quest.id+'/heartbeat',body:body});var p=readProgress(res,s);var completed=!!(res&&res.body&&res.body.completed_at!=null);s.cur=Math.min(s.need,Math.max(0,p));s.done=s.cur>=s.need||completed;if(!s.done&&s.cur<=prev){s.zeroBeats++;post('status',s.name+': 0s credited by Discord (beat '+s.zeroBeats+'/3)');if(s.zeroBeats>=3&&(isPlay(s.type)||isStream(s.type)))throw new Error('Discord rejected '+s.type+' from WebView (desktop client required).');}else{s.zeroBeats=0;}emit(s);}" +
-        "async function runOne(s,st,cfg){var fails=0;var hm=cfg&&cfg.humanMode!==false;var undo=null;try{if(isPlay(s.type))undo=await prepPlay(s,st);else if(isStream(s.type))undo=prepStream(s,st);emit(s);if(s.type.indexOf('WATCH_VIDEO')===0&&!s.done){s.lastTickAt=Date.now();await sleep(hm?(6500+Math.random()*1500):6000);}while(!s.done&&!window.__bcQuestStop){try{if(s.type.indexOf('WATCH_VIDEO')===0){await runVideo(s,st);if(!s.done)await sleep(hm?(6500+Math.random()*1500):(6000+Math.random()*1000));}else{await runBeat(s,st);if(!s.done)await sleep(hm?(55000+Math.random()*9000):(20000+Math.random()*2000));}fails=0;}catch(e){fails++;post('quest_error',s.name+': '+describe(e));var em=String(e&&e.message||'');if((e&&e.status&&e.status>=400&&e.status<404)||em.indexOf('desktop client required')>=0||em.indexOf('did not credit video progress')>=0||fails>=3){s.failed=true;s.lastNote=describe(e);emit(s);return false;}await sleep(5000);}}return !s.failed&&s.done;}finally{if(typeof undo==='function')undo();}}" +
-        "(async function(){try{var cfg=window.__bcQuestCfg||{};var st=loadMods();var found=await collectQuests(st,st.req);if(cfg.autoEnroll){var avail=availableFromList(found.list);for(var j=0;j<avail.length&&!window.__bcQuestStop;j++){try{post('status','Accepting '+((avail[j].config&&avail[j].config.messages&&(avail[j].config.messages.questName||avail[j].config.messages.quest_name))||avail[j].id)+'...');var er=await st.api.post({url:'/quests/'+avail[j].id+'/enroll',body:{location:11,metadata_sealed:null,traffic_metadata_sealed:null}});if(!avail[j].userStatus)avail[j].userStatus={enrolledAt:(er&&er.body&&er.body.enrolled_at)||new Date().toISOString()};else if(!avail[j].userStatus.enrolledAt)avail[j].userStatus.enrolledAt=(er&&er.body&&er.body.enrolled_at)||new Date().toISOString();await sleep(1800+Math.random()*2200);}catch(e){var msg=describe(e);post('quest_error','Enroll failed: '+msg);if(e&&e.status===429)break;if(/captcha/i.test(msg))break;}}found.stats=statsOf(found.list);}var states=activeFromList(found.list).map(toState);if(!states.length){var d=found.stats;post('done','No enrolled Quests found (source='+found.source+', total='+d.total+', enrolled='+d.enrolled+', eligible='+d.eligible+', completed='+d.completed+', expired='+d.expired+', noTask='+d.noTask+'). Accept a Quest below, then tap Run Quests.');return;}post('status',(cfg.simultaneous?'Running '+states.length+' Quest(s) simultaneously':'Running '+states.length+' Quest(s)')+' ('+found.source+')...');var okCount=0,failCount=0;if(cfg.simultaneous){var runnerTasks=states.map(function(s){return runOne(s,st,cfg).then(function(ok){if(ok)okCount++;else if(s.failed)failCount++;},function(){failCount++;});});if(typeof Promise.allSettled==='function')await Promise.allSettled(runnerTasks);else await Promise.all(runnerTasks);}else{for(var i=0;i<states.length;i++){if(window.__bcQuestStop)break;try{var ok=await runOne(states[i],st,cfg);if(ok)okCount++;else if(states[i].failed)failCount++;}catch(_){failCount++;}if(i+1<states.length&&cfg.humanMode!==false&&!window.__bcQuestStop)await sleep(4000+Math.random()*5000);}}post('done',window.__bcQuestStop?'Stopped.':(failCount?'Finished: '+okCount+'/'+states.length+' completed, '+failCount+' failed.':'All queued Quests completed! Claim rewards in Discord.'));}catch(e){post('error',describe(e));}finally{window.__bcQuestRunning=false;}})();" +
+        "async function runBeat(s,st){var body={terminal:false};if(isPlay(s.type)&&s.appId){body.application_id=s.appId;if(s.exePath)body.executable_path=s.exePath;}else if(isActivity(s.type)&&s.appId){body.application_id=s.appId;}else{body.stream_key=pickChannelKey(s,st);}var prev=s.cur;var br=await postQuestApi(st,{url:'/quests/'+s.quest.id+'/heartbeat',body:body});var res=br&&br.res;var via=(br&&br.via)||'?';var nr=normRes(res);var p=readProgress(res,s);var completed=!!(nr.body&&nr.body.completed_at!=null);s.cur=Math.min(s.need,Math.max(0,p));s.done=s.cur>=s.need||completed;if(!s.done&&s.cur<=prev){s.zeroBeats++;var bnote='heartbeat '+nr.status+' '+bodySnippet(nr)+' (beat '+s.zeroBeats+'/3, via='+via+', server='+Math.floor(s.cur)+'s/'+s.need+'s)';s.lastNote=bnote;post('checkpoint',s.name+': '+bnote);post('status',s.name+': 0s credited by Discord ('+bnote+')');if(s.zeroBeats>=3&&(isPlay(s.type)||isStream(s.type)))throw new Error('Discord rejected '+s.type+' from WebView (desktop client required; '+bnote+').');}else{s.zeroBeats=0;s.lastNote='';var nowB=Date.now();if(s.done||!s._loggedFirstBeat||(nowB-(s._lastBeatLogAt||0)>=25000)){s._loggedFirstBeat=true;s._lastBeatLogAt=nowB;post('checkpoint',s.name+': heartbeat '+nr.status+' -> server='+Math.floor(s.cur)+'s/'+s.need+'s (via='+via+(s.done?', done':'')+')');}}emit(s);}" +
+        "async function runOne(s,st,cfg){var fails=0;var hm=cfg&&cfg.humanMode!==false;var undo=null;var exitReason='loop-end';try{post('checkpoint','start '+s.name+' type='+s.type+' cur='+Math.floor(s.cur)+'/'+s.need+' done='+s.done+' hm='+hm);if(isPlay(s.type))undo=await prepPlay(s,st);else if(isStream(s.type))undo=prepStream(s,st);emit(s);if(s.type.indexOf('WATCH_VIDEO')===0&&!s.done){s.lastTickAt=Date.now();var initMs=Math.round(hm?(6500+Math.random()*1500):6000);post('checkpoint',s.name+': initial video wait '+initMs+'ms');await sleep(initMs);}var tick=0;while(!s.done&&!window.__bcQuestStop){tick++;try{if(s.type.indexOf('WATCH_VIDEO')===0){post('checkpoint',s.name+': tick #'+tick+' POST video-progress (cur='+Math.floor(s.cur)+'/'+s.need+')');await runVideo(s,st);if(!s.done){var vMs=Math.round(hm?(6500+Math.random()*1500):(6000+Math.random()*1000));post('checkpoint',s.name+': next tick in '+vMs+'ms');await sleep(vMs);}}else{post('checkpoint',s.name+': tick #'+tick+' POST heartbeat (cur='+Math.floor(s.cur)+'/'+s.need+')');await runBeat(s,st);if(!s.done){var bMs=Math.round(hm?(55000+Math.random()*9000):(20000+Math.random()*2000));post('checkpoint',s.name+': next beat in '+bMs+'ms');await sleep(bMs);}}fails=0;}catch(e){fails++;var ed=describe(e);post('quest_error',s.name+' (tick #'+tick+', fail '+fails+'/3): '+ed);var em=String(e&&e.message||'');if((e&&e.status&&e.status>=400&&e.status<404)||em.indexOf('desktop client required')>=0||em.indexOf('did not credit video progress')>=0||fails>=3){s.failed=true;s.lastNote=ed;exitReason='error:'+ed;emit(s);return false;}await sleep(5000);}}exitReason=window.__bcQuestStop?'stopped':(s.done?'completed':'ended');return !s.failed&&s.done;}finally{post('checkpoint','exit '+s.name+' ok='+(!s.failed&&s.done)+' failed='+!!s.failed+' done='+!!s.done+' stop='+!!window.__bcQuestStop+' reason='+exitReason);if(typeof undo==='function')undo();}}" +
+        "(async function(){try{var cfg=window.__bcQuestCfg||{};var st=loadMods();var found=await collectQuests(st,st.req);post('checkpoint','found quests source='+found.source+' total='+found.stats.total+' enrolled='+found.stats.enrolled+' eligible='+found.stats.eligible+' completed='+found.stats.completed+' expired='+found.stats.expired+' noTask='+found.stats.noTask);if(cfg.autoEnroll){var avail=availableFromList(found.list);post('checkpoint','autoEnroll candidates='+avail.length);for(var j=0;j<avail.length&&!window.__bcQuestStop;j++){var qname=(avail[j].config&&avail[j].config.messages&&(avail[j].config.messages.questName||avail[j].config.messages.quest_name))||avail[j].id;try{post('status','Accepting '+qname+'...');var eRes=await postQuestApi(st,{url:'/quests/'+avail[j].id+'/enroll',body:{location:11,metadata_sealed:null,traffic_metadata_sealed:null}});var er=eRes&&eRes.res;var enr=normRes(er);var eVia=(eRes&&eRes.via)||'?';var eAt=enr.body&&(enr.body.enrolled_at||enr.body.enrolledAt);var eOk=!isBadRestResult(er)&&((typeof enr.status==='number'&&enr.status>=200&&enr.status<300)||!!eAt);post('checkpoint','enroll '+qname+' -> HTTP '+enr.status+' ok='+eOk+' (via='+eVia+')'+(eOk?'':' '+bodySnippet(enr)));if(!eOk){post('quest_error','Enroll not confirmed for '+qname+' (HTTP '+enr.status+', '+bodySnippet(enr)+')');continue;}if(!avail[j].userStatus)avail[j].userStatus={enrolledAt:eAt||new Date().toISOString()};else if(!avail[j].userStatus.enrolledAt)avail[j].userStatus.enrolledAt=eAt||new Date().toISOString();await sleep(1800+Math.random()*2200);}catch(e){var msg=describe(e);post('quest_error','Enroll failed ('+qname+'): '+msg);if(e&&e.status===429)break;if(/captcha/i.test(msg))break;}}found.stats=statsOf(found.list);}var states=activeFromList(found.list).map(toState);if(!states.length){var d=found.stats;post('done','No enrolled Quests found (source='+found.source+', total='+d.total+', enrolled='+d.enrolled+', eligible='+d.eligible+', completed='+d.completed+', expired='+d.expired+', noTask='+d.noTask+'). Accept a Quest below, then tap Run Quests.');return;}post('status',(cfg.simultaneous?'Running '+states.length+' Quest(s) simultaneously':'Running '+states.length+' Quest(s)')+' ('+found.source+')...');var okCount=0,failCount=0;if(cfg.simultaneous){var runnerTasks=states.map(function(s){return runOne(s,st,cfg).then(function(ok){if(ok)okCount++;else if(s.failed)failCount++;},function(){failCount++;});});if(typeof Promise.allSettled==='function')await Promise.allSettled(runnerTasks);else await Promise.all(runnerTasks);}else{for(var i=0;i<states.length;i++){if(window.__bcQuestStop)break;try{var ok=await runOne(states[i],st,cfg);if(ok)okCount++;else if(states[i].failed)failCount++;}catch(_){failCount++;}if(i+1<states.length&&cfg.humanMode!==false&&!window.__bcQuestStop)await sleep(4000+Math.random()*5000);}}var _doneSent=true;post('done',window.__bcQuestStop?'Stopped.':(failCount?'Finished: '+okCount+'/'+states.length+' completed, '+failCount+' failed.':'All queued Quests completed! Claim rewards in Discord.'));}catch(e){post('error',describe(e));}finally{window.__bcQuestRunning=false;if(typeof _doneSent==='undefined')post('checkpoint','runner exited without done event');}})();" +
         "})();true;";
 
     let questWebLastStartAt = 0;
@@ -8160,7 +8422,7 @@
         taskCard:{backgroundColor:"#2b2d31", borderRadius:12, paddingHorizontal:12, paddingVertical:10, gap:4, borderWidth:1, borderColor:"rgba(255,255,255,0.06)"},
         taskTitle:{flex:1, color:"#f2f3f5", fontSize:12, fontWeight:"600"},
         taskNote:{color:"#f23f43", fontSize:12},
-        badgeText:{color:"#ffffff", fontSize:11, fontWeight:"700"},
+        badgeText:{color:"#ffffff", fontSize:12, fontWeight:"700"},
         badgeRunning:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#5865f2"},
         badgeDone:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#23a55a"},
         badgeFailed:{paddingHorizontal:8, paddingVertical:2, borderRadius:10, backgroundColor:"#da373c"},
@@ -8234,7 +8496,7 @@
             try {
                 const msg = JSON.parse(event && event.nativeEvent && event.nativeEvent.data || "{}");
                 if (msg.type === "update" && msg.data) {
-                    const d = Object.assign({}, msg.data, {updatedAt:Date.now()});
+                    const d = cloneRecord(msg.data, {updatedAt:Date.now()});
                     if (d.id) {
                         setWebTasks(prev => {
                             const next = Object.assign({}, prev, {[d.id]:d});
@@ -8257,6 +8519,8 @@
                         runLockRef.current = false;
                         setRunning(false);
                         scheduleFetch();
+                    } else if (/Running |Accepting |opaque|video-progress|heartbeat|0s credited|skipped|failed|fallback/i.test(txt)) {
+                        dlog("I", "quests.web", txt);
                     }
                 } else if (msg.type === "quest_error") {
                     const txt = tr("Web Runner: {problem}", {problem:String(msg.data || "")});
@@ -8456,7 +8720,7 @@
                         let claimed = 0;
                         for (let i = 0; i < claimable.length; i++) {
                             try { if (typeof claim === "function") { await Promise.resolve(claim(claimable[i].id, 0, QUEST_HOME_MOBILE)); claimed++; } } catch (_) { void _; }
-                            if (i + 1 < claimable.length) await questSleep(900);
+                            if (i + 1 < claimable.length) await questSleep(questClaimDelayMs(900, 1900, 900));
                         }
                         setClaimingBatch(false);
                         questsFetch(true);
@@ -8513,7 +8777,7 @@
                     bettercordSegmented({key:"hpacing-seg", value:settings.questsHumanPacing || "balanced", disabled:!on || !settings.questsHumanMode,
                         onChange:v => setSetting("questsHumanPacing", v),
                         items:[["cautious", tr("Cautious")], ["balanced", tr("Balanced")], ["brisk", tr("Brisk")]].map(([v, lbl]) => ({value:v, label:lbl}))}),
-                    el(RN.Text, {style:{color:"#949ba4", fontSize:11}}, pacingHint)))
+                    el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, pacingHint)))
         ].filter(Boolean);
         const runnerTabBody = [
             el(Group, {key:"webrunner", title:tr("Web Quest Runner (Safe \u2014 No Logout)")},
@@ -9118,6 +9382,7 @@
             if (!enabled("badges") || !badges.user) return;
             badgeRefreshDirectory(false);
             if (badgeNeedsGame() && !badges.current) badgeStartGame(null);
+            else if (!badgeNeedsGame() && !badges.current) badgePresence(null, 0);
         }, delay, false);
     }
     function badgesStop() {
@@ -9135,7 +9400,7 @@
         if (id && badges.user && id !== badges.user) { badgesStop(); badges.cycled = 0; badges.secondsSession = 0; }
         if (id) badgeSetUser(id);
         badgeAdoptLegacyGrant();
-        if (!enabled("badges")) return;
+        if (!enabled("badges")) { badgePresence(null, 0); return; }
         if (badges.current) badgeEntries().forEach((entry, i) => badgePresence(entry, i)); else badgesStart(6000);
     }
     function badgesAttachStore(store) {
@@ -10314,7 +10579,7 @@
             popIn("card", el(RN.View, {style:k.modal},
                 el(RN.Text, {style:[s.name, {fontSize:18, fontWeight:"700", textAlign:"center"}]}, tr("Locked channel")),
                 hiddenDetails(HIDDEN_SAMPLE).map(([label, stamp]) => el(RN.View, {key:label},
-                    el(RN.Text, {style:[s.muted, {fontSize:11, fontWeight:"700"}]}, label.toUpperCase()), el(RN.Text, {style:s.text}, stamp.relative))),
+                    el(RN.Text, {style:[s.muted, {fontSize:12, fontWeight:"700"}]}, label.toUpperCase()), el(RN.Text, {style:s.text}, stamp.relative))),
                 button(tr("View Anyway"), true), button(tr("Cancel"), false)))) : null;
         const list = el(RN.View, {key:"list", style:{paddingVertical:6, transform:state.scroll ? [{translateY:-14}] : []}},
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:4, paddingHorizontal:16, paddingVertical:6}},
@@ -10394,7 +10659,7 @@
                 menuRow("info", tr("Server info"), bcIcon(5805, "CircleInformationIcon"), true))))) : null;
         const tile = (key, Icon, value, label) => el(RN.View, {key, style:[si.tile, {minWidth:0, flexBasis:"22%", paddingHorizontal:8, paddingVertical:8, gap:2, borderRadius:12}]},
             el(Icon, {size:"xs"}), el(RN.Text, {style:[s.name, {fontSize:16, fontWeight:"700"}]}, value),
-            el(RN.Text, {style:[s.muted, {fontSize:11}], numberOfLines:1}, label));
+            el(RN.Text, {style:[s.muted, {fontSize:12}], numberOfLines:1}, label));
         const sheet = state.sheet ? overlay("sheet", popIn("sheet", el(RN.View, {style:[k.sheet, {paddingHorizontal:10, paddingBottom:10, gap:8}]},
             el(RN.View, {style:{height:44, borderRadius:12, backgroundColor:"#5865f2", opacity:0.55}}),
             el(RN.View, {style:{flexDirection:"row", alignItems:"flex-end", gap:10, marginTop:-26, paddingHorizontal:8}},
@@ -11499,7 +11764,7 @@
         if (pastelOn) message = safeRow("pastelize", pastelMessage, message, row.message);
         if (features.pastelize && message.referencedMessage && message.referencedMessage.message) {
             const reply = safeRow("pastelizeReply", pastelReply, message.referencedMessage.message, row.message);
-            if (reply !== message.referencedMessage.message) message = Object.assign({},message,{referencedMessage:Object.assign({},message.referencedMessage,{message:reply})});
+            if (reply !== message.referencedMessage.message) message = cloneRecord(message,{referencedMessage:cloneRecord(message.referencedMessage,{message:reply})});
         }
         if (features.timeoutDuration && enabled("timeoutDuration")) message = safeRow("timeoutDuration", timeoutTagMessage, message, row.message);
         if (features.voiceDownload && enabled("voiceDownload")) message = safeRow("voiceDownload", voiceDownloadMessage, message, row.message);
@@ -11518,7 +11783,7 @@
             const refRaw = row.message && (row.message.referenced_message || row.message.referencedMessage);
             if (features.localNicknames && enabled("localNicknames")) refMsg = safeRow("localNicknamesReply", localNicknamesRow, refMsg, refRaw);
             if (features.userTimezones && enabled("userTimezones")) refMsg = safeRow("userTimezonesReply", userTimezonesRow, refMsg, refRaw);
-            if (refMsg !== message.referencedMessage.message) message = Object.assign({}, message, {referencedMessage:Object.assign({}, message.referencedMessage, {message:refMsg})});
+            if (refMsg !== message.referencedMessage.message) message = cloneRecord(message, {referencedMessage:cloneRecord(message.referencedMessage, {message:refMsg})});
         }
         let next = message === result.message ? result : Object.assign({},result,{message});
         let kwMatch = false;
@@ -12787,7 +13052,7 @@
             el(Icon, {size:"sm"}),
             serverText(serverNumber(value), "heading-lg/bold", "text-strong", {color:"#f2f3f5", fontSize:20, fontWeight:"700"}),
             serverText(label, "text-xs/medium", "text-muted", {color:"#949ba4", fontSize:12}, {numberOfLines:1}),
-            sub ? serverText(sub, "text-xxs/medium", "text-muted", {color:"#949ba4", fontSize:11}, {numberOfLines:1}) : null);
+            sub ? serverText(sub, "text-xxs/medium", "text-muted", {color:"#949ba4", fontSize:12}, {numberOfLines:1}) : null);
         const tiles = [
             snap.channels ? tile("channels", bcIcon(17460, "HashmarkIcon"), snap.channels, tr("Channels"), tr("{text} text, {voice} voice", {text:snap.text, voice:snap.voice})) : null,
             snap.roles != null ? tile("roles", bcIcon(8615, "ShieldUserIcon"), snap.roles, tr("Roles")) : null,
@@ -13299,13 +13564,13 @@
                 try {
                     safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false,
                         get() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return get.call(this); }});
-                } catch (_) { void _; }
+                } catch (e) { dlog("W", "nitroThemes", "getter " + prop + ": " + dlogText(e)); }
             } else if (own && typeof own.value === "function") {
                 const fn = own.value;
                 try {
                     safeDefineProperty(themeStore, prop, {configurable:true, enumerable:false, writable:true,
                         value() { if (enabled("nitroThemes")) { patchHitOnce("nitroThemes"); return unlockedVal; } return fn.apply(this, arguments); }});
-                } catch (_) { void _; }
+                } catch (e) { dlog("W", "nitroThemes", "method " + prop + ": " + dlogText(e)); }
             }
         };
         overrideGetter("isPreview", false);
@@ -13449,6 +13714,7 @@
                 const me = currentUser();
                 if (me && !nitroThemeHasNitro(me)) {
                     const prev = nitroThemeEntry(me.id);
+                    dlog("I", "nitroThemes", "selected presetId=" + action.presetId + " theme=" + String(prev ? prev.theme : null));
                     nitroThemeSet(me.id, {preset:action.presetId, theme:prev ? prev.theme : null});
                 }
                 return false;
@@ -13482,8 +13748,10 @@
             // Never change the proto object itself: for a local edit it is also what gets sent to Discord.
             const PreloadedUserSettings = inspectedExport(1196, "PreloadedUserSettings");
             let copy = null;
-            try { copy = PreloadedUserSettings && typeof PreloadedUserSettings.create === "function" ? PreloadedUserSettings.create(Object.assign({}, proto, {appearance})) : null; } catch (_) { copy = null; }
+            try { copy = PreloadedUserSettings && typeof PreloadedUserSettings.create === "function" ? PreloadedUserSettings.create(Object.assign({}, proto, {appearance})) : null; }
+            catch (e) { dlog("W", "nitroThemes", "PreloadedUserSettings.create failed: " + dlogText(e)); copy = null; }
             if (!copy) copy = Object.assign(Object.create(Object.getPrototypeOf(proto)), proto, {appearance});
+            dlog("I", "nitroThemes", "applied preset=" + String(appearance && appearance.clientThemeSettings && appearance.clientThemeSettings.backgroundGradientPresetId && appearance.clientThemeSettings.backgroundGradientPresetId.value) + " theme=" + String(appearance && appearance.theme));
             action.settings = Object.assign({}, incoming, {proto:copy});
         } catch (_) { void _; }
         return false;
@@ -13575,12 +13843,13 @@
         const props = args[0];
         if (!enabled("nitroThemes") || !props) return orig.apply(self, args);
         const sel = props.themeSelector;
-        if (sel !== "nitro" && sel !== "upsell" && sel !== undefined && sel !== null &&
-            !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
+        const fixSel = sel === "upsell";
+        if (!fixSel && !props.isNitroGated && !props.locked && !props.isLocked && !props.showUpsell) {
             return orig.apply(self, args);
         }
         patchHit("nitroThemes");
-        const patched = Object.assign({}, props, {themeSelector:null});
+        const patched = Object.assign({}, props);
+        if (fixSel) patched.themeSelector = "nitro";
         if ("isNitroGated" in props) patched.isNitroGated = false;
         if ("locked" in props) patched.locked = false;
         if ("isLocked" in props) patched.isLocked = false;
@@ -16056,7 +16325,7 @@
         return el(RN.View, {style:{position:"relative"}},
             btn,
             el(RN.View, {pointerEvents:"none", style:[{position:"absolute", top:-2, right:-2, minWidth:16, height:16, borderRadius:8, alignItems:"center", justifyContent:"center", paddingHorizontal:3}, badgeBg]},
-                el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"700", includeFontPadding:false}}, qReady > 9 ? "9+" : String(qReady))));
+                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700", includeFontPadding:false}}, qReady > 9 ? "9+" : String(qReady))));
     }
     // Opens Bettercord settings, not Discord's. openUserSettings (6801) opens the settings navigator on the screen it's
     // given, and every settings route node, BETTERCORD_PLUGINS too, is one of that navigator's screens (15736
@@ -16972,7 +17241,7 @@
         // Every later part is still sent by the account that wrote the message: switching accounts (Account switcher) or
         // signing out while parts wait used to post the rest under the next account.
         const stillOn = () => { const user = currentUser(); return enabled("splitMessages") && split.generation === generation && !!user && user.id === authorId; };
-        const first = Array.from(args); first[1] = Object.assign({}, message, {content:chunks[0]});
+        const first = Array.from(args); first[1] = cloneRecord(message, {content:chunks[0]});
         const result = orig.apply(self, first);
         const gap = splitGapMs(channelId);
         const followOptions = splitFollowUpOptions(options);
@@ -17015,7 +17284,7 @@
         const chunks = splitContent(content, limit);
         if (!chunks || chunks.length < 2) return orig.apply(self, args);
         const first = Array.from(args);
-        first[2] = typeof message === "string" ? chunks[0] : Object.assign({}, message, {content:chunks[0]});
+        first[2] = typeof message === "string" ? chunks[0] : cloneRecord(message, {content:chunks[0]});
         const result = orig.apply(self, first);
         const channelId = args[0], options = args[3];
         const followOptions = splitFollowUpOptions(options);
@@ -17478,7 +17747,7 @@
         const content = fixContent(message.content);
         if (content === message.content || !fixFits(content)) return orig.apply(self, args);
         fixCounted();
-        const next = Array.from(args); next[1] = Object.assign({}, message, {content});
+        const next = Array.from(args); next[1] = cloneRecord(message, {content});
         return orig.apply(self, next);
     }
     function fixEmbedsEdit(orig, self, args) {
@@ -18314,7 +18583,7 @@
             layout.viewOf = entry; layout.viewVersion = translate.version;
             layout.view = translateView(entry, layout, message.content);
         }
-        return layout.view ? Object.assign({}, message, {content:layout.view}) : message;
+        return layout.view ? cloneRecord(message, {content:layout.view}) : message;
     }
     // A message you asked to translate from the hold menu that has nothing to translate says so, once.
     function translateNothing(id) {
@@ -18351,7 +18620,7 @@
         if (entry.state !== "done" || translate.choice.get(quotedId) !== true && (translateSkipped(entry.language) || translateUnsure(entry))) return message;
         if (layout.preview === undefined || layout.previewOf !== entry) { layout.previewOf = entry; layout.preview = translateNodes(entry.translated, layout); }
         if (!layout.preview || !layout.preview.length) return message;
-        return Object.assign({}, message, {referencedMessage:Object.assign({}, message.referencedMessage,
+        return cloneRecord(message, {referencedMessage:cloneRecord(message.referencedMessage,
             {message:Object.assign({}, quoted, {content:layout.preview})})});
     }
     // Hold a message: "Translate" or "Show original", for just that message.
@@ -19960,7 +20229,7 @@
             BUILTIN_THEMES.find(t => t.id === customThemes.active) || null;
     }
     function customThemesBumpFallbackContextKey() {
-        const mod = customThemes.themeContextMod || (customThemes.themeContextMod = global.__r && global.__r(5118));
+        const mod = customThemes.themeContextMod || (customThemes.themeContextMod = safeRequire(5118));
         const fb = mod && mod.FALLBACK_THEME_CONTEXT_VALUE;
         if (fb && typeof fb === "object" && typeof fb.key === "string") {
             const base = fb.key.split("#v")[0];
@@ -19969,11 +20238,11 @@
     }
     function customThemesApply() {
         if (!customThemes.rawTable || !customThemes.semTable) {
-            const m592 = global.__r && global.__r(579);
-            const m590 = global.__r && global.__r(577);
+            const m592 = safeRequire(579);
+            const m590 = safeRequire(577);
             if (m592 && m592._private && m592._private.RawColors) customThemes.rawTable = m592._private.RawColors;
             if (m590 && m590._private && m590._private.SemanticColors) customThemes.semTable = m590._private.SemanticColors;
-            const mExp = global.__r && global.__r(578);
+            const mExp = safeRequire(578);
             if (!customThemes.expTable && mExp && mExp._private && mExp._private.SemanticColorExperiments) customThemes.expTable = mExp._private.SemanticColorExperiments;
         }
         if (!customThemes.rawTable || !customThemes.semTable) return;
@@ -20031,7 +20300,7 @@
             if (!slotArg || !(enabled("amoledPreset") || enabled("customThemes") || enabled("materialYou"))) return res;
             if (!customThemes.origSem || !customThemes.origRaw) return res;
             try {
-                const c575 = global.__r && global.__r(575);
+                const c575 = safeRequire(575);
                 const internal = c575 && c575.internal;
                 if (!internal || typeof internal.getSemanticColorName !== "function") return res;
                 const name = internal.getSemanticColorName(args[0]);
@@ -20586,35 +20855,35 @@
                         el(RN.Text, {style:{color:palette.HEADER_PRIMARY, fontSize:12, fontWeight:"700"}}, "# theme-preview"),
                         el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:4}},
                             el(RN.View, {style:{paddingHorizontal:6, paddingVertical:2, borderRadius:6, backgroundColor:lowContrast ? "rgba(242,169,59,0.24)" : "rgba(35,165,90,0.24)"}},
-                                el(RN.Text, {style:{color:lowContrast ? "#f2a93b" : "#45d483", fontSize:10, fontWeight:"700"}}, (lowContrast ? "\u26A0 " : "AA ") + contrastRatio.toFixed(1) + ":1")),
+                                el(RN.Text, {style:{color:lowContrast ? "#f2a93b" : "#45d483", fontSize:12, fontWeight:"700"}}, (lowContrast ? "\u26A0 " : "AA ") + contrastRatio.toFixed(1) + ":1")),
                             el(RN.View, {style:{paddingHorizontal:6, paddingVertical:2, borderRadius:6, backgroundColor:palette.BRAND_500}},
-                                el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"700"}}, "LIVE")))),
+                                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, "LIVE")))),
                     el(RN.View, {style:{gap:4}},
                         el(RN.Text, {style:{color:palette.HEADER_PRIMARY, fontSize:12, fontWeight:"700"}}, "Bettercord Preview"),
                         el(RN.Text, {style:{color:palette.TEXT_NORMAL, fontSize:12}}, "Check readability & ", el(RN.Text, {style:{color:palette.TEXT_LINK}}, "discord.gg/theme"), "!"),
-                        el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:10}}, "Today at 4:20 PM")),
+                        el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:12}}, "Today at 4:20 PM")),
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                         el(RN.View, {style:{flex:1, height:24, borderRadius:12, backgroundColor:palette.BACKGROUND_MOD_SUBTLE || palette.BACKGROUND_PRIMARY, borderWidth:1, borderColor:palette.CARD_BACKGROUND_DEFAULT || palette.BACKGROUND_SECONDARY, justifyContent:"center", paddingHorizontal:8}},
-                            el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:10}}, "Message #theme-preview")),
+                            el(RN.Text, {style:{color:palette.TEXT_MUTED, fontSize:12}}, "Message #theme-preview")),
                         el(RN.View, {style:{width:24, height:24, borderRadius:12, backgroundColor:palette.BRAND_500}})))));
         return el(RN.View, {key:"studio", style:{padding:12, gap:10, backgroundColor:"#18191d", borderRadius:14, borderWidth:1, borderColor:"rgba(255,255,255,0.08)"}},
             preview,
             lowContrast ? el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8}},
-                el(RN.Text, {style:{flex:1, color:"#f2a93b", fontSize:11, fontWeight:"600"}}, tr("Low text contrast ({ratio}:1 < 4.5:1) — lighten Body Text or darken Chat Canvas.", {ratio:contrastRatio.toFixed(1)})),
+                el(RN.Text, {style:{flex:1, color:"#f2a93b", fontSize:12, fontWeight:"600"}}, tr("Low text contrast ({ratio}:1 < 4.5:1) — lighten Body Text or darken Chat Canvas.", {ratio:contrastRatio.toFixed(1)})),
                 el(Press, {onPress:autoFixContrast, style:{paddingHorizontal:10, paddingVertical:5, borderRadius:8, backgroundColor:"#f0b23233", borderWidth:1, borderColor:"#f0b232"}},
-                    el(RN.Text, {style:{color:"#f2a93b", fontSize:11, fontWeight:"700"}}, tr("Fix Contrast")))) : null,
+                    el(RN.Text, {style:{color:"#f2a93b", fontSize:12, fontWeight:"700"}}, tr("Fix Contrast")))) : null,
             el(RN.ScrollView || RN.View, {horizontal:true, showsHorizontalScrollIndicator:false, contentContainerStyle:{flexDirection:"row", gap:6}},
                 el(Press, {key:"act-oled", onPress:makeOled, style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"#000", borderWidth:1, borderColor:"rgba(255,255,255,0.22)"}},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, tr("OLED Black"))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, tr("OLED Black"))),
                 el(Press, {key:"act-paste", onPress:pasteJsonFromClipboard, style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"#23252a", borderWidth:1, borderColor:"rgba(255,255,255,0.16)"}},
-                    el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"700"}}, tr("Paste JSON"))),
+                    el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"700"}}, tr("Paste JSON"))),
                 THEME_STUDIO_STARTERS.map(st => el(Press, {key:st.label, onPress:() => {
                     setUndoStack(prev => prev.concat([palette]).slice(-15));
                     setName(st.label);
                     setPalette(prev => Object.assign({}, prev, st.palette));
                 }, style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"#23252a", borderWidth:1, borderColor:"rgba(255,255,255,0.1)"}},
                     el(RN.View, {style:{width:10, height:10, borderRadius:5, backgroundColor:st.palette.BRAND_500}}),
-                    el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tr(st.label))))),
+                    el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, tr(st.label))))),
             ui.TextInput ? el(ui.TextInput, {value:name, onChange:t => setName(String(t || "")), placeholder:tr("Theme name"), maxLength:40}) :
                 el(RN.TextInput, {value:name, onChangeText:t => setName(String(t || "")), placeholder:tr("Theme name"), maxLength:40, style:{color:"#f2f3f5", fontSize:15, paddingVertical:6}}),
             el(RN.View, {style:{flexDirection:"row", gap:6, flexWrap:"wrap"}},
@@ -20625,7 +20894,7 @@
                 activeGroup.slots.map(([k, lbl]) => el(Press, {key:k, onPress:() => setSlotKey(k),
                     style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:9, paddingVertical:6, borderRadius:10, backgroundColor:slotKey === k ? "rgba(88,101,242,0.28)" : "#23252a", borderWidth:1, borderColor:slotKey === k ? "#5865F2" : "rgba(255,255,255,0.08)"}},
                     el(RN.View, {style:{width:14, height:14, borderRadius:7, backgroundColor:palette[k], borderWidth:1, borderColor:"rgba(255,255,255,0.35)"}}),
-                    el(RN.Text, {style:{color:"#f2f3f5", fontSize:11, fontWeight:"600"}}, tr(lbl))))),
+                    el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, tr(lbl))))),
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
                 el(RN.View, {style:{width:26, height:26, borderRadius:8, backgroundColor:curHex, borderWidth:1, borderColor:"rgba(255,255,255,0.3)"}}),
                 el(RN.View, {style:{flex:1}}, ui.TextInput ? el(ui.TextInput, {value:hexInput, onChange:t => setHexInput(String(t || "").toUpperCase()), maxLength:7}) :
@@ -20639,7 +20908,7 @@
                         const hx = "#" + hexMatch[1].toUpperCase();
                         setHexInput(hx); updateSlot(slotKey, hx);
                     }).catch(() => {});
-                }, style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:"#2b2d31"}},
+                }, style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:palette.BACKGROUND_SECONDARY}},
                     el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"700"}}, tr("Paste"))),
                 el(Press, {onPress:() => updateSlot(slotKey, hexInput), style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:"#5865F2"}},
                     el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, tr("Set")))),
@@ -20650,22 +20919,22 @@
                 [["R", 0, r], ["G", 1, g], ["B", 2, b]].map(([cLbl, idx, val]) =>
                     el(RN.View, {key:cLbl, style:{flex:1, flexDirection:"row", alignItems:"center", justifyContent:"space-between", backgroundColor:"#23252a", borderRadius:8, paddingHorizontal:6, paddingVertical:4}},
                         el(Press, {onPress:() => stepRgb(idx, -16)}, el(RN.Text, {style:{color:"#b5bac1", fontWeight:"700", paddingHorizontal:4}}, "-")),
-                        el(RN.Text, {style:{color:"#f2f3f5", fontSize:11, fontWeight:"700"}}, cLbl + " " + val),
+                        el(RN.Text, {style:{color:"#f2f3f5", fontSize:12, fontWeight:"700"}}, cLbl + " " + val),
                         el(Press, {onPress:() => stepRgb(idx, 16)}, el(RN.Text, {style:{color:"#b5bac1", fontWeight:"700", paddingHorizontal:4}}, "+"))))),
             el(RN.View, {style:{gap:6, paddingTop:4, borderTopWidth:1, borderTopColor:"rgba(255,255,255,0.06)"}},
-                el(RN.Text, {style:{color:"#b5bac1", fontSize:11, fontWeight:"700"}}, tr("Theme background image (optional)")),
+                el(RN.Text, {style:{color:"#b5bac1", fontSize:12, fontWeight:"700"}}, tr("Theme background image (optional)")),
                 ui.TextInput ? el(ui.TextInput, {value:bgUrl, onChange:t => setBgUrl(String(t || "")), placeholder:"https://.../wallpaper.png", maxLength:512}) :
                     el(RN.TextInput, {value:bgUrl, onChangeText:t => setBgUrl(String(t || "")), placeholder:"https://.../wallpaper.png", maxLength:512, style:{color:"#f2f3f5", fontSize:13, paddingVertical:4}}),
                 /^https?:\/\//i.test(bgUrl.trim()) ? el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
-                    el(RN.Text, {style:{color:"#dbdee1", fontSize:11}}, tr("Background visibility: {n}%", {n:bgAlpha})),
+                    el(RN.Text, {style:{color:"#dbdee1", fontSize:12}}, tr("Background visibility: {n}%", {n:bgAlpha})),
                     el(RN.View, {style:{flexDirection:"row", gap:6}},
-                        el(Press, {onPress:() => setBgAlpha(a => Math.max(20, a - 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:"#2b2d31"}}, el(RN.Text, {style:{color:"#fff", fontSize:11, fontWeight:"700"}}, "-10%")),
-                        el(Press, {onPress:() => setBgAlpha(a => Math.min(100, a + 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:"#2b2d31"}}, el(RN.Text, {style:{color:"#fff", fontSize:11, fontWeight:"700"}}, "+10%")))) : null),
+                        el(Press, {onPress:() => setBgAlpha(a => Math.max(20, a - 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:palette.BACKGROUND_SECONDARY}}, el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, "-10%")),
+                        el(Press, {onPress:() => setBgAlpha(a => Math.min(100, a + 10)), style:{paddingHorizontal:8, paddingVertical:3, borderRadius:6, backgroundColor:palette.BACKGROUND_SECONDARY}}, el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, "+10%")))) : null),
             el(RN.View, {style:{flexDirection:"row", gap:8, marginTop:4}},
                 el(Press, {disabled:!undoStack.length, onPress:() => { const prev = undoStack[undoStack.length - 1]; if (prev) { setUndoStack(u => u.slice(0, -1)); setPalette(prev); } },
-                    style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:"#2b2d31", opacity:undoStack.length ? 1 : 0.45}},
+                    style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:palette.BACKGROUND_SECONDARY, opacity:undoStack.length ? 1 : 0.45}},
                     el(RN.Text, {style:{color:"#f2f3f5", fontWeight:"700", fontSize:12}}, tr("Undo"))),
-                el(Press, {onPress:exportJson, style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:"#2b2d31"}},
+                el(Press, {onPress:exportJson, style:{paddingHorizontal:12, paddingVertical:9, borderRadius:10, backgroundColor:palette.BACKGROUND_SECONDARY}},
                     el(RN.Text, {style:{color:"#f2f3f5", fontWeight:"700", fontSize:12}}, tr("Export JSON"))),
                 el(Press, {onPress:saveAndApply, style:{flex:1, alignItems:"center", paddingVertical:9, borderRadius:10, backgroundColor:"#5865F2"}},
                     el(RN.Text, {style:{color:"#ffffff", fontWeight:"700", fontSize:12}}, tr("Save & Apply"))))
@@ -22378,6 +22647,31 @@
     }
     // Runs every time the chat list is built. The usual one-argument call skips the arguments object and apply
     // (Hermes HBC98: 43.0 -> 22.0 us per 100 calls with Hide blocked messages off, 1.96x).
+    // Preserve Discord record prototypes (e.g. Message/User methods called by isNewMessageGroup / insertMessage).
+    function cloneRecord(rec, patch) {
+        if (!rec || typeof rec !== "object") return rec;
+        try {
+            const proto = Object.getPrototypeOf(rec);
+            let out;
+            if (typeof Object.getOwnPropertyDescriptors === "function") {
+                out = Object.create(proto, Object.getOwnPropertyDescriptors(rec));
+            } else {
+                out = Object.create(proto);
+                Object.assign(out, rec);
+            }
+            if (patch && typeof patch === "object") {
+                const keys = Object.keys(patch);
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    Object.defineProperty(out, k, {value:patch[k], enumerable:true, configurable:true, writable:true});
+                }
+            }
+            return out;
+        } catch (e) {
+            dlog("E", "chat.clone", "cloneRecord fallback: " + dlogText(e));
+            return rec;
+        }
+    }
     function hideBlockedChannelStream(orig, self, args) { return hideBlockedChannelStream.call1(orig, self, args[0]); }
     hideBlockedChannelStream.call1 = (orig, self, params) => {
         if (!params || typeof params !== "object") return orig.call(self, params);
@@ -22415,28 +22709,28 @@
                     wordFilterState.count++;
                     hitWord = true;
                     if (settings.wordFilterMode === "hide") return;
-                    msg = Object.assign({}, msg, {content:"||" + msg.content + "||"});
+                    msg = cloneRecord(msg, {content:"||" + msg.content + "||"});
                 }
                 if (msg && msg.author && (cleanActive || nickMap || tzMap)) {
                     const uid = msg.author.id;
                     let a = msg.author, changed = false;
                     if (cleanActive && settings.cleanUsernamesTags && (a.clan || a.primaryGuild)) {
-                        a = Object.assign({}, a, {clan:null, primaryGuild:null}); changed = true; hitClean = true;
+                        a = cloneRecord(a, {clan:null, primaryGuild:null}); changed = true; hitClean = true;
                     }
                     if (cleanActive && settings.cleanUsernamesFlair && a.collectibles) {
-                        a = Object.assign({}, a, {collectibles:null}); changed = true; hitClean = true;
+                        a = cloneRecord(a, {collectibles:null}); changed = true; hitClean = true;
                     }
                     if (nickMap && uid && nickMap[uid]) {
-                        a = Object.assign({}, a, {globalName:nickMap[uid], username:nickMap[uid]}); changed = true; hitNick = true;
+                        a = cloneRecord(a, {globalName:nickMap[uid], username:nickMap[uid]}); changed = true; hitNick = true;
                     }
                     if (tzMap && uid && tzMap[uid]) {
                         const tzStr = formatUserTimezone(tzMap[uid]);
                         if (tzStr) {
                             const base = a.globalName || a.username || "";
-                            a = Object.assign({}, a, {globalName:base + " \u00b7 " + tzStr}); changed = true; hitTz = true;
+                            a = cloneRecord(a, {globalName:base + " \u00b7 " + tzStr}); changed = true; hitTz = true;
                         }
                     }
-                    if (changed) msg = Object.assign({}, msg, {author:a});
+                    if (changed) msg = cloneRecord(msg, {author:a});
                 }
                 fn.call(thisArg, msg, index, collection);
             });
@@ -22503,7 +22797,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", marginBottom:4}},
                 el(RN.View, {style:b.spine}),
                 el(RN.View, {style:{width:16, height:16, borderRadius:8, backgroundColor:"#80848e", alignItems:"center", justifyContent:"center", marginRight:4}},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:9, fontWeight:"700"}}, "M")),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, "M")),
                 el(RN.Text, {style:[s.muted, {fontWeight:"600", marginRight:4}], numberOfLines:1}, "Max"),
                 el(RN.Text, {style:[s.muted, {flex:1, fontStyle:"italic"}], numberOfLines:1}, tr("Blocked message"))),
             el(RN.View, {style:{flexDirection:"row", gap:12}},
@@ -22554,7 +22848,16 @@
     // then the manage permissions, then the moderation ones. The highest one a person has is the one that shows.
     const STAFF_TAG_KINDS = ["owner", "admin", "manager", "mod"];
     const STAFF_TAG_COLORS = {owner:"#d9951a", admin:"#e5393d", manager:"#5865f2", mod:"#1e9a52"};
-    const staffTag = {guilds:null, members:null, roles:null, cache:new Map(), masks:null};
+    const staffTag = {guilds:null, members:null, roles:null, cache:new Map(), masks:null, errAt:new Map()};
+    function staffTagLogErr(key, err) {
+        try {
+            const now = Date.now(), prev = staffTag.errAt.get(key) || 0;
+            if (now - prev < 30000) return;
+            staffTag.errAt.set(key, now);
+            if (staffTag.errAt.size > 20) staffTag.errAt.clear();
+            dlog("E", "staffTag", key + ": " + dlogText(err));
+        } catch (_) { void _; }
+    }
     function staffTagLabel(kind) {
         return kind === "owner" ? tr("Owner") : kind === "admin" ? tr("Admin") : kind === "manager" ? tr("Manager") : tr("Mod");
     }
@@ -22582,15 +22885,16 @@
                     mod:BigInt(2) | BigInt(4) | BigInt(8192) | BigInt(1099511627776), none:BigInt(0)});
                 let bits = masks.none;
                 const list = member && member.roles;
-                if (list && list.length) for (let i = 0; i < list.length; i++) {
-                    const role = roles.getRole(guildId, list[i]), value = role && staffTagBits(role.permissions);
+                if (list && typeof list.length === "number" && list.length) for (let i = 0; i < list.length; i++) {
+                    const role = roles.getRole(guildId, list[i]);
+                    const value = role && typeof role === "object" ? staffTagBits(role.permissions) : null;
                     if (value != null) bits |= value;
                 }
                 if ((bits & masks.admin) !== masks.none) kind = "admin";
                 else if ((bits & masks.manager) !== masks.none) kind = "manager";
                 else if ((bits & masks.mod) !== masks.none) kind = "mod";
             }
-        } catch (_) { kind = null; }
+        } catch (e) { staffTagLogErr("kind", e); kind = null; }
         if (staffTag.cache.size > 2000) staffTag.cache.clear();
         staffTag.cache.set(key, {kind, at:now});
         return kind;
@@ -22598,18 +22902,20 @@
     // Called for every chat row, so a message with nothing to tag comes back untouched, not copied.
     function staffTagMessage(message, source) {
         if (!message || !message.guildId || !message.authorId || message.tagText != null || source && source.webhookId) return message;
+        if (typeof highlightProcess !== "function") return message;
         const kind = staffTagKind(message.guildId, message.authorId);
         if (!kind || !settings["staffTag" + kind.charAt(0).toUpperCase() + kind.slice(1)]) return message;
         const color = STAFF_TAG_COLORS[kind], text = highlightProcess(color), tint = highlightProcess(color + "33");
         if (text == null || tint == null) return message;
-        const copy = Object.assign({}, message), label = staffTagText(kind);
-        copy.tagText = label;
-        copy.tagAccessibilityLabel = label;
-        copy.tagType = "staff";
-        copy.tagVerified = false;
-        copy.tagTextColor = text;
-        copy.tagBackgroundColor = tint;
-        return copy;
+        const label = staffTagText(kind);
+        return cloneRecord(message, {
+            tagText: label,
+            tagAccessibilityLabel: label,
+            tagType: "staff",
+            tagVerified: false,
+            tagTextColor: text,
+            tagBackgroundColor: tint
+        });
     }
     // Switched on or off, or an option changed: redraw the chat that's open, the way Message highlights does.
     function staffTagChanged() {
@@ -22624,7 +22930,9 @@
             const arr = messages && Array.isArray(messages._array) ? messages._array : null;
             if (arr) for (let i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id) ids.push(String(arr[i].id)); }
         } catch (_) { void _; }
-        bulkDeleteRedrawIds(channelId, ids);
+        try {
+            if (typeof bulkDeleteRedrawIds === "function") bulkDeleteRedrawIds(channelId, ids);
+        } catch (e) { staffTagLogErr("changed", e); }
     }
     function StaffTagPreview(props) {
         useSettings("staffTag");
@@ -22635,7 +22943,7 @@
         const rows = sample.map(([kind, who, color, time, text]) => {
             const shown = on && kind && settings["staffTag" + kind.charAt(0).toUpperCase() + kind.slice(1)];
             const chip = shown ? popIn("tag:" + kind + ":" + staffTagText(kind), el(RN.View, {style:{paddingHorizontal:5, paddingVertical:1, borderRadius:4, marginTop:1,
-                backgroundColor:STAFF_TAG_COLORS[kind] + "33"}}, el(RN.Text, {style:{color:STAFF_TAG_COLORS[kind], fontSize:10, fontWeight:"700"}, numberOfLines:1}, staffTagText(kind)))) : null;
+                backgroundColor:STAFF_TAG_COLORS[kind] + "33"}}, el(RN.Text, {style:{color:STAFF_TAG_COLORS[kind], fontSize:12, fontWeight:"700"}, numberOfLines:1}, staffTagText(kind)))) : null;
             return previewMessage(s, kind || "none", who, color, time, el(RN.Text, {style:s.text}, text), {badges:chip});
         });
         return el(RN.View, {key:"preview"},
@@ -23148,7 +23456,7 @@
         const quote = el(RN.View, {style:{flexDirection:"row", alignItems:"center", paddingHorizontal:12, paddingTop:4, marginBottom:-2}},
             el(RN.View, {style:[{width:28, height:10, marginLeft:19, marginRight:4, marginTop:6, borderLeftWidth:2, borderTopWidth:2, borderTopLeftRadius:6}, Spine]}),
             el(RN.View, {style:{width:16, height:16, borderRadius:8, backgroundColor:"#eb459e", alignItems:"center", justifyContent:"center", marginRight:4}},
-                el(RN.Text, {style:{color:"#ffffff", fontSize:9, fontWeight:"700"}}, "S")),
+                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, "S")),
             el(RN.Text, {style:[s.muted, {fontWeight:"600", marginRight:4}], numberOfLines:1}, "Sam"),
             el(RN.Text, {style:[s.muted, {flex:1}], numberOfLines:1}, tr("Anyone up for a game later?")));
         const picked = view.replying;
@@ -23524,15 +23832,17 @@
         if (!message || !message.guildId || !message.authorId || source && source.webhookId) return message;
         const until = timeoutUntil(message.guildId, message.authorId);
         if (!until) return message;
+        if (typeof highlightProcess !== "function") return message;
         const text = highlightProcess("#f23f43"), tint = highlightProcess("#f23f4329");
         if (text == null || tint == null) return message;
-        const copy = Object.assign({}, message);
-        copy.tagText = tr("Timed out \u00b7 {time}", {time:timeoutLeft(until - Date.now())});
-        copy.tagAccessibilityLabel = tr("Timed out until {time}", {time:timeoutWhen(until)});
-        copy.tagType = "timeout";
-        copy.tagVerified = false;
-        copy.tagTextColor = text;
-        copy.tagBackgroundColor = tint;
+        const copy = cloneRecord(message, {
+            tagText: tr("Timed out \u00b7 {time}", {time:timeoutLeft(until - Date.now())}),
+            tagAccessibilityLabel: tr("Timed out until {time}", {time:timeoutWhen(until)}),
+            tagType: "timeout",
+            tagVerified: false,
+            tagTextColor: text,
+            tagBackgroundColor: tint
+        });
         const channelId = String(message.channelId || source && (source.channel_id || source.channelId) || ""), id = String(message.id || source && source.id || "");
         if (channelId && id) timeoutTagSeen(channelId, id, until);
         return copy;
@@ -23678,7 +23988,7 @@
             if (!ids) { if (voiceDownload.shown.size > 20) voiceDownload.shown.clear(); voiceDownload.shown.set(channelId, ids = new Set()); }
             if (ids.size < 200) ids.add(id);
         }
-        return Object.assign({}, message, {ctaButton:button});
+        return cloneRecord(message, {ctaButton:button});
     }
     function voiceDownloadTap(event) {
         if (!enabled("voiceDownload")) return false;
@@ -24517,7 +24827,7 @@
         const content = cleanLinksText(message.content);
         if (content === message.content) return orig.apply(self, args);
         notify("cleanLinks");
-        const next = Array.from(args); next[1] = Object.assign({}, message, {content});
+        const next = Array.from(args); next[1] = cloneRecord(message, {content});
         return orig.apply(self, next);
     }
     function cleanLinksEdit(orig, self, args) {
@@ -25211,7 +25521,7 @@
         if (/^@silent(\s|$)/i.test(message.content)) return orig.apply(self, args);
         patchHit("silentMessages");
         const next = Array.from(args);
-        next[1] = Object.assign({}, message, {content:"@silent " + message.content});
+        next[1] = cloneRecord(message, {content:"@silent " + message.content});
         return orig.apply(self, next);
     }
 
@@ -25276,7 +25586,7 @@
         if (!message) return message;
         if (!message.shouldObscureSpoiler && !message.hasSpoilerEmbeds && message.forceRevealSpoilers === true) return message;
         patchHit("bypassGates");
-        return Object.assign({}, message, {shouldObscureSpoiler:false, forceRevealSpoilers:true, hasSpoilerEmbeds:false});
+        return cloneRecord(message, {shouldObscureSpoiler:false, forceRevealSpoilers:true, hasSpoilerEmbeds:false});
     }
     function BypassGatesSettings() {
         useSettings("bypassGates");
@@ -25320,7 +25630,7 @@
         if (transformed === message.content) return orig.apply(self, args);
         patchHit("textTransforms");
         const next = Array.from(args);
-        next[1] = Object.assign({}, message, {content:transformed});
+        next[1] = cloneRecord(message, {content:transformed});
         return orig.apply(self, next);
     }
     function textTransformsSheet(orig, self, args) {
@@ -25369,7 +25679,7 @@
     function hideFlairStripEnabled(isNameplate) {
         if (enabled("cleanUsernames") && settings.cleanUsernamesFlair) return true;
         if (!enabled("hideCosmetics")) return false;
-        return isNameplate ? (settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects) : (settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects);
+        return isNameplate ? (settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects) : !!settings.hideCosmeticsDisplayNameFonts;
     }
     function hideCosmeticsReturnNull(settingKey, extraCheck) {
         return function (orig, self, args) {
@@ -25399,30 +25709,35 @@
         };
     }
     function stripRowCosmetics(message, opts) {
-        if (!message) return null;
-        let changed = false;
-        const patch = {};
-        if (opts.decorations && message.avatarDecorationURL) {
-            patch.avatarDecorationURL = undefined;
-            changed = true;
+        if (!message || typeof message !== "object" || !opts || typeof opts !== "object") return null;
+        try {
+            let changed = false;
+            const patch = {};
+            if (opts.decorations && message.avatarDecorationURL) {
+                patch.avatarDecorationURL = undefined;
+                changed = true;
+            }
+            if (opts.tags && (message.clanTag || message.clanBadgeUrl || message.clanTagGuildId)) {
+                patch.clanTag = undefined;
+                patch.clanBadgeUrl = undefined;
+                patch.clanTagGuildId = undefined;
+                changed = true;
+            }
+            if (opts.styles && message.displayNameStyles) {
+                patch.displayNameStyles = undefined;
+                changed = true;
+            }
+            return changed ? cloneRecord(message, patch) : null;
+        } catch (e) {
+            if (typeof cleanUsernamesLogErr === "function") cleanUsernamesLogErr("stripRow", e);
+            return null;
         }
-        if (opts.tags && (message.clanTag || message.clanBadgeUrl || message.clanTagGuildId)) {
-            patch.clanTag = undefined;
-            patch.clanBadgeUrl = undefined;
-            patch.clanTagGuildId = undefined;
-            changed = true;
-        }
-        if (opts.styles && message.displayNameStyles) {
-            patch.displayNameStyles = undefined;
-            changed = true;
-        }
-        return changed ? Object.assign({}, message, patch) : null;
     }
     function hideCosmeticsMessageRow(message) {
         const next = stripRowCosmetics(message, {
             decorations: settings.hideCosmeticsDecorations,
             tags: settings.hideCosmeticsTags,
-            styles: settings.hideCosmeticsNameplates || settings.hideCosmeticsEffects
+            styles: !!settings.hideCosmeticsDisplayNameFonts
         });
         if (!next) return message;
         patchHit("hideCosmetics");
@@ -25451,7 +25766,7 @@
         const ui = reviewUI(), clip = ui.clipboard || RN.Clipboard;
         if (!url) { reviewToast(ui, "No image available", bcIcon(7342, "CircleXIcon")); return; }
         patchHit("saveMediaAssets");
-        try { if (clip && clip.setString) clip.setString(url); } catch (_) { void _; }
+        try { if (clip && clip.setString) clip.setString(url); } catch (e) { dlog("W", "saveMedia", "clipboard: " + dlogText(e)); }
         haptic("IMPACT_LIGHT");
         reviewToast(ui, label, bcIcon(7583, "CircleCheckIcon"));
     }
@@ -26827,7 +27142,7 @@
         const walked = revealMaskedLinksWalk(message.content, state);
         if (state.hits > 0 && walked !== message.content) {
             patchHit("revealMaskedLinks");
-            return Object.assign({}, message, {content:walked});
+            return cloneRecord(message, {content:walked});
         }
         const raw = source && typeof source.content === "string" ? source.content : "";
         if (raw.indexOf("](") < 0) return message;
@@ -26843,7 +27158,7 @@
         patchHit("revealMaskedLinks");
         const suffix = " (\u2197 " + hints.join(", ") + ")";
         const content = message.content.concat([{type:"text", content:suffix}]);
-        return Object.assign({}, message, {content});
+        return cloneRecord(message, {content});
     }
 
     // 28. Confirm Before Reacting (confirmReactions): guards ReactionActionCreators.addReaction (#8318).
@@ -27012,7 +27327,7 @@
                 const url = "https://discord.gg/" + code;
                 setLastUrl(url);
                 const clip = ui.clipboard || RN.Clipboard;
-                try { if (clip && clip.setString) clip.setString(url); } catch (_) { void _; }
+                try { if (clip && clip.setString) clip.setString(url); } catch (e) { dlog("W", "saveMedia", "clipboard: " + dlogText(e)); }
                 haptic("IMPACT_LIGHT");
                 reviewToast(ui, "Friend invite link copied", bcIcon(7583, "CircleCheckIcon"));
             }, () => {
@@ -27212,7 +27527,7 @@
         if (!shown || shown.indexOf("(@" + handle + ")") >= 0) return message;
         if (!settings.showMeYourNameSame && shown.toLowerCase() === handle.toLowerCase()) return message;
         patchHit("showMeYourName");
-        return Object.assign({}, message, {username:shown + " (@" + handle + ")"});
+        return cloneRecord(message, {username:shown + " (@" + handle + ")"});
     }
     function ShowMeYourNameSettings() {
         useSettings("showMeYourName");
@@ -27628,7 +27943,7 @@
     // profile buttons (#14350), party size, elapsed/countdown timers, custom Stream URL & App ID, saved profiles,
     // and live Activity Sharing visibility checks (#4831 ShowCurrentGame & StatusSetting).
     const CUSTOM_RPC_APP_ID = "1054951789318909972";
-    const customRPCState = {disp:null, subscribed:false, startedAt:Date.now(), active:false, timer:null, assets:new Map(), inflight:new Set(), errors:new Map()};
+    const customRPCState = {disp:null, subscribed:false, startedAt:Date.now(), active:false, clearedOnIdle:false, timer:null, assets:new Map(), inflight:new Set(), errors:new Map()};
     const CUSTOM_RPC_PRESETS = [
         ["gaming", "Gaming", 0, "Bettercord Mobile", "Exploring custom patches", "In Discord"],
         ["listening", "Listening", 2, "Lo-Fi Beats", "Chill study mix", "On Android"],
@@ -27952,9 +28267,14 @@
         if (!d || typeof d.dispatch !== "function") return;
         try {
             if (!enabled("customRPC") || !customRPCConditionOk() || customRPCHasRealActivity()) {
-                if (customRPCState.active) {
+                if (customRPCState.active || !customRPCState.clearedOnIdle) {
                     customRPCState.active = false;
+                    customRPCState.clearedOnIdle = true;
                     d.dispatch({type:"LOCAL_ACTIVITY_UPDATE", socketId:"bettercord-rpc", pid:99123, activity:null});
+                    if (!enabled("badges")) {
+                        try { d.dispatch({type:"LOCAL_ACTIVITY_UPDATE", socketId:"bettercord-badges", pid:99123, activity:null}); } catch (_) { void _; }
+                    }
+                    dlog("I", "customRPC", "cleared idle activity");
                 }
                 return;
             }
@@ -28011,6 +28331,7 @@
             const pMax = Math.floor(Number(settings.customRPCPartyMax) || 0);
             if (pCur > 0 && pMax >= pCur) activity.party = {id:"bettercord-party", size:[pCur, pMax]};
             customRPCState.active = true;
+            customRPCState.clearedOnIdle = false;
             d.dispatch({type:"LOCAL_ACTIVITY_UPDATE", socketId:"bettercord-rpc", pid:99123, activity});
             patchHit("customRPC");
         } catch (e) { dlog("W", "customRPC", e); }
@@ -28275,12 +28596,12 @@
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                         el(RN.View, {style:{width:8, height:8, borderRadius:4, backgroundColor:!condOk ? "#f23f43" : rpcType === 1 ? "#9146ff" : on ? "#23a55a" : "#747f8d"}}),
-                        el(RN.Text, {style:{color:"#b5bac1", fontSize:11, fontWeight:"700", textTransform:"uppercase"}}, customRPCTypeTitle(rpcType))),
+                        el(RN.Text, {style:{color:"#b5bac1", fontSize:12, fontWeight:"700", textTransform:"uppercase"}}, customRPCTypeTitle(rpcType))),
                     el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                         condRuleOn || !condOk ? el(RN.View, {style:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:condOk ? "rgba(35,165,90,0.22)" : "rgba(242,63,67,0.2)"}},
-                            el(RN.Text, {style:{color:condOk ? "#45d483" : "#f57376", fontSize:10, fontWeight:"700"}}, condOk ? tr("Rule active") : tr("Paused by rule"))) : null,
+                            el(RN.Text, {style:{color:condOk ? "#45d483" : "#f57376", fontSize:12, fontWeight:"700"}}, condOk ? tr("Rule active") : tr("Paused by rule"))) : null,
                         hasUnsaved ? el(RN.View, {style:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#f0b23229"}},
-                            el(RN.Text, {style:{color:"#f0b232", fontSize:10, fontWeight:"700"}}, tr("Unsaved edits"))) : null)),
+                            el(RN.Text, {style:{color:"#f0b232", fontSize:12, fontWeight:"700"}}, tr("Unsaved edits"))) : null)),
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:12}},
                     el(RN.View, {style:{width:64, height:64, position:"relative", alignItems:"center", justifyContent:"center"}},
                         lPreviewUri
@@ -28292,7 +28613,7 @@
                         el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:15, fontWeight:"700"}}, effName),
                         effDetails ? el(RN.Text, {numberOfLines:1, style:{color:"#dbdee1", fontSize:13}}, effDetails) : null,
                         (effState || partyText) ? el(RN.Text, {numberOfLines:1, style:{color:"#b5bac1", fontSize:12}}, effState + partyText) : null,
-                        timerPreview ? el(RN.Text, {numberOfLines:1, style:{color:rpcType === 1 ? "#c9cdfb" : "#23a55a", fontSize:11, fontWeight:"600"}}, timerPreview) : null)),
+                        timerPreview ? el(RN.Text, {numberOfLines:1, style:{color:rpcType === 1 ? "#c9cdfb" : "#23a55a", fontSize:12, fontWeight:"600"}}, timerPreview) : null)),
                 effBtns.length ? el(RN.View, {style:{flexDirection:"row", gap:8}},
                     effBtns.map((lbl, idx) => el(RN.View, {key:"pbtn-" + idx, style:{flex:1, paddingVertical:6, paddingHorizontal:10, borderRadius:8, backgroundColor:"#2b2d31", alignItems:"center"}},
                         el(RN.Text, {numberOfLines:1, style:{color:"#f2f3f5", fontSize:12, fontWeight:"600"}}, lbl)))) : null),
@@ -28325,9 +28646,9 @@
                             el(RN.Pressable || RN.TouchableOpacity || RN.View, {key:tok, accessibilityRole:"button",
                                 onPress:() => { haptic("SELECTION"); setDetailsDraft(prev => prev ? (prev + " " + tok) : tok); },
                                 style:{paddingHorizontal:9, paddingVertical:4, borderRadius:10, backgroundColor:"#2b2d31", borderWidth:1, borderColor:"rgba(255,255,255,0.1)"}},
-                                el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"600"}}, tok)))),
+                                el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"600"}}, tok)))),
                     Number(settings.customRPCType) === 1 ? renderInput("rpc-stream", streamUrlDraft, setStreamUrlDraft, tr("Twitch or YouTube URL (optional)"), 512) : null,
-                    badStreamUrl ? el(RN.Text, {style:{fontSize:11, color:"#f0b232"}}, tr("Streaming badges require a twitch.tv or youtube.com URL; defaulting to twitch.tv if left invalid.")) : null) : null) : null,
+                    badStreamUrl ? el(RN.Text, {style:{fontSize:12, color:"#f0b232"}}, tr("Streaming badges require a twitch.tv or youtube.com URL; defaulting to twitch.tv if left invalid.")) : null) : null) : null,
             rpcTab === "media" ? el(Group, {key:"images", title:tr("Images (Gallery picker, https:// URL, or mp: key)")},
                 Row ? el(Row, {key:"rpc-pick-l", label:tr("Pick Large image from device"),
                     subLabel:tr("Choose any PNG, JPG, WebP, or GIF from your gallery."), icon:rowIcon(7211, "ImageIcon"),
@@ -28410,10 +28731,10 @@
                 (ui.TextInput || RN.TextInput) ? el(RN.View, {key:"btn-in", style:{paddingHorizontal:14, paddingVertical:10, gap:8}},
                     renderInput("rpc-b1l", b1LabelDraft, setB1LabelDraft, tr("Button 1 label (max 32 chars)"), 32),
                     renderInput("rpc-b1u", b1UrlDraft, setB1UrlDraft, tr("Button 1 https:// link"), 512),
-                    btn1BadUrl ? el(RN.Text, {style:{fontSize:11, color:"#f23f43"}}, tr("Button 1 needs an https:// link to appear on your profile.")) : null,
+                    btn1BadUrl ? el(RN.Text, {style:{fontSize:12, color:"#f23f43"}}, tr("Button 1 needs an https:// link to appear on your profile.")) : null,
                     renderInput("rpc-b2l", b2LabelDraft, setB2LabelDraft, tr("Button 2 label (optional)"), 32),
                     renderInput("rpc-b2u", b2UrlDraft, setB2UrlDraft, tr("Button 2 https:// link (optional)"), 512),
-                    btn2BadUrl ? el(RN.Text, {style:{fontSize:11, color:"#f23f43"}}, tr("Button 2 needs an https:// link to appear on your profile.")) : null) : null) : null,
+                    btn2BadUrl ? el(RN.Text, {style:{fontSize:12, color:"#f23f43"}}, tr("Button 2 needs an https:// link to appear on your profile.")) : null) : null) : null,
             rpcTab === "buttons" ? el(Group, {key:"party", title:tr("Party size & custom Application ID")},
                 (ui.TextInput || RN.TextInput) ? el(RN.View, {key:"pty-in", style:{paddingHorizontal:14, paddingVertical:10, gap:8}},
                     renderInput("rpc-pcur", partyCurDraft, setPartyCurDraft, tr("Party current size (e.g. 1, leave blank for none)"), 4),
@@ -28569,7 +28890,7 @@
         if (expanded === message.content) return orig.apply(self, args);
         patchHit("textMacros");
         const next = Array.from(args);
-        next[1] = Object.assign({}, message, {content:expanded});
+        next[1] = cloneRecord(message, {content:expanded});
         return orig.apply(self, next);
     }
     function TextMacrosSettings() {
@@ -29131,12 +29452,12 @@
         patchHit("translateOutgoing");
         return translateOutgoingFetch(body, lang).then(translated => {
             const next = Array.from(args);
-            next[1] = Object.assign({}, message, {content:translated});
+            next[1] = cloneRecord(message, {content:translated});
             return orig.apply(self, next);
         }, () => {
             reviewToast(reviewUI(), "Translation offline — sent original", bcIcon(8000, "WarningIcon"));
             const next = Array.from(args);
-            next[1] = Object.assign({}, message, {content:body});
+            next[1] = cloneRecord(message, {content:body});
             return orig.apply(self, next);
         });
     }
@@ -29261,7 +29582,7 @@
         const badge = settings.noteIndicatorsPreview ? " [\uD83D\uDCDD " + (note.length > 18 ? note.slice(0, 17) + "\u2026" : note) + "]" : " [\uD83D\uDCDD]";
         if (message.username.indexOf("[\uD83D\uDCDD") >= 0) return message;
         patchHit("noteIndicators");
-        return Object.assign({}, message, {username:message.username + badge});
+        return cloneRecord(message, {username:message.username + badge});
     }
     function noteIndicatorsSheet(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0], message = props && props.message;
@@ -29542,7 +29863,7 @@
         const fg = over ? "#ff7376" : warn ? "#f0b232" : "#b5bac1";
         patchHit("charCounter");
         return el(RN.View, {pointerEvents:"none", style:{position:"absolute", right:enabled("expandBar") ? 38 : 10, bottom:4, paddingHorizontal:6, paddingVertical:1, borderRadius:8, backgroundColor:bg}},
-            el(RN.Text, {numberOfLines:1, style:{color:fg, fontSize:10, fontWeight:"700"}}, len + " / " + limit));
+            el(RN.Text, {numberOfLines:1, style:{color:fg, fontSize:12, fontWeight:"700"}}, len + " / " + limit));
     }
     function charCounterPill(orig, self, args) {
         const tree = orig.apply(self, args);
@@ -29864,17 +30185,17 @@
                     el(RN.View, {style:{width:10, height:10, borderRadius:5, backgroundColor:acc[0]}}),
                     el(RN.Text, {style:{color:pal.header, fontWeight:"700", fontSize:14}}, pal.name)),
                 el(RN.View, {style:{paddingHorizontal:8, paddingVertical:3, borderRadius:999, backgroundColor:acc[0]}},
-                    el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:11}}, props.on ? tr("Active") : tr("Preview")))),
+                    el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:12}}, props.on ? tr("Active") : tr("Preview")))),
             el(RN.View, {style:{padding:12, gap:8}},
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:8}},
                     el(RN.View, {style:{width:26, height:26, borderRadius:13, backgroundColor:acc[0], alignItems:"center", justifyContent:"center"}},
-                        el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:11}}, "A")),
+                        el(RN.Text, {style:{color:accentFg, fontWeight:"700", fontSize:12}}, "A")),
                     el(RN.View, {style:{flex:1}},
                         el(RN.Text, {style:{color:pal.header, fontWeight:"600", fontSize:13}}, "Alex"),
                         el(RN.Text, {style:{color:pal.text, fontSize:12}}, tr("Zero external URLs, instant offline theme.")))),
                 el(RN.View, {style:{backgroundColor:pal.input, borderRadius:10, paddingHorizontal:10, paddingVertical:7, flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                     el(RN.Text, {style:{color:pal.muted, fontSize:12}}, tr("Message #general")),
-                    el(RN.Text, {style:{color:acc[2], fontWeight:"700", fontSize:11}}, pal.bg))));
+                    el(RN.Text, {style:{color:acc[2], fontWeight:"700", fontSize:12}}, pal.bg))));
     }
     function AmoledPresetSettings() {
         useSettings("amoledPreset");
@@ -31125,7 +31446,7 @@
                 el(RN.View, {style:{paddingHorizontal:12, paddingVertical:8, gap:8}},
                     editIdx >= 0 ? el(Press, {onPress:() => { setEditIdx(-1); setNewTitle(""); setNewBody(""); },
                         style:{alignSelf:"flex-start", paddingHorizontal:10, paddingVertical:4, borderRadius:10, backgroundColor:"rgba(242,63,67,0.16)"}},
-                        el(RN.Text, {style:{color:"#f23f43", fontSize:11, fontWeight:"700"}}, tr("Cancel edit"))) : null,
+                        el(RN.Text, {style:{color:"#f23f43", fontSize:12, fontWeight:"700"}}, tr("Cancel edit"))) : null,
                     ui.TextInput ? el(ui.TextInput, {value:newTitle, onChange:v => setNewTitle(String(v || "")), label:tr("Short title"), placeholder:"OMW", editable:on, isDisabled:!on}) : null,
                     inputWithButton(ui, "qr-add-body", {value:newBody, label:tr("Reply message"), placeholder:"On my way!", editable:on, isDisabled:!on},
                         v => setNewBody(String(v || "")), tr(editIdx >= 0 ? "Save" : "Add"), saveQuickSnippet, !on))),
@@ -31803,8 +32124,8 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, "#general \u00b7 " + fmt),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:8, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
-            el(RN.Text, {style:[s.muted, {fontFamily:"monospace", fontSize:11}]},
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
+            el(RN.Text, {style:[s.muted, {fontFamily:"monospace", fontSize:12}]},
                 fmt === "HTML" ? "<div class=\"msg\">Alex: GG tonight!</div>" : "[2026-12-02 19:40] Alex: GG tonight!"));
     }
     function ChatExportSettings() {
@@ -31859,26 +32180,45 @@
     }
 
     // 80. Clean Username Display (cleanUsernames): strips clan tags and decorative flair in chat & profiles.
+    const cleanUsernamesErrAt = new Map();
+    function cleanUsernamesLogErr(key, err) {
+        try {
+            const now = Date.now(), prev = cleanUsernamesErrAt.get(key) || 0;
+            if (now - prev < 30000) return;
+            cleanUsernamesErrAt.set(key, now);
+            if (cleanUsernamesErrAt.size > 20) cleanUsernamesErrAt.clear();
+            dlog("E", "cleanUsernames", key + ": " + dlogText(err));
+        } catch (_) { void _; }
+    }
     function cleanUsernamesRow(message) {
-        const next = stripRowCosmetics(message, {
-            decorations: false,
-            tags: settings.cleanUsernamesTags,
-            styles: settings.cleanUsernamesFlair
-        });
-        if (!next) return message;
-        patchHit("cleanUsernames");
-        return next;
+        if (!message || typeof message !== "object") return message;
+        try {
+            const next = stripRowCosmetics(message, {
+                decorations: false,
+                tags: !!settings.cleanUsernamesTags,
+                styles: !!settings.cleanUsernamesFlair
+            });
+            if (!next) return message;
+            patchHit("cleanUsernames");
+            return next;
+        } catch (e) {
+            cleanUsernamesLogErr("row", e);
+            return message;
+        }
     }
     function cleanUsernamesPrimaryInfo(orig, self, args) {
+        if (typeof orig !== "function") return null;
         const tree = orig.apply(self, args);
         const stripTags = !!settings.cleanUsernamesTags, stripFlair = !!settings.cleanUsernamesFlair;
-        if (!enabled("cleanUsernames") || (!stripTags && !stripFlair) || !React || !tree) return tree;
+        if (!enabled("cleanUsernames") || (!stripTags && !stripFlair) || !React || typeof React.cloneElement !== "function" || !tree) return tree;
         patchHit("cleanUsernames");
+        const isEl = typeof React.isValidElement === "function" ? React.isValidElement : null;
         const strip = node => {
             if (!node || typeof node !== "object") return node;
             if (Array.isArray(node)) return node.map(strip);
+            if (isEl && !isEl(node)) return node;
             const p = node.props;
-            if (p) {
+            if (p && typeof p === "object") {
                 let patch = null;
                 if (stripTags && (p.clanTag || p.primaryGuild || p.guildTag || p.tag)) {
                     patch = Object.assign(patch || {}, {clanTag:null, primaryGuild:null, guildTag:null, tag:null});
@@ -31894,7 +32234,12 @@
             }
             return node;
         };
-        return strip(tree);
+        try {
+            return strip(tree);
+        } catch (e) {
+            cleanUsernamesLogErr("primaryInfo", e);
+            return tree;
+        }
     }
     function CleanUsernamesPreview(props) {
         useSettings("cleanUsernames");
@@ -31904,7 +32249,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, "Alex"),
                 !clean ? el(RN.View, {style:{backgroundColor:"#5865f233", paddingHorizontal:6, paddingVertical:2, borderRadius:4}},
-                    el(RN.Text, {style:{color:"#949cf7", fontSize:10, fontWeight:"700"}}, "CLAN")) : null,
+                    el(RN.Text, {style:{color:"#949cf7", fontSize:12, fontWeight:"700"}}, "CLAN")) : null,
                 el(RN.Text, {style:s.muted}, tr("Today at 7:42 PM"))),
             el(RN.Text, {style:s.text}, clean ? tr("No noisy clan tags or decorative flair.") : tr("Showing server clan tag beside username.")));
     }
@@ -32268,7 +32613,7 @@
                 presets.map(p => el(Press, {
                     key:"np-" + p, onPress:() => setDraft(p),
                     style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:draft === p ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.06)", borderWidth:1, borderColor:draft === p ? "#5865F2" : "rgba(255,255,255,0.12)"}
-                }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, p)))),
+                }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, p)))),
             el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {disabled:!draft.trim(), onPress:() => commit(draft),
                     style:{flex:1, alignItems:"center", paddingVertical:10, borderRadius:10, backgroundColor:"#5865F2", opacity:draft.trim() ? 1 : 0.45}},
@@ -32307,7 +32652,7 @@
         const nextName = (message.username.charCodeAt(0) === 64 ? "@" : "") + nick;
         if (message.username === nextName) return message;
         patchHit("localNicknames");
-        return Object.assign({}, message, {username:nextName});
+        return cloneRecord(message, {username:nextName});
     }
     function userTimezonesRow(message, raw) {
         if (!message || typeof message.username !== "string") return message;
@@ -32321,7 +32666,7 @@
         const shown = message.username.trim();
         if (!shown || shown.indexOf(suffix) >= 0) return message;
         patchHit("userTimezones");
-        return Object.assign({}, message, {username:shown + suffix});
+        return cloneRecord(message, {username:shown + suffix});
     }
     function localNicknamesMsgSheet(orig, self, args) {
         const tree = orig.apply(self, args), props = args[0], author = props && props.message && props.message.author;
@@ -32616,7 +32961,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, tr("Reminder due in 15m")),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:8, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
             el(RN.Text, {style:s.text}, tr("Hold any message -> Remind me... -> Jump back later.")));
     }
     function MessageRemindersSettings() {
@@ -32667,7 +33012,7 @@
             el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:[s.name, {fontSize:14}]}, tag),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:8, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Ready") : tr("Preview")))),
             el(RN.Text, {style:s.text}, tr("Renders as local time for every reader automatically.")));
     }
     function TimestampBuilderSettings() {
@@ -33011,7 +33356,7 @@
             el(RN.View, {style:{paddingHorizontal:12, paddingVertical:8, backgroundColor:"rgba(14,15,18,0.68)", flexDirection:"row", alignItems:"center", justifyContent:"space-between"}},
                 el(RN.Text, {style:{color:"#ffffff", fontWeight:"700", fontSize:13}}, uri ? "#general" : tr("No wallpaper selected")),
                 el(RN.View, {style:[k.pill, {paddingHorizontal:9, paddingVertical:3, borderRadius:999}]},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:11, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"700"}}, props.on ? tr("Active") : tr("Preview")))),
             el(RN.View, {style:{margin:10, paddingHorizontal:10, paddingVertical:8, borderRadius:12, backgroundColor:"rgba(14,15,18,0.72)", flexDirection:"row", alignItems:"center", gap:10}},
                 el(RN.View, {style:[k.pill, {width:30, height:30, borderRadius:15, alignItems:"center", justifyContent:"center", flexShrink:0}]},
                     el(RN.Text, {style:{color:"#ffffff", fontWeight:"700", fontSize:12}}, "A")),
@@ -33777,7 +34122,7 @@
             let nextContent = message.content;
             for (let i = 0; i < matches.length; i++) nextContent = nextContent.replace(matches[i].full, shortUrls[i]);
             const nextArgs = Array.from(args);
-            nextArgs[1] = Object.assign({}, message, {content:nextContent});
+            nextArgs[1] = cloneRecord(message, {content:nextContent});
             return orig.apply(self, nextArgs);
         }).catch(() => orig.apply(self, args));
     }
@@ -34384,7 +34729,7 @@
                 backgroundColor:active ? "rgba(88,101,242,0.28)" : "#2b2d31",
                 borderWidth:1, borderColor:active ? "#5865f2" : "rgba(255,255,255,0.08)", marginRight:6}
         }, el(bcIcon(iconId, iconName), {size:"xs", color:active ? "#c9cdfb" : "#dbdee1"}),
-            el(RN.Text, {numberOfLines:1, style:{color:active ? "#ffffff" : "#dbdee1", fontSize:11, fontWeight:"600"}}, label));
+            el(RN.Text, {numberOfLines:1, style:{color:active ? "#ffffff" : "#dbdee1", fontSize:12, fontWeight:"600"}}, label));
         if (collapsed) {
             return el(RN.View, {key:"bettercord-composer-collapsed", style:{flexDirection:"row", paddingHorizontal:10, paddingTop:4, paddingBottom:2}},
                 chip("expand", 17524, "SparklesIcon", tr("Quick Bar"), () => setCollapsed(false), false));
@@ -34649,7 +34994,7 @@
             const displayName = (user && (user.globalName || user.username)) || userId;
             const metaLine = (k, lbl) => el(RN.View, {key:k, style:{paddingHorizontal:8, paddingVertical:3, borderRadius:8, backgroundColor:"#2b2d31"}},
                 Text ? el(Text, {variant:"text-xs/medium", color:"text-normal"}, lbl) :
-                    el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl));
+                    el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl));
             const badges = [];
             if (created && settings.betterProfileShowAge !== false) badges.push(metaLine("created", tr("Created: {date}", {date:created})));
             if (friendSince && settings.betterProfileShowFriends !== false) badges.push(metaLine("friend", tr("Friends: {date}", {date:friendSince})));
@@ -34659,14 +35004,14 @@
                 badges.push(el(RN.Pressable || RN.View, {key:"tz", accessibilityRole:"button", onPress:() => promptTimezoneSheet(userId, displayName),
                     style:{paddingHorizontal:8, paddingVertical:3, borderRadius:8, backgroundColor:"#2b2d31"}},
                     Text ? el(Text, {variant:"text-xs/medium", color:"text-normal"}, tzBadgeLbl) :
-                        el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, tzBadgeLbl)));
+                        el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, tzBadgeLbl)));
             }
             const actBtn = (k, lbl, onPress) => el(RN.Pressable, {
                 key:k,
                 accessibilityRole:"button",
                 onPress,
                 style:{paddingHorizontal:10, paddingVertical:5, borderRadius:8, backgroundColor:"#5865f229"}
-            }, el(RN.Text, {style:{color:"#c9cdfb", fontSize:11, fontWeight:"700"}}, lbl));
+            }, el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"700"}}, lbl));
             const actions = settings.betterProfileShowActions === false ? [] : [
                 actBtn("copy-id", tr("Copy ID"), () => saveMediaCopyUrl(tr("Copied user ID"), userId)),
                 user && user.username ? actBtn("copy-user", tr("Copy Handle"), () => saveMediaCopyUrl(tr("Copied username"), "@" + user.username)) : null,
@@ -35113,7 +35458,7 @@
             chipWarnText:{color:"#f0b232", fontSize:12, fontWeight:"600"},
             chipErrText:{color:"#f57376", fontSize:12, fontWeight:"600"},
             betaPill:{paddingHorizontal:7, paddingVertical:2, borderRadius:8, backgroundColor:"#c59bff26"},
-            betaText:{color:"#c59bff", fontSize:11, fontWeight:"700"}
+            betaText:{color:"#c59bff", fontSize:12, fontWeight:"700"}
         };
         const s = useThemed("hub", c => ({
             hero:Object.assign({}, HUB_DARK.hero, {backgroundColor:c.CARD_BACKGROUND_DEFAULT || "#2b2d31"}),
@@ -36097,7 +36442,7 @@
             accessibilityRole:"button", accessibilityLabel:tr(forward ? "Skip forward" : "Skip back"), hitSlop:{top:8, bottom:8, left:8, right:8},
             style:{width:big ? 40 : 24, height:big ? 40 : 24, alignItems:"center", justifyContent:"center"}},
             el(RN.View, {style:forward ? null : {transform:[{scaleX:-1}]}}, el(Skip, {size:big ? "md" : "xs", color})),
-            big ? el(RN.Text, {style:{position:"absolute", color, fontSize:8, fontWeight:"800"}}, String(skip)) : null);
+            big ? el(RN.Text, {style:{position:"absolute", color, fontSize:12, fontWeight:"800"}}, String(skip)) : null);
         const playButton = (key, big, live) => el(Press, {key, onPress:toggle, disabled:!live, accessibilityRole:"button", accessibilityLabel:tr(playing ? "Pause" : "Play"),
             hitSlop:{top:8, bottom:8, left:8, right:8}, style:big ? [k.brand, {width:52, height:52, borderRadius:26, alignItems:"center", justifyContent:"center"}] : null},
             el(playing ? Pause : Play, {size:big ? "md" : "sm", color:"#ffffff"}));
@@ -36116,8 +36461,8 @@
                     el(RN.View, {style:{height:4, borderRadius:2, backgroundColor:"#80848e55", overflow:"hidden"}},
                         el(RN.View, {style:[k.brand, {height:4, width}]})),
                     el(RN.View, {style:{flexDirection:"row", justifyContent:"space-between"}},
-                        el(RN.Text, {style:[s.muted, {fontSize:11}]}, clockText(state.at)),
-                        el(RN.Text, {style:[s.muted, {fontSize:11}]}, clockText(MEDIA_PREVIEW_MS)))),
+                        el(RN.Text, {style:[s.muted, {fontSize:12}]}, clockText(state.at)),
+                        el(RN.Text, {style:[s.muted, {fontSize:12}]}, clockText(MEDIA_PREVIEW_MS)))),
                 el(RN.View, {style:{flexDirection:"row", alignItems:"center", justifyContent:"center", gap:28}},
                     skipButton("back", false, true, k.icon.color, audio), playButton("play", true, audio), skipButton("forward", true, true, k.icon.color, audio))));
         const APP_COLORS = ["#57f287", "#fee75c", "#5865f2", "#eb459e", "#ed4245", "#00a8fc", "#f0b232", "#9b84ee"];
@@ -38244,9 +38589,9 @@
                         scrollable:true
                     }, el(RN.View, {style:{paddingHorizontal:16, paddingBottom:20, gap:10}},
                         pkt.identity ? el(RN.View, {style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:6, borderRadius:10, backgroundColor:"rgba(88,101,242,0.18)", borderWidth:1, borderColor:"rgba(88,101,242,0.45)"}},
-                            el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#5865F2"}}, "BETA"),
+                            el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#5865F2"}}, "BETA"),
                             el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:12, fontWeight:"700", flex:1}}, pkt.identity.badgeText)) : null,
-                        el(RN.Text, {style:{color:"#949ba4", fontSize:11}}, tr("Offline preview of the exact speaker-tagged context your AI engine sees.")),
+                        el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, tr("Offline preview of the exact speaker-tagged context your AI engine sees.")),
                         el(Scroll, {style:{maxHeight:300, borderRadius:12, backgroundColor:"rgba(255,255,255,0.04)", padding:12}},
                             el(RN.Text, {selectable:true, style:{color:"#dbdee1", fontSize:12, lineHeight:18}}, bodyText)),
                         el(Press, {onPress:copyPkt, style:{alignItems:"center", paddingVertical:11, borderRadius:10, backgroundColor:"#5865F2"}},
@@ -38681,7 +39026,7 @@
                 key:"rr-" + tk,
                 onPress:() => { hideReviewSheet(ui, "BettercordAiResult"); p.onToneReroll(tk); },
                 style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(255,255,255,0.06)", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}
-            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl)))) : null,
+            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl)))) : null,
             el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {onPress:copyEdited, style:{flex:1, alignItems:"center", paddingVertical:11, borderRadius:10, backgroundColor:"#5865F2"}},
                     el(RN.Text, {style:{color:"#fff", fontWeight:"700", fontSize:13}}, tr("Copy"))),
@@ -38783,9 +39128,9 @@
         }, el(RN.View, {style:{paddingHorizontal:16, paddingBottom:20, gap:10}},
             idInfo ? el(Press, {onPress:() => openAiContextPreviewSheet(chId, null),
                 style:{flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:10, paddingVertical:6, borderRadius:10, backgroundColor:"rgba(88,101,242,0.16)", borderWidth:1, borderColor:"rgba(88,101,242,0.4)"}},
-                el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#8045dd"}}, "BETA"),
-                el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:11, fontWeight:"700", flex:1}}, idInfo.badgeText),
-                curDraftLen > 0 && settings.aiReplyIncludeDraft !== false ? el(RN.Text, {style:{color:"#45d483", fontSize:10, fontWeight:"700"}}, tr("+{n} draft", {n:curDraftLen})) : null) : null,
+                el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"800", paddingHorizontal:5, paddingVertical:1, borderRadius:4, backgroundColor:"#8045dd"}}, "BETA"),
+                el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:12, fontWeight:"700", flex:1}}, idInfo.badgeText),
+                curDraftLen > 0 && settings.aiReplyIncludeDraft !== false ? el(RN.Text, {style:{color:"#45d483", fontSize:12, fontWeight:"700"}}, tr("+{n} draft", {n:curDraftLen})) : null) : null,
             chId ? el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {onPress:() => setMode("draft"), style:{flex:1, alignItems:"center", paddingVertical:7, borderRadius:10, backgroundColor:mode === "draft" ? "#5865F2" : "rgba(255,255,255,0.06)"}},
                     el(RN.Text, {style:{color:"#fff", fontSize:12, fontWeight:"700"}}, tr("Draft as ME"))),
@@ -38795,20 +39140,20 @@
                 [["natural", tr("Natural")], ["casual", tr("Casual")], ["concise", tr("Concise")], ["funny", tr("Funny")]].map(([tv, tl]) => el(Press, {
                     key:"ptone-" + tv, onPress:() => setTone(tv),
                     style:{paddingHorizontal:10, paddingVertical:4, borderRadius:10, backgroundColor:tone === tv ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.05)", borderWidth:1, borderColor:tone === tv ? "#5865F2" : "rgba(255,255,255,0.1)"}
-                }, el(RN.Text, {style:{color:tone === tv ? "#ffffff" : "#b5bac1", fontSize:11, fontWeight:"700"}}, tl)))) : null,
+                }, el(RN.Text, {style:{color:tone === tv ? "#ffffff" : "#b5bac1", fontSize:12, fontWeight:"700"}}, tl)))) : null,
             el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:6}}, presets.map((lbl, idx) => el(Press, {
                 key:"ap-" + mode + "-" + idx,
                 onPress:() => { setPromptTxt(lbl); runAsk(lbl); },
                 style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(255,255,255,0.06)", borderWidth:1, borderColor:"rgba(255,255,255,0.12)"}
-            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl)))),
+            }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl)))),
             chId ? el(RN.View, {style:{flexDirection:"row", flexWrap:"wrap", gap:8, alignItems:"center"}},
                 el(Press, {onPress:() => setIncludeChat(v => !v),
                     style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:includeChat ? "rgba(88,101,242,0.25)" : "rgba(255,255,255,0.05)", borderWidth:1, borderColor:includeChat ? "#5865F2" : "rgba(255,255,255,0.12)"}},
-                    el(RN.Text, {style:{color:includeChat ? "#c9cdfb" : "#949ba4", fontSize:11, fontWeight:"700"}},
+                    el(RN.Text, {style:{color:includeChat ? "#c9cdfb" : "#949ba4", fontSize:12, fontWeight:"700"}},
                         includeChat ? tr("Include recent chat: ON") : tr("Include recent chat: OFF"))),
                 el(Press, {onPress:() => { hideReviewSheet(ui, "BettercordAiPrompt"); aiReplySuggest3(chId, null); },
                     style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(35,165,90,0.18)", borderWidth:1, borderColor:"#23a55a"}},
-                    el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, tr("Suggest 3 Replies")))) : null,
+                    el(RN.Text, {style:{color:"#45d483", fontSize:12, fontWeight:"700"}}, tr("Suggest 3 Replies")))) : null,
             ui.TextInput ? el(ui.TextInput, {value:promptTxt, onChange:t => setPromptTxt(String(t || "")), multiline:true, placeholder:tr("Ask a question, draft a reply, or transform text...")}) :
                 el(RN.TextInput, {value:promptTxt, onChangeText:t => setPromptTxt(String(t || "")), multiline:true, placeholder:tr("Ask a question, draft a reply, or transform text..."), style:{color:"#f2f3f5", minHeight:64, fontSize:14}}),
             el(RN.View, {style:{flexDirection:"row", gap:8}},
@@ -38820,7 +39165,7 @@
                     el(RN.Text, {style:{color:"#f23f43", fontWeight:"700", fontSize:13}}, tr("Cancel"))) : null),
             err ? el(RN.Text, {style:{color:"#f23f43", fontSize:12, fontWeight:"600"}}, err) : null,
             ans ? el(Scroll, {style:{maxHeight:240, borderRadius:12, backgroundColor:"rgba(255,255,255,0.04)", padding:12}},
-                meta ? el(RN.Text, {style:{color:"#949ba4", fontSize:11, fontWeight:"600", marginBottom:6}}, meta) : null,
+                meta ? el(RN.Text, {style:{color:"#949ba4", fontSize:12, fontWeight:"600", marginBottom:6}}, meta) : null,
                 el(RN.Text, {selectable:true, style:{color:"#f2f3f5", fontSize:14, lineHeight:20}}, ans)) : null,
             ans ? el(RN.View, {style:{flexDirection:"row", gap:8}},
                 el(Press, {onPress:copyAns, style:{flex:1, alignItems:"center", paddingVertical:10, borderRadius:10, backgroundColor:"rgba(255,255,255,0.08)"}},
@@ -39277,7 +39622,7 @@
                             reviewToast(ui, tr("Switched to local {kind}", {kind:srv.kind}), bcIcon(7583, "CircleCheckIcon"));
                         },
                         style:{paddingHorizontal:10, paddingVertical:6, borderRadius:12, backgroundColor:"rgba(35,165,90,0.18)", borderWidth:1, borderColor:"#23a55a"}
-                    }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"700"}},
+                    }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"700"}},
                         srv.kind + " (" + srv.baseUrl.replace(/^https?:\/\//, "") + ")" + (srv.models && srv.models[0] ? " \u00b7 " + srv.models[0] : "")))))) : null),
             provider === "nano" ? null : el(Group, {key:"creds", title:provider === "local" ? tr("Local Server & Detected Models") : tr("API Key & Live Models ({prov})", {prov:provider})},
                 provider === "local" ? el(RN.View, {key:"local-box", style:{paddingHorizontal:12, paddingVertical:8, gap:8}},
@@ -39290,7 +39635,7 @@
                         [["Ollama :11434", "http://127.0.0.1:11434"], ["llama.cpp :8080", "http://127.0.0.1:8080"], ["PocketPal :8081", "http://127.0.0.1:8081"], ["LM Studio :1234", "http://127.0.0.1:1234"]].map(([lbl, u]) => el(Press, {
                             key:lbl, onPress:() => { setLocalDraft(u); setSetting("aiReplyLocalUrl", u); aiReplyFetchModels("local", {silent:true}); reviewToast(ui, lbl, bcIcon(7583, "CircleCheckIcon")); },
                             style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:settings.aiReplyLocalUrl === u ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.06)", borderWidth:1, borderColor:settings.aiReplyLocalUrl === u ? "#5865F2" : "rgba(255,255,255,0.1)"}
-                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, lbl))))) : null,
+                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, lbl))))) : null,
                 provider === "local" ? null : (Row ? el(Row, {key:"key-status", label:hasKey ? tr("API key saved for {prov}", {prov:provider}) : tr("No API key saved for {prov}", {prov:provider}),
                     subLabel:savedProvs.length ? tr("Saved providers: {list} (never backed up)", {list:savedProvs.join(", ")}) : tr("Stored separately per provider, outside backups and logs."),
                     icon:rowIcon(10138, "ShieldIcon")}) : null),
@@ -39314,11 +39659,11 @@
                         modelChoices.map(m => el(Press, {
                             key:m, onPress:() => { setModelDraft(m); setSetting("aiReplyModel", m); reviewToast(ui, m, bcIcon(7583, "CircleCheckIcon")); },
                             style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:settings.aiReplyModel === m ? "rgba(88,101,242,0.28)" : "rgba(255,255,255,0.06)", borderWidth:1, borderColor:settings.aiReplyModel === m ? "#5865F2" : "rgba(255,255,255,0.1)"}
-                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:11, fontWeight:"600"}}, m))),
+                        }, el(RN.Text, {style:{color:"#dbdee1", fontSize:12, fontWeight:"600"}}, m))),
                         el(Press, {disabled:!on || aiReplyState.fetchingModels, onPress:() => aiReplyFetchModels(provider),
                             style:{paddingHorizontal:10, paddingVertical:5, borderRadius:12, backgroundColor:"rgba(35,165,90,0.18)", borderWidth:1, borderColor:"#23a55a"}},
-                            el(RN.Text, {style:{color:"#45d483", fontSize:11, fontWeight:"700"}}, aiReplyState.fetchingModels ? tr("Detecting\u2026") : tr("Detect Models")))),
-                    !modelChoices.length ? el(RN.Text, {style:{color:"#949ba4", fontSize:11}}, tr("Models auto-detect from your key or local server. Tap Detect Models or enter any Model ID below.")) : null,
+                            el(RN.Text, {style:{color:"#45d483", fontSize:12, fontWeight:"700"}}, aiReplyState.fetchingModels ? tr("Detecting\u2026") : tr("Detect Models")))),
+                    !modelChoices.length ? el(RN.Text, {style:{color:"#949ba4", fontSize:12}}, tr("Models auto-detect from your key or local server. Tap Detect Models or enter any Model ID below.")) : null,
                     inputWithButton(ui, "ai-mod", {value:modelDraft, label:tr("Model ID"), placeholder:fetched[0] || tr("Auto-detected or type Model ID")}, t => setModelDraft(String(t || "")), tr("Set"), () => {
                         if (modelDraft.trim()) { setSetting("aiReplyModel", modelDraft.trim()); reviewToast(ui, tr("Model updated"), bcIcon(7583, "CircleCheckIcon")); }
                     }),
@@ -39331,7 +39676,7 @@
         const identityTabBody = [
             el(Group, {key:"beta-labs", title:tr("Beta Labs \u2014 Identity & Draft Context")},
                 el(RN.View, {key:"beta-pill-row", style:{paddingHorizontal:12, paddingTop:8, paddingBottom:4, flexDirection:"row", alignItems:"center", gap:8}},
-                    el(RN.Text, {style:{color:"#ffffff", fontSize:10, fontWeight:"800", paddingHorizontal:6, paddingVertical:2, borderRadius:5, backgroundColor:"#8045dd"}}, "BETA"),
+                    el(RN.Text, {style:{color:"#ffffff", fontSize:12, fontWeight:"800", paddingHorizontal:6, paddingVertical:2, borderRadius:5, backgroundColor:"#8045dd"}}, "BETA"),
                     el(RN.Text, {numberOfLines:1, style:{color:"#c9cdfb", fontSize:12, fontWeight:"600", flex:1}},
                         curIdentity ? curIdentity.badgeText : tr("Open any DM or channel to preview identity"))),
                 switchRow(Switch, "aiReplyBetaIdentity", "Speaker & identity awareness (Beta)", "Tags ME vs other speakers, resolves @mentions & server channels, and prevents self-reply confusion.", rowIcon(10138, "ShieldIcon")),
@@ -39340,7 +39685,7 @@
             el(Group, {key:"style-sec", title:tr("Personal Typing Style (Opt-In & Local)")},
                 switchRow(Switch, "aiReplyLearnStyle", "Learn my typing style (100% local)", "Scans your own recent cached messages locally (scrubbing links, mentions & IDs) so drafts sound like you.", rowIcon(17524, "SparklesIcon")),
                 settings.aiReplyLearnStyle ? el(RN.View, {key:"style-box", style:{paddingHorizontal:12, paddingBottom:10, gap:8}},
-                    el(RN.Text, {style:{color:"#949ba4", fontSize:11, lineHeight:16}},
+                    el(RN.Text, {style:{color:"#949ba4", fontSize:12, lineHeight:16}},
                         styleProf
                             ? tr("Learned from {n} messages \u00b7 ~{w} words avg \u00b7 {l}% lowercase \u00b7 {e}% emoji", {
                                 n:styleProf.analyzedCount || 0, w:styleProf.avgWords || 5, l:styleProf.lowerRatio || 0, e:styleProf.emojiRate || 0
@@ -39411,7 +39756,7 @@
             chMuted ? el(Group, {key:"unmute-cur"}, el(RN.View, {style:{padding:12, flexDirection:"row", alignItems:"center", justifyContent:"space-between", gap:8}},
                 el(RN.Text, {style:{color:"#f2a93b", fontSize:12, fontWeight:"700", flex:1}}, tr("AI quick bar is currently hidden in this chat.")),
                 el(Press, {onPress:() => aiReplyToggleMuteChannel(curCh), style:{paddingHorizontal:10, paddingVertical:6, borderRadius:8, backgroundColor:"rgba(242,169,59,0.2)"}},
-                    el(RN.Text, {style:{color:"#f2a93b", fontSize:11, fontWeight:"700"}}, tr("Show Here"))))) : null,
+                    el(RN.Text, {style:{color:"#f2a93b", fontSize:12, fontWeight:"700"}}, tr("Show Here"))))) : null,
             el(Group, {key:"quick-bar"},
                 el(RN.View, {key:"nano-actions", style:{flexDirection:"row", flexWrap:"wrap", gap:8, padding:12}},
                     el(Press, {onPress:() => aiReplyProbeDevice(true), disabled:aiReplyState.probing,
@@ -39428,11 +39773,11 @@
                         style:{paddingHorizontal:12, paddingVertical:8, borderRadius:10, backgroundColor:"rgba(88,101,242,0.25)", borderWidth:1, borderColor:"#5865F2", opacity:on ? 1 : 0.45}},
                         el(RN.Text, {style:{color:"#c9cdfb", fontSize:12, fontWeight:"700"}}, tr("Ask AI Anything")))),
                 (aiReplyState.lastError || aiReplyState.lastResult) ? el(RN.View, {key:"ai-diag-res", style:{paddingHorizontal:12, paddingBottom:10, gap:4}},
-                    aiReplyState.lastResult ? el(RN.Text, {numberOfLines:2, style:{color:"#45d483", fontSize:11, fontWeight:"600"}}, tr("Last AI reply: {msg}", {msg:aiReplyState.lastResult})) : null,
+                    aiReplyState.lastResult ? el(RN.Text, {numberOfLines:2, style:{color:"#45d483", fontSize:12, fontWeight:"600"}}, tr("Last AI reply: {msg}", {msg:aiReplyState.lastResult})) : null,
                     aiReplyState.lastError ? el(Press, {onPress:() => {
                         try { const clip = ui.clipboard || (RN && RN.Clipboard); if (clip && typeof clip.setString === "function") clip.setString(aiReplyState.lastError); } catch (_) { void _; }
                         reviewToast(ui, tr("Copied error details"), bcIcon(5801, "CopyIcon"));
-                    }}, el(RN.Text, {numberOfLines:3, style:{color:"#f23f43", fontSize:11, fontWeight:"600"}}, tr("Last error (tap to copy): {msg}", {msg:aiReplyState.lastError}))) : null) : null),
+                    }}, el(RN.Text, {numberOfLines:3, style:{color:"#f23f43", fontSize:12, fontWeight:"600"}}, tr("Last error (tap to copy): {msg}", {msg:aiReplyState.lastError}))) : null) : null),
             el(RN.View, {key:"ai-tab-wrap", style:{paddingHorizontal:12, paddingBottom:6}},
                 bettercordSegmented({key:"ai-tab-seg", value:aiTab, onChange:setAiTab,
                     items:[{value:"engine", label:tr("Engine & Models")}, {value:"identity", label:tr("Identity & Style")}, {value:"behavior", label:tr("Behavior")}]})),
@@ -40034,7 +40379,7 @@
             case 15461: return features.reviewDB ? hookComponent(exports, reviewGuild) : exports;
             case 7546: return features.systemEmoji && exports && exports.default ? replaceValue(exports, "default", propsComponent(exports.default, systemEmojiProps)) : exports;
             case 17453:
-                try { phoenixBridge.launchStateMod = exports; phoenixBridge.probe(); } catch (_) { void _; }
+                try { phoenixBridge.launchStateMod = exports; } catch (_) { void _; }
                 return exports;
             case 16092: {
                 const cfg = resolveSettingsConfig(exports);

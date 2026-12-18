@@ -50,6 +50,9 @@ private fun runtimeRevision(source: String): String =
     Regex("""const revision\s*=\s*["']([^"']+)["']""").find(source)?.groupValues?.get(1)
         ?: throw PatchException("Bettercord runtime revision missing")
 
+private fun runtimeLabBuild(source: String): String =
+    Regex("""const labBuild\s*=\s*["']([^"']+)["']""").find(source)?.groupValues?.get(1).orEmpty()
+
 // Reset per run: Manager can reuse a loaded bundle for multiple selections.
 private var pickerSelected = false
 private var voiceSelected = false
@@ -162,8 +165,10 @@ private val runtimeAssets = rawResourcePatch {
         assetFolder.mkdirs()
         java.io.File(assetFolder, "bootstrap.js").delete()
         val injected = HbcPrelude.inject(get("assets/index.android.bundle"), selected)
+        val labBuild = runtimeLabBuild(bootstrap)
+        val labJson = if (labBuild.isNotEmpty()) ",\"labBuild\":\"$labBuild\"" else ""
         get("assets/bettercord/injection.json", false).writeText(
-            "{\"revision\":\"${runtimeRevision(bootstrap)}\",\"prefixSize\":${injected.prefixSize}," +
+            "{\"revision\":\"${runtimeRevision(bootstrap)}\"$labJson,\"prefixSize\":${injected.prefixSize}," +
                 "\"originalCodeSize\":${injected.originalCodeSize},\"codeOffset\":${injected.codeOffset}}"
         )
     }
