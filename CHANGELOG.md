@@ -14,6 +14,7 @@
 ### 🔧 Improvements
 
 * **Discord - Pre-release Testing Note:** Most changes haven't been thoroughly tested on-device yet — clean boot, themes, and Quest Web Runner on one quest were confirmed on one device, while `#57`, `#50`, `#32`, Quest Web Runner across all quest types, and live Project Phoenix probing are not 100% confirmed across every device or case yet
+* **Discord - Known Issue (Vice City Theme):** The Vice City theme is currently not working in this beta and is tracked for investigation in a follow-up update
 * **Discord - CI, Docs & Contributor DX:** Added hard Metro CI guardrails, pinned Node via `.nvmrc`, refreshed `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `FUNDING.yml`, and issue templates, and added `paths-ignore` to `build.yml` for docs-only commits
 
 ## [0.0.14-beta.2](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.14-beta.1...v0.0.14-beta.2) (2026-12-17)
