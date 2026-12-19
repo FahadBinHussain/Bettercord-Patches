@@ -102,6 +102,7 @@
                 if (features.noDelete) ops.push(noDeleteSheet);
                 if (features.localEdit) ops.push(localEditSheet);
                 if (features.localBookmarks) ops.push(localBookmarksSheet);
+                if (features.readingAnchor) ops.push(readingAnchorMessageSheet);
                 if (features.partialCopy) ops.push(partialCopySheet);
                 if (features.textTransforms) ops.push(textTransformsSheet);
                 if (features.whoReacted) ops.push(whoReactedSheet);
@@ -567,6 +568,7 @@
                 if (features.voiceChannelStatus) ops.push(voiceStatusChannelMenu);
                 if (features.recentChannels) ops.push(recentChannelsChannelSheet);
                 if (features.favoriteChannels) ops.push(favoriteChannelsChannelSheet);
+                if (features.readingAnchor) ops.push(readingAnchorChannelSheet);
                 if (features.chatExport) ops.push(chatExportChannelSheet);
                 if (features.customWallpaper) ops.push(customWallpaperChannelSheet);
                 if (features.alwaysDeveloperMode) ops.push(devModeChannelSheet);

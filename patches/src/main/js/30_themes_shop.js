@@ -4647,6 +4647,164 @@
         ].filter(Boolean));
     }
 
+    // Local reading anchor: one resume-reading message per channel, stored in bettercord-settings.json.
+    const READING_ANCHOR_MAX = 150;
+    const readingAnchorMap = new Map();
+    function readingAnchorSanitize(list) {
+        const out = [];
+        if (!Array.isArray(list)) return out;
+        list.slice(-READING_ANCHOR_MAX).forEach(entry => {
+            if (!entry || typeof entry !== "object") return;
+            const ch = typeof entry.channelId === "string" && /^\d{17,20}$/.test(entry.channelId) ? entry.channelId : "";
+            const id = typeof entry.messageId === "string" && /^\d{17,20}$/.test(entry.messageId) ? entry.messageId : "";
+            if (!ch || !id || out.some(x => x.channelId === ch)) return;
+            out.push({
+                channelId:ch, messageId:id,
+                guildId:typeof entry.guildId === "string" && /^\d{17,20}$/.test(entry.guildId) ? entry.guildId : "@me",
+                channelName:typeof entry.channelName === "string" ? entry.channelName.slice(0, 80) : "",
+                guildName:typeof entry.guildName === "string" ? entry.guildName.slice(0, 80) : "",
+                author:typeof entry.author === "string" ? entry.author.slice(0, 80) : "",
+                content:typeof entry.content === "string" ? entry.content.slice(0, 240) : "",
+                savedAt:typeof entry.savedAt === "number" && Number.isFinite(entry.savedAt) ? entry.savedAt : Date.now()
+            });
+        });
+        return out;
+    }
+    function readingAnchorLoad(raw) {
+        readingAnchorMap.clear();
+        readingAnchorSanitize(raw).forEach(item => readingAnchorMap.set(item.channelId, item));
+    }
+    function readingAnchorData() { return Array.from(readingAnchorMap.values()); }
+    function readingAnchorSet(channelId, message, channelProp) {
+        let ch = channelProp || null;
+        if (!ch && channelStore && typeof channelStore.getChannel === "function") try { ch = channelStore.getChannel(channelId); } catch (_) { void _; }
+        const guildId = ch && ch.guild_id ? String(ch.guild_id) : "@me";
+        let guildName = "";
+        if (guildId !== "@me") {
+            try { const gs = inspectedExport(4972, "default"); const g = gs && typeof gs.getGuild === "function" ? gs.getGuild(guildId) : null; guildName = g && g.name ? String(g.name) : ""; } catch (_) { void _; }
+        }
+        const author = message.author && (message.author.globalName || message.author.username) || "";
+        const rawText = typeof message.content === "string" ? message.content.trim() : "";
+        const content = rawText || (Array.isArray(message.attachments) && message.attachments.length ? "[attachment]" : "[message]");
+        if (!readingAnchorMap.has(channelId) && readingAnchorMap.size >= READING_ANCHOR_MAX)
+            readingAnchorMap.delete(readingAnchorMap.keys().next().value);
+        readingAnchorMap.set(channelId, {
+            channelId, messageId:String(message.id), guildId,
+            channelName:ch && ch.name ? String(ch.name).slice(0, 80) : "",
+            guildName:guildName.slice(0, 80),
+            author:String(author).slice(0, 80),
+            content:content.slice(0, 240),
+            savedAt:Date.now()
+        });
+        save(); notify("readingAnchor"); patchHit("readingAnchor");
+    }
+    function readingAnchorClearOne(channelId) {
+        if (!readingAnchorMap.delete(channelId)) return;
+        save(); notify("readingAnchor");
+    }
+    function readingAnchorJump(entry) {
+        if (!entry || !entry.channelId || !entry.messageId) return false;
+        try {
+            const ui = reviewUI();
+            hideReviewSheet(ui, "BettercordReadingAnchorActions");
+            hideReviewSheet(ui, "ChannelLongPress-" + entry.channelId);
+            if (ui.sheets && typeof ui.sheets.hideActionSheet === "function") ui.sheets.hideActionSheet();
+        } catch (_) { void _; }
+        try {
+            const go = inspectedExport(1098, "transitionToGuild");
+            if (typeof go === "function") { go(entry.guildId || "@me", entry.channelId, entry.messageId); patchHit("readingAnchor"); return true; }
+            const navTo = inspectedExport(1098, "transitionTo");
+            if (typeof navTo === "function") {
+                navTo("/channels/" + (entry.guildId || "@me") + "/" + entry.channelId + "/" + entry.messageId);
+                patchHit("readingAnchor"); return true;
+            }
+        } catch (_) { void _; }
+        return false;
+    }
+    function readingAnchorMessageSheet(orig, self, args) {
+        const tree = orig.apply(self, args), props = args[0], message = props && props.message;
+        if (!enabled("readingAnchor") || !React || !tree || !message || !message.id) return tree;
+        const channelId = String(message.channel_id || message.channelId || props.channel && props.channel.id || "");
+        if (!/^\d{17,20}$/.test(channelId)) return tree;
+        patchHit("readingAnchor");
+        const cur = readingAnchorMap.get(channelId);
+        const isSame = !!(cur && cur.messageId === String(message.id));
+        return sheetAddRow(tree, props, "bettercord-reading-anchor", tr(isSame ? "Clear reading anchor" : "Set reading anchor"),
+            bcIcon(11557, "PinIcon"), () => {
+                if (isSame) {
+                    readingAnchorClearOne(channelId);
+                    reviewToast(reviewUI(), "Reading anchor cleared", bcIcon(5808, "TrashIcon"));
+                } else {
+                    readingAnchorSet(channelId, message, props.channel);
+                    reviewToast(reviewUI(), "Reading anchor saved", bcIcon(11557, "PinIcon"));
+                }
+                haptic("IMPACT_LIGHT");
+            });
+    }
+    const readingAnchorChannelSheet = sheetInnerHook((tree, props) => {
+        if (!enabled("readingAnchor") || !React || !tree) return tree;
+        const ch = (props && (props.channel || props.thread)) || null;
+        const cid = ch && ch.id ? String(ch.id) : (props && props.channelId ? String(props.channelId) : "");
+        const entry = cid ? readingAnchorMap.get(cid) : null;
+        if (!entry) return tree;
+        return sheetAddRow(tree, props, "bettercord-jump-anchor", tr("Jump to reading anchor"),
+            bcIcon(11971, "ArrowLargeUpIcon"), () => {
+                haptic("IMPACT_LIGHT");
+                readingAnchorJump(entry);
+            }, "ChannelLongPress-" + cid);
+    });
+    function ReadingAnchorSettings() {
+        useSettings("readingAnchor");
+        useLanguage();
+        const [query, setQuery] = React.useState("");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("readingAnchor"), Group = ui.TableRowGroup || RN.View, Row = ui.TableRow;
+        const SearchField = inspectedExport(7464, "SearchBar");
+        const sel = inspectedExport(5004, "default");
+        const curId = sel && typeof sel.getChannelId === "function" ? String(sel.getChannelId() || "") : "";
+        const curEntry = curId ? readingAnchorMap.get(curId) : null;
+        const q = query.trim().toLowerCase();
+        const items = Array.from(readingAnchorMap.values()).sort((a, b) => b.savedAt - a.savedAt)
+            .filter(e => !q || (e.channelName + " " + e.guildName + " " + e.author + " " + e.content).toLowerCase().indexOf(q) >= 0);
+        const onSearch = v => setQuery(typeof v === "string" ? v : (v && v.nativeEvent && typeof v.nativeEvent.text === "string" ? v.nativeEvent.text : ""));
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(11557, "PinIcon"), "readingAnchor"),
+            curEntry && Row ? el(Group, {key:"cur", title:tr("Current chat")},
+                el(Row, {key:"jump-cur-ra", label:tr("Jump to anchor in current chat"),
+                    subLabel:(curEntry.author ? curEntry.author + ": " : "") + curEntry.content.slice(0, 70),
+                    icon:rowIcon(11971, "ArrowLargeUpIcon"),
+                    onPress:() => { haptic("IMPACT_LIGHT"); readingAnchorJump(curEntry); }})) : null,
+            SearchField && readingAnchorMap.size ? el(RN.View, {key:"search", style:{paddingBottom:4}}, el(SearchField, {value:query, onChange:onSearch, onChangeText:onSearch, placeholder:tr("Search reading anchors")})) : null,
+            el(Group, {key:"list", title:tr("Saved anchors ({n})", {n:readingAnchorMap.size})},
+                Row && items.length ? items.map(entry => {
+                    const where = entry.guildName ? entry.channelName + " · " + entry.guildName : (entry.channelName || tr("DM"));
+                    const sub = (entry.author ? entry.author + ": " : "") + entry.content;
+                    return el(Row, {key:"ra:" + entry.channelId, label:where, subLabel:sub, arrow:true, icon:rowIcon(11557, "PinIcon"),
+                        onPress:() => {
+                            haptic("IMPACT_LIGHT");
+                            const opened = openSimpleSheet("BettercordReadingAnchorActions", where, [
+                                {label:tr("Jump to message"), IconComponent:bcIcon(11971, "ArrowLargeUpIcon"), onPress:() => readingAnchorJump(entry)},
+                                {label:tr("Copy message link"), IconComponent:bcIcon(5797, "LinkIcon"), onPress:() => {
+                                    const url = "https://discord.com/channels/" + (entry.guildId || "@me") + "/" + entry.channelId + "/" + entry.messageId;
+                                    try { (ui.clipboard || RN.Clipboard).setString(url); } catch (_) { void _; }
+                                    reviewToast(ui, "Copied to clipboard", bcIcon(7583, "CircleCheckIcon"));
+                                }},
+                                {label:tr("Clear reading anchor"), isDestructive:true, IconComponent:bcIcon(5808, "TrashIcon"), onPress:() => readingAnchorClearOne(entry.channelId)}
+                            ]);
+                            if (!opened) readingAnchorJump(entry);
+                        }});
+                }) : el(Row, {key:"empty", label:tr(q ? "No matching anchors" : "No reading anchors yet"), subLabel:tr("Hold any message and tap Set reading anchor to save your spot.")})),
+            readingAnchorMap.size ? el(Group, {key:"tools", title:tr("Manage")},
+                actionRow(ui, "clr-ra", "Clear all anchors", "Removes every saved reading anchor on this phone.", () =>
+                    confirmAction("Clear all anchors?", "Removes every saved reading anchor on this phone.", "Clear all", () => {
+                        readingAnchorMap.clear(); save(); notify("readingAnchor");
+                        reviewToast(reviewUI(), "Reading anchors cleared", bcIcon(5808, "TrashIcon"));
+                    }), !on, true, rowIcon(5808, "TrashIcon"))) : null,
+            footnote("note", "Keeps one anchor per channel (up to 150 channels), stored offline in your settings file and included in backups. Hold a channel to jump back quickly.")
+        ].filter(Boolean));
+    }
+
     // Selective copy and quote: select substrings from a message or copy/insert Markdown quote.
     const PARTIAL_COPY_SHEET = "BettercordPartialCopy";
     function partialCopySheet(orig, self, args) {

@@ -2217,7 +2217,7 @@
           "type": "kotlin.String",
           "default": "2147483647",
           "values": {
-            "Maximum (2147483647) — Block Play Store updates (Recommended)": "2147483647",
+            "Maximum (2147483647) \u2014 Block Play Store updates (Recommended)": "2147483647",
             "High (999999999)": "999999999"
           }
         }
@@ -2468,7 +2468,7 @@
     },
     {
       "name": "Discord Achievements",
-      "description": "Client-side Discord achievements inspired by ilickft's Revenge Achievements plugin — earn trophies as you chat, react, join calls, and customize Bettercord.",
+      "description": "Client-side Discord achievements inspired by ilickft's Revenge Achievements plugin \u2014 earn trophies as you chat, react, join calls, and customize Bettercord.",
       "default": true,
       "category": "Servers & Profiles",
       "dependencies": [
@@ -3761,7 +3761,7 @@
     },
     {
       "name": "Local friend nicknames",
-      "description": "Set private local nicknames for anyone on your device—visible in chat messages and profile menus without changing server nicknames.",
+      "description": "Set private local nicknames for anyone on your device\u2014visible in chat messages and profile menus without changing server nicknames.",
       "default": false,
       "category": "Servers & Profiles",
       "dependencies": [
@@ -3830,6 +3830,40 @@
     {
       "name": "Local message bookmarks",
       "description": "Save unlimited messages on this phone from any message menu, search them and jump back later with no Nitro required.",
+      "default": false,
+      "category": "Chat & Messages",
+      "dependencies": [
+        "Bettercord settings"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "357.17 - Stable",
+              "versionCodes": {
+                "ARM64_V8A": 357017,
+                "ARMEABI_V7A": 357017,
+                "X86_64": 357017,
+                "X86": 357017
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local reading anchor",
+      "description": "Pin one resume-reading message per channel from its hold menu and jump back to it anytime, even after restarting the app.",
       "default": false,
       "category": "Chat & Messages",
       "dependencies": [

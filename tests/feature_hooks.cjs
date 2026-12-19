@@ -928,7 +928,7 @@ function createHarness(opts = {}) {
         'externalBrowser','fakeDeafen','fastDeleteChannels','favoriteChannels','favouriteAnything','fixEmbeds','forceKrisp',
         'freeNitro','friendConfirm','friendInvites','fullImages','gestures','guildLurk','hiddenChannels','hideAnything',
         'hideBlocked','hideCosmetics','hideSystemMessages','hideUpsells','hypeSquad','iconPacks','inAppBranding',
-        'invitePreview','jumpToTop','keepScreenAwake','keywordAlerts','landscapeFull','listenAlong','localBookmarks',
+        'invitePreview','jumpToTop','keepScreenAwake','keywordAlerts','landscapeFull','listenAlong','localBookmarks','readingAnchor',
         'localEdit','localNicknames','materialYou','memberCount','messageHighlight','messageLinkPreview',
         'messageReminders','messageTimestamps','mutualGroupDMs','nitroThemes','noConfirmPin','noDelete','noHandsfree',
         'noTyping','noVoiceCancel','noteIndicators','openSpotifyInApp','partialCopy','pastelize','pauseInvites',

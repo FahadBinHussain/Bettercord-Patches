@@ -1,3 +1,9 @@
+## 0.0.14 (2026-12-19)
+
+### ✨ New Features
+
+* **Discord - Local reading anchor (`readingAnchor`):** Pin one resume-reading message per channel from its hold menu, jump back from the channel hold menu or settings, stored offline in the settings file and included in backups
+
 ## [0.0.13](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.12...v0.0.13) (2026-12-15)
 
 ### ✨ New Features
